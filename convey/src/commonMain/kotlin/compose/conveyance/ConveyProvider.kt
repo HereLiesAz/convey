@@ -82,7 +82,7 @@ val LocalConveyViolationHandler: ProvidableCompositionLocal<(String) -> Unit> =
  * The platform's fallback violation handler, used when no `onViolation` is supplied.
  *
  * **This is deliberately asymmetric across targets, because the platforms are.** Android has a
- * real, generated debug/release signal (`BuildConfig.DEBUG`), so it throws
+ * runtime debug/release signal (the host app's `FLAG_DEBUGGABLE`, see `ConveyBuild`), so it throws
  * [ConveyViolationException] in a debug build and logs a warning in release. JVM desktop,
  * wasmJs and iOS have no equivalent reliable release-mode flag, so they always throw: a
  * violation is a design error, and silently printing it to a stream nobody reads is how it

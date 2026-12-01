@@ -2,10 +2,11 @@ import org.jetbrains.dokka.gradle.formats.DokkaFormatPlugin
 import org.jetbrains.dokka.gradle.internal.InternalDokkaGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.jetbrainsCompose)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.dokka)
@@ -18,7 +19,7 @@ plugins {
 // (see .github/workflows/publish-docs.yml). HTML output (`dokkaGenerateHtml`) is untouched.
 @OptIn(InternalDokkaGradlePluginApi::class)
 abstract class DokkaMarkdownPlugin : DokkaFormatPlugin(formatName = "markdown") {
-    override fun DokkaFormatPluginContext.configure() {
+    override fun DokkaFormatPlugin.DokkaFormatPluginContext.configure() {
         project.dependencies {
             dokkaPlugin(dokka("gfm-plugin"))
             formatDependencies.dokkaPublicationPluginClasspathApiOnly.dependencies.addLater(
@@ -35,12 +36,20 @@ group = "compose.conveyance"
 version = (findProperty("conveyVersion") as String?) ?: "1.0.0"
 
 kotlin {
-    androidTarget {
-        @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    // AGP 9's `com.android.kotlin.multiplatform.library` plugin: one variant, no `android {}`
+    // block, no BuildConfig (see androidMain's ConveyViolation.android.kt for the debug/release
+    // signal that replaced `BuildConfig.DEBUG`). It publishes its single variant on its own, so
+    // there is no `publishLibraryVariants`/`singleVariant` step.
+    androidLibrary {
+        namespace = "compose.conveyance"
+        compileSdk = libs.versions.compileSdk.get().toInt()
+        minSdk = libs.versions.minSdk.get().toInt()
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
-        publishLibraryVariants("release")
+        // Runs commonTest on the JVM for Android, as `testDebugUnitTest` did under the classic
+        // plugin; the new plugin does nothing with that source set unless asked.
+        withHostTest {}
     }
 
     // iosX64 (the Intel simulator target) dropped out with this Compose Multiplatform bump --
@@ -53,8 +62,27 @@ kotlin {
 
     jvm("desktop")
 
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("expressiveShape") {
+                // Not `withAndroidTarget()`: that matches only the classic `KotlinAndroidTarget`,
+                // which the `com.android.kotlin.multiplatform.library` target is not -- it would
+                // silently leave the Android variant without ConveyExpressiveShape.
+                withCompilations { it.platformType == KotlinPlatformType.androidJvm }
+                withJvm()
+            }
+        }
+    }
+
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-    wasmJs { browser() }
+    wasmJs {
+        browser()
+        // Compose Multiplatform 1.12's `checkComposeUiTestConfigurationForWasmJs` fails the build
+        // without an executable binary: Compose UI tests need the webpack bundle that carries the
+        // Skiko runtime (CMP-4906).
+        binaries.executable()
+    }
 
     sourceSets {
         val commonMain by getting {
@@ -79,71 +107,35 @@ kotlin {
 
         // `androidx.graphics:graphics-shapes` (ConveyExpressiveShape.kt's dependency, the real
         // M3 Expressive polygon geometry) publishes a wasmJs klib compiled by Kotlin 2.2.0
-        // (confirmed via its klib manifest's `compiler_version`), which fails to link against
-        // this project's pinned Kotlin 2.1.20 compiler with a blanket "Unresolved reference"
-        // across the whole androidx.graphics.shapes package -- verified for real, not assumed:
-        // `:convey:compileKotlinWasmJs` fails this way with the dependency in commonMain, while
-        // `:convey:compileKotlinDesktop`/`compileDebugKotlinAndroid` compile clean against the
-        // same dependency (JVM classfiles don't have this klib-ABI version coupling). So this
-        // source set carries `graphics-shapes` and ConveyExpressiveShape.kt for android+desktop
-        // only, until this project's Kotlin pin can move to 2.2.0+ -- see AGENTS.md's own note
-        // on the wasmJs gap. iOS is left out too: its klibs are equally version-coupled and this
-        // sandbox has no macOS host to actually verify either way, so it's not claimed here.
-        val expressiveShapeMain by creating {
-            dependsOn(commonMain)
+        // (confirmed via its klib manifest's `compiler_version`), which failed to link against
+        // the Kotlin 2.1.20 compiler this project was then pinned to, with a blanket
+        // "Unresolved reference" across the whole androidx.graphics.shapes package -- verified
+        // for real, not assumed: `:convey:compileKotlinWasmJs` failed this way with the dependency
+        // in commonMain, while the Android and desktop compiles were clean against the same
+        // dependency (JVM classfiles don't have this klib-ABI version coupling). So this source
+        // set carries `graphics-shapes` and ConveyExpressiveShape.kt for android+desktop only.
+        // The pin is now Kotlin 2.4.21; the split is kept as it was and has NOT been re-tested
+        // against wasmJs/iOS -- see AGENTS.md's note on the wasmJs gap.
+        // Created by the `expressiveShape` group declared with `applyDefaultHierarchyTemplate`
+        // above, so android+desktop share it while iOS and wasmJs keep the default template.
+        val expressiveShapeMain by getting {
             dependencies {
                 implementation("androidx.graphics:graphics-shapes:1.1.0")
-                implementation("androidx.collection:collection:1.5.0")
+                implementation(libs.androidx.collection)
             }
         }
 
         val androidMain by getting {
-            dependsOn(expressiveShapeMain)
             dependencies {
                 implementation(libs.kotlinx.coroutines.android)
             }
         }
 
         val desktopMain by getting {
-            dependsOn(expressiveShapeMain)
             dependencies {
                 implementation(compose.desktop.currentOs)
             }
         }
-    }
-}
-
-android {
-    namespace = "compose.conveyance"
-    compileSdk = 35
-
-    defaultConfig {
-        minSdk = 24
-        buildConfigField("Boolean", "DEBUG", "false")
-    }
-
-    buildFeatures {
-        buildConfig = true
-    }
-
-    buildTypes {
-        debug {
-            buildConfigField("Boolean", "DEBUG", "true")
-        }
-    }
-
-    // KMP's `publishLibraryVariants("release")` (below, in the `kotlin {}` block) requires the
-    // Android library plugin to actually expose a "release" library component -- without this,
-    // com.android.library does not publish one on its own, and the build fails at configuration
-    // time with "tried to set up publishing for Android build variants that are not library
-    // variants or do not exist: release".
-    publishing {
-        singleVariant("release")
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
     }
 }
 
