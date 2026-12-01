@@ -149,3 +149,8 @@ gradle/wrapper/gradle-wrapper.jar -filter -diff -merge -text
 *.stl                filter=lfs diff=lfs merge=lfs -text
 *.nc                 filter=lfs diff=lfs merge=lfs -text
 *.mat                filter=lfs diff=lfs merge=lfs -text
+
+# Azrienoch font ships as real blobs (not LFS pointers): JitPack and plain checkouts never run `git lfs pull`,
+# and a 130-byte pointer stub packaged as the font silently breaks ConveyType. Same override as the wrapper jar above.
+convey/src/commonMain/composeResources/font/azrienoch_vf.ttf -filter -diff -merge -text
+convey/src/commonMain/composeResources/font/azrienoch_vf.woff2 -filter -diff -merge -text

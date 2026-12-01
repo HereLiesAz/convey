@@ -47,6 +47,14 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
+        // Compose Multiplatform packages this library's Compose resources (the bundled Azrienoch
+        // font, `conveyTypeFontFamily`) into the AAR only when the androidLibrary target's own
+        // resource support is on; it is off by default under this plugin. Without it an Android
+        // consumer cannot load the font. See the Compose Multiplatform resources setup guide,
+        // "Resources in the androidLibrary target".
+        androidResources {
+            enable = true
+        }
         // Runs commonTest on the JVM for Android, as `testDebugUnitTest` did under the classic
         // plugin; the new plugin does nothing with that source set unless asked.
         withHostTest {}
