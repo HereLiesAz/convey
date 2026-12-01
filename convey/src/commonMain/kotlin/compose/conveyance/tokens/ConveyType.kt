@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.Font
  * that issue was fixed upstream. `wght`/`wdth` (registered axes, exposed via
  * [FontVariation.weight]/[FontVariation.width]) have always worked everywhere Compose renders
  * text. This module compiles clean against this project's pinned Compose Multiplatform version
- * on `androidTarget`, `desktop`, and `wasmJs` (checked in this environment); `iosArm64`/
+ * on `androidLibrary`, `desktop`, and `wasmJs` (checked in this environment); `iosArm64`/
  * `iosSimulatorArm64` compile too (no macOS host here to run them), but **no target's actual
  * rendered output has been visually verified** — treat `wght`/`wdth` as safe everywhere
  * regardless, and `SERF`/`GRAD` as unverified beyond "it compiles" until checked against a real

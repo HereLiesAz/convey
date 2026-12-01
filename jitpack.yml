@@ -2,14 +2,14 @@
 jdk:
   - openjdk21
 
-# androidTarget compiles against platform 35. Install it with the image's own sdkmanager,
+# The Android variant compiles against platform 37.0. Install it with the image's own sdkmanager,
 # accepting licenses non-interactively; AGP's missing-platform auto-download is the fallback.
 before_install:
   - |
     SDKM=$(command -v sdkmanager || ls "${ANDROID_HOME:-/opt/android-sdk-linux}"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n1)
     if [ -n "$SDKM" ]; then
       yes | "$SDKM" --licenses > /dev/null || true
-      "$SDKM" "platforms;android-35" "build-tools;35.0.0" || true
+      "$SDKM" "platforms;android-37.0" "build-tools;36.0.0" || true
     fi
 
 # Publishes every target buildable on Linux (root KMP module, android, desktop, wasmJs; iOS is
