@@ -22,4 +22,4 @@ before_install:
 # not receive this library's bundled resources (e.g. the Azrienoch font). Android and desktop
 # package resources inside the AAR/JAR and are unaffected.
 install:
-  - ./gradlew :convey:publishToMavenLocal -PconveyVersion=$VERSION -x test --no-daemon --stacktrace
+  - ./gradlew :convey:publishToMavenLocal -PconveyVersion=$VERSION --no-daemon --stacktrace
