@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -279,6 +280,7 @@ fun ConveyTabs(
                 color = if (state == ConveyState.Refused) ConveyColor.Error else ConveyColor.OnSurfaceVariant,
                 modifier = Modifier
                     .slotHeight { captionFraction.value }
+                    .clipToBounds()
                     .graphicsLayer { alpha = captionFraction.value },
             )
         }
