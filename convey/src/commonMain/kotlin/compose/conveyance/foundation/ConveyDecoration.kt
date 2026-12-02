@@ -16,20 +16,20 @@ import compose.conveyance.LocalConveyPracticeRegistry
 import kotlinx.coroutines.delay
 
 /**
- * The Decoration channel — Part IV §4.2 of the Conveyance Manifesto ("Text as an Act"): any
- * span of text that **is** an Act, rather than merely describing one, carries a persistent
- * visual marker distinguishing it from the static text around it. Plain text never borrows
- * Decoration for emphasis — the moment it did, the signal would stop meaning "you can act on
- * this."
+ * Text that is itself an Act: a span of text you can act on, marked so that it reads differently
+ * from the static text around it. This is this library's own convention, not a section of the
+ * Conveyance Manifesto: plain text should never borrow the mark for emphasis, because the moment it
+ * does, the mark stops meaning "you can act on this."
  *
- * [ConveyActText] is that persistent marker (a literal `TextDecoration.Underline`, the same
- * convention the manifesto's own web port renders via its `decoration` channel) *plus* the
- * taught half: an unpracticed instance performs one Tell-scale burst through the existing
- * kinetic-typography engine ([ConveyKineticText]) shortly after first appearing, exactly once —
- * §4.2 is explicit that this is one signal in two registers, not two separate mechanisms, and
- * that the taught half draws on the vocabulary already in the framework rather than a bespoke
- * gesture. [ConveyPracticeRegistry] is what remembers "already taught": once [key] has recorded
- * a real operation (a click), the burst never fires again for it.
+ * The persistent marker is a literal `TextDecoration.Underline`. The taught half is one Tell: an
+ * instance nobody has used yet plays a single burst through the kinetic-typography engine
+ * ([ConveyKineticText]) shortly after it first appears, using the grammar's `confirm` meaning rather
+ * than a bespoke gesture. [ConveyPracticeRegistry] remembers "already taught": once [key] has
+ * recorded a real operation (a click), the burst never plays again for it, and a click that lands
+ * before the burst cancels it. The burst is skipped under [compose.conveyance.ConveyMotionPolicy.Rest].
+ *
+ * The text is announced as a button and its [onClick] is the only way to trigger it; there is no
+ * default, because an underlined span that does nothing is a lie the marker would be telling.
  *
  * ```kotlin
  * ConveyActText(text = "terms of service", onClick = { openTerms() })
@@ -46,7 +46,7 @@ fun ConveyActText(
 ) {
     val resolvedRegistry = registry ?: LocalConveyPracticeRegistry.current
     var burstTrigger by remember(key) { mutableIntStateOf(0) }
-    val alreadyTaught = resolvedRegistry.operationCount(key) > 0
+    val alreadyTaught = !conveyActTellDue(resolvedRegistry, key)
 
     LaunchedEffect(key, alreadyTaught) {
         if (!alreadyTaught) {
@@ -61,18 +61,25 @@ fun ConveyActText(
         burstMeaning = "confirm",
         style = style.merge(TextStyle(textDecoration = TextDecoration.Underline)),
         modifier = modifier,
-        onClick = {
-            resolvedRegistry.recordOperation(key)
-            onClick()
-        },
+        onClick = conveyActClick(resolvedRegistry, key, onClick),
     )
 }
 
+/** True while [key] has never been operated, which is when the Tell is still owed. */
+internal fun conveyActTellDue(registry: ConveyPracticeRegistry, key: Any): Boolean =
+    registry.operationCount(key) == 0
+
+/** The click handler: record one genuine operation first, then do what the caller asked. */
+internal fun conveyActClick(registry: ConveyPracticeRegistry, key: Any, onClick: () -> Unit): () -> Unit = {
+    registry.recordOperation(key)
+    onClick()
+}
+
 /**
- * Static Decoration only, no Tell — for a text Act rendered inside a context (like
- * [compose.conveyance.foundation.ConveyDesign]) that already drives its own motion. Never used
- * for plain, non-interactive text; that would be exactly the borrowed-emphasis failure §4.2
- * warns against.
+ * The underline alone, no Tell and no click handling: for a text Act rendered inside a context
+ * (like [compose.conveyance.foundation.ConveyDesign]) that already drives its own motion and owns the
+ * click. Not for plain, non-interactive text, which is exactly the borrowed-emphasis failure
+ * [ConveyActText] describes.
  */
 @Composable
 fun ConveyDecoratedText(text: String, modifier: Modifier = Modifier, style: TextStyle = TextStyle.Default) {

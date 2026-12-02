@@ -1,70 +1,78 @@
 package compose.conveyance.foundation
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyKineticText
+import compose.conveyance.ConveyLexicons
 import compose.conveyance.ConveyLife
+import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.ConveyNounAnimacy
 import compose.conveyance.ConveyNounCountability
 import compose.conveyance.ConveyNounLexicon
 import compose.conveyance.ConveyVerbClass
 import compose.conveyance.ConveyVerbLexicon
+import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.toConveyLife
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyTypeVariation
 import compose.conveyance.tokens.conveyTypeFontFamily
 
 /**
- * `DESIGN`'s (Part XI) sibling for body-level prose — Part XII of the Conveyance Manifesto,
- * "The Body Block" (`docs/CONVEYANCE-FRAMEWORK.md`). Where `DESIGN` composes the small number of
- * dominant, occasional lines that establish a page's hierarchy, `CONVEY BODY` is for the prose
- * read at length beneath them: `Paragraph`, `Quote`, and whatever other body-level role a
- * platform needs.
+ * The Body block: [ConveyDesign]'s sibling for body-level prose. Where `DESIGN` composes the
+ * small number of dominant, occasional lines that establish a page's hierarchy, the Body block is
+ * for the prose read at length beneath them: a `Paragraph`, a `Quote`. It is this library's own
+ * extension of the Conveyance Manifesto; the canon does not define a Body block, so nothing here
+ * cites it.
  *
- * `CONVEY BODY` never chooses a paragraph's semantic role or touches its place in the
- * accessibility tree — it is strictly additive, layering motion and weight on top of a role that
- * was already there. Unlike `DESIGN`'s per-line `motion` (offered, never assumed — §4.2), every
- * effect here applies to everything inside the block, uniformly: prose read at length that
- * sometimes moves and sometimes doesn't reads as broken in a way an occasional heading does not.
+ * It never chooses a paragraph's semantic role: each line is announced once, whole, as the text
+ * it is, however many words and glyphs it is drawn as. Motion and weight are layered on top of
+ * that.
  *
- * **One classification, two outputs (§12.2).** [ConveyBodyClassifier] runs the same verb/noun
- * classification already built for kinetic typography ([ConveyVerbLexicon]/[ConveyNounLexicon])
- * once per word, and that single result drives both the emotive motion (§12.3, via the existing
- * [toConveyLife] mapping [compose.conveyance.ConveyKineticSentence] already uses) and a fluid
- * font weight (§12.4) — no longer fixed per semantic level the way `DESIGN`'s `Title`/`Body`
- * weights are.
+ * **One classification, two outputs.** [ConveyBodyClassifier] runs the same verb/noun
+ * classification built for kinetic typography ([ConveyVerbLexicon]/[ConveyNounLexicon]) once per
+ * word, and that single result drives both the emotive motion (via the existing [toConveyLife]
+ * mapping [compose.conveyance.ConveyKineticSentence] already uses) and a fluid font weight. Words
+ * are classified without their punctuation, so the last word of a sentence moves like any other.
  *
- * **Mandatory scroll-linked entrance (§12.5).** Every line performs an entrance transform as it
- * scrolls into view, direction keyed to its role: `Paragraph` enters horizontally, `Quote`
- * vertically. [ConveyBody] owns its own scroll container (a `verticalScroll` `Column`) rather
- * than reading an externally supplied scroll state, per the spec's own reasoning: the transform
- * needs authoritative, unshared knowledge of exactly where every line sits relative to the
- * viewport.
+ * **Restrained motion.** Prose is read for a long time, so by default motion is capped at
+ * [ConveyMotionPolicy.Economy]: a word plays one cycle of its idle profile and rests. A
+ * continuously moving page is a choice the caller makes with `maxMotion = ConveyMotionPolicy.Full`,
+ * and a person's own reduced-motion setting always wins. Whatever the tier, every line in the
+ * block is treated the same way, so a page never reads as half alive.
  *
- * **Implementation status:** condensation/weight render through real Azrienoch `wght` axes via
- * [conveyTypeFontFamily], one `FontFamily` resolution per word's fluid weight (consistent with
- * [ConveyDesign]'s own per-line resolution — see that file's doc comment for the general caveat
- * on this project's Azrienoch integration). The weight-delta mapping in [ConveyBodyClassifier] is
- * a ratio tool in the same spirit as [ConveyDesignSolver.inkScore] — a deliberate, documented
- * judgment call about which verb classes should read as "heavier," not an empirically validated
- * scale.
+ * **Wrapping and scrolling.** Words wrap as ordinary text does. Given a bounded height the block
+ * scrolls itself and each line enters as it scrolls into view (a `Paragraph` horizontally, a
+ * `Quote` vertically); that entrance is skipped when everything fits, so nothing is left faded.
+ * Given an unbounded height (inside a scrolling parent, a `LazyColumn`) it lays out in full, with
+ * no scrolling of its own and no entrance, and the parent scrolls it.
+ *
+ * Weight renders through the real Azrienoch `wght` axis via [conveyTypeFontFamily], one
+ * `FontFamily` resolution per word's fluid weight. The weight-delta mapping in
+ * [ConveyBodyClassifier] is a ratio tool in the same spirit as [ConveyDesignSolver.inkScore]: a
+ * deliberate, documented judgment call about which verb classes should read as heavier, not an
+ * empirically validated scale. Until [ConveyLexicons] has loaded the lines show as plain text.
  */
 enum class ConveyBodyRole(internal val parallaxDirection: ConveyParallaxDirection) {
     Paragraph(ConveyParallaxDirection.Horizontal),
@@ -78,12 +86,11 @@ data class ConveyBodyLine(
 )
 
 /**
- * The one classification pass §12.2 describes, and the pure weight-delta math it spends on
- * §12.4's fluid weight. Kept free of any Composable/UI dependency for the delta functions so
+ * The one classification pass, and the pure weight-delta math it spends on the fluid weight. Kept free of any Composable/UI dependency for the delta functions so
  * they are directly unit-testable, the same discipline [ConveyDesignSolver] follows;
- * [classifyWord] itself calls into [ConveyVerbLexicon]/[ConveyNounLexicon], which resolve
- * synchronously against data compiled into this library (no async loading step on this
- * platform, unlike the web port).
+ * [classifyWord] itself calls into [ConveyVerbLexicon]/[ConveyNounLexicon], which parse their
+ * compiled-in data the first time they are used (see [ConveyLexicons.warmUp] to do that ahead of
+ * time) and strip a word's edge punctuation before looking it up.
  */
 object ConveyBodyClassifier {
 
@@ -158,9 +165,22 @@ object ConveyBodyClassifier {
 }
 
 /**
- * Renders a `CONVEY BODY` block: a self-scrolling column of [ConveyBodyLine]s, each classified
- * word-by-word and each line entering per §12.5 as it scrolls into view.
+ * Decides whether the scroll-linked entrance runs, as a pure function so the rule is testable.
+ * It needs motion to be allowed, a container that scrolls on its own (a bounded height), and
+ * content that overflows it: with nothing to scroll, a line low in the viewport would otherwise
+ * stay faded for good.
  */
+internal fun conveyBodyEntranceActive(policy: ConveyMotionPolicy, boundedHeight: Boolean, maxScrollPx: Int): Boolean =
+    policy.allowsMotion && boundedHeight && maxScrollPx > 0
+
+/**
+ * Renders a Body block: [ConveyBodyLine]s, each classified word by word and wrapped like prose.
+ *
+ * @param maxMotion the most motion the block may make; the effective policy is the calmer of this
+ *   and [motion]. [ConveyMotionPolicy.Economy] by default, see the block's own documentation.
+ * @param motion the policy the surroundings ask for; null reads [rememberConveyMotionPolicy].
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConveyBody(
     lines: List<ConveyBodyLine>,
@@ -169,61 +189,76 @@ fun ConveyBody(
     baseSizeSp: Float = 16f,
     parallaxDistance: Dp = 48.dp,
     entranceZoneFraction: Float = ConveyScrollParallax.DEFAULT_ENTRANCE_ZONE_FRACTION,
+    maxMotion: ConveyMotionPolicy = ConveyMotionPolicy.Economy,
+    motion: ConveyMotionPolicy? = null,
 ) {
+    val ready by produceState(ConveyLexicons.isLoaded) {
+        ConveyLexicons.warmUp()
+        value = true
+    }
+    val policy = (motion ?: rememberConveyMotionPolicy()).atMost(maxMotion)
     val scrollState = rememberScrollState()
-    var viewportCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val density = LocalDensity.current
-    val distancePx = with(density) { parallaxDistance.toPx() }
+    val viewport = rememberConveyParallaxViewport()
+    val distancePx = with(LocalDensity.current) { parallaxDistance.toPx() }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { viewportCoordinates = it }
-            .verticalScroll(scrollState),
-    ) {
-        for (line in lines) {
-            ConveyBodyLineRow(
-                line = line,
-                color = color,
-                baseSizeSp = baseSizeSp,
-                distancePx = distancePx,
-                entranceZoneFraction = entranceZoneFraction,
-                viewportCoordinates = { viewportCoordinates },
-            )
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val bounded = constraints.hasBoundedHeight
+        val entrance = conveyBodyEntranceActive(policy, bounded, scrollState.maxValue)
+        val column = if (bounded) {
+            Modifier.fillMaxWidth().conveyParallaxViewport(viewport).verticalScroll(scrollState)
+        } else {
+            Modifier.fillMaxWidth()
+        }
+        Column(modifier = column, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (line in lines) {
+                ConveyBodyLineRow(
+                    line = line,
+                    ready = ready,
+                    color = color,
+                    baseSizeSp = baseSizeSp,
+                    policy = policy,
+                    parallax = Modifier.conveyScrollParallax(
+                        direction = line.role.parallaxDirection,
+                        viewport = viewport,
+                        distancePx = distancePx,
+                        entranceZoneFraction = entranceZoneFraction,
+                        enabled = entrance,
+                    ),
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConveyBodyLineRow(
     line: ConveyBodyLine,
+    ready: Boolean,
     color: Color,
     baseSizeSp: Float,
-    distancePx: Float,
-    entranceZoneFraction: Float,
-    viewportCoordinates: () -> LayoutCoordinates?,
+    policy: ConveyMotionPolicy,
+    parallax: Modifier,
 ) {
+    val plain = TextStyle(color = color, fontSize = baseSizeSp.sp)
+    if (!ready) {
+        Text(text = line.text, style = plain, modifier = Modifier.fillMaxWidth())
+        return
+    }
+
     val words = remember(line.text) { line.text.split(Regex("\\s+")).filter { it.isNotEmpty() } }
     val classifications = remember(line.text, words) { words.map { ConveyBodyClassifier.classifyWord(it, line.text) } }
 
-    androidx.compose.foundation.layout.Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .conveyScrollParallax(
-                direction = line.role.parallaxDirection,
-                viewportCoordinates = viewportCoordinates,
-                distancePx = distancePx,
-                entranceZoneFraction = entranceZoneFraction,
-            ),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            .then(parallax)
+            .clearAndSetSemantics { this.text = AnnotatedString(line.text) },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         for (classification in classifications) {
-            val style = TextStyle(
-                color = color,
-                fontSize = baseSizeSp.sp,
-                fontFamily = conveyTypeFontFamily(ConveyTypeVariation(weight = classification.weight)),
-            )
-            ConveyKineticText(text = classification.word, idle = classification.idle, style = style)
+            val style = plain.copy(fontFamily = conveyTypeFontFamily(ConveyTypeVariation(weight = classification.weight)))
+            ConveyKineticText(text = classification.word, idle = classification.idle, style = style, motion = policy)
         }
     }
 }

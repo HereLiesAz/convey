@@ -22,6 +22,32 @@ internal enum class ConveySvoPhase {
 }
 
 /**
+ * Where the object is relative to the subject, from the two words' laid-out boxes (all in one
+ * unit, dp in the scene). Boxes are given by their top-left corner and size, and the vector is
+ * measured between their centres: a left edge says where a word starts, not where it is.
+ *
+ * @property contactRadius the centre distance at which the two words touch, half of each width,
+ *   never less than [MIN_CONTACT_RADIUS] so a one-letter word still has something to hit.
+ */
+internal data class ConveySvoGeometry(val objectOffset: Vec2, val contactRadius: Float) {
+    companion object {
+        const val MIN_CONTACT_RADIUS = 12f
+
+        fun of(
+            subjectLeft: Float, subjectTop: Float, subjectWidth: Float, subjectHeight: Float,
+            objectLeft: Float, objectTop: Float, objectWidth: Float, objectHeight: Float,
+        ): ConveySvoGeometry {
+            val subjectCentre = Vec2(subjectLeft + subjectWidth / 2f, subjectTop + subjectHeight / 2f)
+            val objectCentre = Vec2(objectLeft + objectWidth / 2f, objectTop + objectHeight / 2f)
+            return ConveySvoGeometry(
+                objectOffset = objectCentre - subjectCentre,
+                contactRadius = ((subjectWidth + objectWidth) / 2f).coerceAtLeast(MIN_CONTACT_RADIUS),
+            )
+        }
+    }
+}
+
+/**
  * The scene's physics with no Compose in it: the subject approaches the object, makes contact (or
  * arrives without it), the object squashes, and the subject returns home so the sentence ends
  * exactly as it reads. Everything is in dp and every number is per second of simulated time.

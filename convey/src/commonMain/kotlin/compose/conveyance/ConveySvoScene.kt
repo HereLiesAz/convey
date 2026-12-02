@@ -1,111 +1,104 @@
 package compose.conveyance
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import compose.conveyance.foundation.ConveyForceDynamics
-import compose.conveyance.foundation.ConveyGaitOscillator
-import compose.conveyance.foundation.ConveyRigidBody
-import compose.conveyance.foundation.ConveySpringMassBody
-import compose.conveyance.foundation.Vec2
-import kotlinx.coroutines.isActive
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 
-/**
- * A subject/verb/object triple extracted from a sentence by [parseSvoHeuristic] — see that
- * function's own doc comment for exactly how, and for why it is explicitly *not* a real syntactic
- * parser.
- */
-data class ConveySvoParts(val subject: String, val verb: String, val obj: String)
+/** The values the simulation hands the draw phase each frame. Fields are snapshot state, so only drawing re-runs. */
+@Stable
+private class SvoFrame {
+    val subjectX: MutableFloatState = mutableFloatStateOf(0f)
+    val subjectY: MutableFloatState = mutableFloatStateOf(0f)
+    val squash: MutableFloatState = mutableFloatStateOf(0f)
+    val bob: MutableFloatState = mutableFloatStateOf(0f)
+    val tilt: MutableFloatState = mutableFloatStateOf(0f)
 
-/**
- * Splits [sentence] into a subject/verb/object triple using a straightforward heuristic chunker,
- * **not a real syntactic parser** — building one is out of scope for this library (see the
- * "Implementation status" section of `docs/Procedural Animation of Subject-Verb-Object
- * Typography.md`). The rule: the first word (scanning from index 1, so a lone leading word never
- * mistakenly claims to be its own verb) that [ConveyVerbLexicon] can actually classify — i.e. has
- * a real WordNet verb entry — is the verb; everything before it is the subject noun phrase,
- * everything after it is the object noun phrase. Since English noun phrases are head-final in
- * their common form ("the fast cheetah"), each phrase's *last* word is taken as its head noun —
- * this deliberately ignores modifiers and articles rather than attempting to parse them.
- *
- * Returns null when [sentence] has fewer than 3 real words, or when no plausible object phrase
- * remains after a fallback verb-position guess (second word) — callers should fall back to
- * ordinary kinetic text (see [ConveySvoScene]) rather than force a shape that doesn't fit.
- */
-fun parseSvoHeuristic(sentence: String): ConveySvoParts? {
-    val words = sentence.split(Regex("\\s+"))
-        .map { it.trim { c -> !c.isLetter() } }
-        .filter { it.isNotEmpty() }
-    if (words.size < 3) return null
-
-    var verbIndex = -1
-    for (i in 1 until words.size - 1) {
-        if (ConveyVerbLexicon.classify(words[i], sentence) != ConveyVerbClass.Unclassified) {
-            verbIndex = i
-            break
-        }
+    fun publish(sim: ConveySvoSimulation) {
+        subjectX.floatValue = sim.subjectOffset.x
+        subjectY.floatValue = sim.subjectOffset.y
+        squash.floatValue = sim.squash
+        bob.floatValue = sim.bob
+        tilt.floatValue = sim.tiltDegrees
     }
-    if (verbIndex == -1) verbIndex = 1
-    if (verbIndex >= words.size - 1) return null
-
-    val subject = words.subList(0, verbIndex).lastOrNull() ?: return null
-    val obj = words.subList(verbIndex + 1, words.size).lastOrNull() ?: return null
-    return ConveySvoParts(subject = subject, verb = words[verbIndex], obj = obj)
 }
+
+/** A word's laid-out box in dp, relative to the sentence block. */
+private data class WordBox(val left: Float, val top: Float, val width: Float, val height: Float)
 
 /**
  * The top-level orchestrating composable synthesizing every real piece built for
- * `docs/Procedural Animation of Subject-Verb-Object Typography.md`: [parseSvoHeuristic] splits
- * the sentence, [ConveyNounLexicon] classifies the subject and object's animacy and countability,
- * [ConveyVerbLexicon]/[ConveyVerbClass.toEventTimeline] classify the verb onto a physical event
- * timeline, and [compose.conveyance.foundation.ConveyForceDynamics]'s pure-Kotlin simulator drives
- * the subject word toward the object word accordingly, entirely via [Animatable]s read in the
- * draw phase — the same reactive pattern [Modifier.conveyRipple] already uses, never a
- * non-reactive `var`:
+ * `docs/Procedural Animation of Subject-Verb-Object Typography.md`: [parseSvo] picks the subject,
+ * verb and object out of the sentence, [ConveyNounLexicon] classifies the subject and object's
+ * animacy and countability, [ConveyVerbLexicon]/[ConveyVerbClass.toEventTimeline] classify the
+ * verb onto a physical event timeline, and [ConveySvoSimulation] (built on
+ * [compose.conveyance.foundation.ConveyForceDynamics]'s pure-Kotlin primitives) drives the
+ * subject word toward the object word accordingly. Position, squash and gait are snapshot state
+ * read in the draw phase, so a frame re-draws the three words and recomposes nothing.
  *
- * - A verb whose [ConveyVerbEventTimeline.approaches] is true translates the subject toward the
- *   object over time via [ConveyRigidBody] under [ConveyForceDynamics.attraction].
- * - [ConveyVerbEventTimeline.contactAtEnd] stops the subject on actual collision and fires a
- *   [ConveySpringMassBody] impulse on the object, read back as a squash/stretch scale — real
- *   variable-font axis interpolation per the report's own §"Variable Fonts and Parametric Axes"
- *   isn't reliably available across every Compose Multiplatform target, so this is scale-transform
- *   squash-and-stretch instead, deliberately, everywhere.
- * - An [ConveyNounAnimacy.Animate] subject additionally receives [ConveyGaitOscillator]'s bob/tilt
- *   approximation, keyed to its own translation speed, standing in for true multi-bone IK (see
- *   [ConveySpringMassBody]'s own doc comment, and the SVO doc's "Implementation status", for why
- *   real IK solving is out of scope).
+ * **The whole sentence is always on screen**, laid out and wrapped as ordinary text. Only the
+ * three chosen words move, and the event ends with the subject back in its place, so the sentence
+ * you were reading is the sentence you are left with. Words other than the chosen three are
+ * plain; the verb carries its own idle motion.
+ *
+ * - A verb whose [ConveyVerbEventTimeline.approaches] is true sends the subject toward the object
+ *   along the straight line between their centres, at a speed in dp per second that does not
+ *   depend on the display's refresh rate or density.
+ * - [ConveyVerbEventTimeline.contactAtEnd] stops the subject when the two words touch and gives
+ *   the object a spring impulse, read back as a squash/stretch scale. Real variable-font axis
+ *   interpolation (the report's §"Variable Fonts and Parametric Axes") is not reliably available
+ *   on every target, so this is a scale transform, everywhere.
+ * - A no-contact verb ("run", "walk") stops just short of the object and never squashes it.
+ * - An [ConveyNounAnimacy.Animate] subject also bobs and tilts with [compose.conveyance.foundation.ConveyGaitOscillator]
+ *   while it travels, standing in for true multi-bone IK (see [compose.conveyance.foundation.ConveySpringMassBody]
+ *   and the SVO doc's "Implementation status" for why real IK solving is out of scope).
  * - A [ConveyNounCountability.Mass] object keeps wobbling after contact (the spring's own natural
- *   decay) rather than settling instantly — the "soft-body wobble" a count-noun object doesn't get.
+ *   decay) rather than settling at once — the "soft-body wobble" a count-noun object doesn't get.
  *
- * Word-as-image morphing (diffusion-guided glyph warping) is explicitly **not** attempted here —
- * see the SVO doc's "Implementation status" for why. The subject and object render as plain,
- * unmorphed kinetic text; only their *position, scale, and rotation* are driven by the simulation.
+ * Word-as-image morphing (diffusion-guided glyph warping) is explicitly **not** attempted — see
+ * the SVO doc's "Implementation status" for why.
  *
- * A sentence [parseSvoHeuristic] can't confidently split (fewer than 3 words, or no object
- * remains after a verb guess) falls back to [ConveyKineticSentence] — ordinary per-word kinetic
- * text — rather than forcing a scene that has nothing real to simulate.
+ * **When nothing moves.** A sentence [parseSvo] can't confidently split falls back to
+ * [ConveyKineticSentence]. A verb with no spatial component (a cognition or state verb) leaves
+ * every word in place. Under [ConveyMotionPolicy.Rest] nothing moves at all. The frame loop stops
+ * the moment the event has settled, so a finished scene asks for no further frames.
  *
- * @param sceneWidth The simulation's horizontal extent — also the subject's target travel distance.
- * @param sceneHeight The simulation's vertical extent, reserved for the verb's own label and gait bob.
+ * The sentence is announced once, whole. Until [ConveyLexicons] has loaded (see
+ * [ConveyLexicons.warmUp]) it shows as plain text.
+ *
+ * @param sceneWidth The widest the sentence block may be before it wraps onto another line.
+ * @param sceneHeight The least height the block reserves, so a short sentence and a long one
+ *   leave the same room.
+ * @param motion The policy this scene obeys; null reads [rememberConveyMotionPolicy].
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConveySvoScene(
     sentence: String,
@@ -114,116 +107,119 @@ fun ConveySvoScene(
     sceneHeight: Dp = 96.dp,
     modifier: Modifier = Modifier,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
+    wordSpacing: Dp = 6.dp,
+    motion: ConveyMotionPolicy? = null,
 ) {
-    val parts = remember(sentence) { parseSvoHeuristic(sentence) }
-    if (parts == null) {
-        ConveyKineticSentence(text = sentence, grammar = grammar, style = style, modifier = modifier)
+    val ready by produceState(ConveyLexicons.isLoaded) {
+        ConveyLexicons.warmUp()
+        value = true
+    }
+    if (!ready) {
+        Text(text = sentence, style = style, modifier = modifier.widthIn(max = sceneWidth))
         return
     }
 
-    val subjectProps = remember(parts, sentence) { ConveyNounLexicon.classify(parts.subject, sentence) }
-    val objectProps = remember(parts, sentence) { ConveyNounLexicon.classify(parts.obj, sentence) }
-    val verbClass = remember(parts, sentence) { ConveyVerbLexicon.classify(parts.verb, sentence) }
+    val parse = remember(sentence) { parseSvo(sentence) }
+    if (parse == null) {
+        ConveyKineticSentence(text = sentence, grammar = grammar, style = style, modifier = modifier, motion = motion)
+        return
+    }
+
+    val policy = motion ?: rememberConveyMotionPolicy()
+    val parts = parse.parts
+    val subjectProps = remember(parse) { ConveyNounLexicon.classify(parts.subject, sentence) }
+    val objectProps = remember(parse) { ConveyNounLexicon.classify(parts.obj, sentence) }
+    val verbClass = remember(parse) { ConveyVerbLexicon.classify(parts.verb, sentence) }
     val timeline = remember(verbClass) { verbClass.toEventTimeline() }
+    val subjectAnimate = subjectProps?.animacy == ConveyNounAnimacy.Animate
+    val objectIsMass = objectProps?.countability == ConveyNounCountability.Mass
 
-    var subjectSize by remember { mutableStateOf(IntSize.Zero) }
-    var objectSize by remember { mutableStateOf(IntSize.Zero) }
+    val pxPerDp = LocalDensity.current.density
+    var subjectBox by remember(parse) { mutableStateOf<WordBox?>(null) }
+    var objectBox by remember(parse) { mutableStateOf<WordBox?>(null) }
+    val frame = remember(parse) { SvoFrame() }
 
-    val subjectX = remember { Animatable(0f) }
-    val subjectY = remember { Animatable(0f) }
-    val objectSquash = remember { Animatable(0f) }
-    val gaitBob = remember { Animatable(0f) }
-    val gaitTilt = remember { Animatable(0f) }
-
-    // The simulation runs entirely in real device pixels, matching graphicsLayer's translationX
-    // below (also px) -- sceneWidth.value alone is the raw dp magnitude, not a pixel value, and
-    // using it directly here would put the simulated collision point and the object's actual
-    // on-screen position at different locations on any non-1.0-density screen.
-    val density = LocalDensity.current
-    LaunchedEffect(parts, sentence, sceneWidth, density) {
-        val separationPx = with(density) { sceneWidth.toPx() } * 2.5f
-        val rigid = ConveyRigidBody(initialPosition = Vec2.Zero, mass = 1f, damping = 0.92f)
-        val gait = ConveyGaitOscillator()
-        // Mass nouns keep visibly oscillating after contact (underdamped); count nouns settle in
-        // one squash with no bounce (near-critically damped) -- the "soft-body wobble a count-noun
-        // object doesn't get" this composable's own doc comment promises.
-        val spring = ConveySpringMassBody(
-            dampingRatio = if (objectProps?.countability == ConveyNounCountability.Mass) 0.12f else 0.9f,
+    val geometry = run {
+        val s = subjectBox
+        val o = objectBox
+        if (s == null || o == null) null else ConveySvoGeometry.of(
+            s.left, s.top, s.width, s.height, o.left, o.top, o.width, o.height,
         )
-        var hasContacted = false
-        var lastFrameNanos = -1L
+    }
 
-        while (isActive) {
-            val frameNanos = withFrameNanos { it }
-            if (lastFrameNanos < 0L) {
-                lastFrameNanos = frameNanos
-                continue
+    LaunchedEffect(geometry, timeline, subjectAnimate, objectIsMass, policy) {
+        if (geometry == null || !timeline.approaches || policy == ConveyMotionPolicy.Rest) return@LaunchedEffect
+        val sim = ConveySvoSimulation(
+            timeline, geometry.objectOffset, geometry.contactRadius, subjectAnimate, objectIsMass,
+        )
+        var last = -1L
+        while (!sim.isSettled) {
+            val now = withFrameNanos { it }
+            if (last >= 0L) sim.advance((now - last) / 1_000_000_000f)
+            last = now
+            frame.publish(sim)
+        }
+        frame.publish(sim)
+    }
+
+    fun record(box: LayoutCoordinates, set: (WordBox) -> Unit, previous: WordBox?) {
+        val position = box.positionInParent()
+        val next = WordBox(
+            left = roundHalf(position.x / pxPerDp),
+            top = roundHalf(position.y / pxPerDp),
+            width = roundHalf(box.size.width / pxPerDp),
+            height = roundHalf(box.size.height / pxPerDp),
+        )
+        if (next != previous) set(next)
+    }
+
+    FlowRow(
+        modifier = modifier
+            .widthIn(max = sceneWidth)
+            .heightIn(min = sceneHeight)
+            .clearAndSetSemantics { this.text = AnnotatedString(sentence) },
+        horizontalArrangement = Arrangement.spacedBy(wordSpacing),
+    ) {
+        parse.tokens.forEachIndexed { index, token ->
+            when (index) {
+                parse.subjectIndex -> Text(
+                    text = token,
+                    style = style,
+                    modifier = Modifier
+                        .zIndex(1f)
+                        .onGloballyPositioned { record(it, { b -> subjectBox = b }, subjectBox) }
+                        .graphicsLayer {
+                            translationX = frame.subjectX.floatValue * pxPerDp
+                            translationY = (frame.subjectY.floatValue - if (subjectAnimate) frame.bob.floatValue else 0f) * pxPerDp
+                            rotationZ = if (subjectAnimate) frame.tilt.floatValue else 0f
+                        },
+                )
+                parse.objectIndex -> Text(
+                    text = token,
+                    style = style,
+                    modifier = Modifier
+                        .onGloballyPositioned { record(it, { b -> objectBox = b }, objectBox) }
+                        .graphicsLayer {
+                            val squash = frame.squash.floatValue
+                            scaleX = (1f + squash * SQUASH_X).coerceIn(0.6f, 1.6f)
+                            scaleY = (1f - squash * SQUASH_Y).coerceIn(0.4f, 1.6f)
+                        },
+                )
+                parse.verbIndex -> ConveyKineticText(
+                    text = token,
+                    idle = verbClass.toConveyLife(),
+                    grammar = grammar,
+                    style = style,
+                    motion = policy,
+                )
+                else -> Text(text = token, style = style)
             }
-            val dt = ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
-            lastFrameNanos = frameNanos
-
-            val objectPos = Vec2(separationPx, 0f)
-            val combinedRadius = ((subjectSize.width + objectSize.width) / 2f).coerceAtLeast(48f)
-
-            if (timeline.approaches && !hasContacted) {
-                val force = ConveyForceDynamics.attraction(rigid.position, objectPos, strength = 1400f)
-                rigid.applyForce(force, dt)
-                val distanceToObject = (objectPos - rigid.position).length
-                if (timeline.contactAtEnd && ConveyForceDynamics.hasCollided(rigid.position, objectPos, combinedRadius)) {
-                    hasContacted = true
-                    val impactSpeed = rigid.velocity.length
-                    rigid.stop()
-                    spring.impulse(impactSpeed * 0.012f)
-                } else if (timeline.continuousNoContact && distanceToObject <= combinedRadius * 1.15f) {
-                    rigid.stop()
-                }
-            }
-
-            spring.step(dt)
-            gait.step(dt, rigid.velocity.length)
-
-            subjectX.snapTo(rigid.position.x)
-            subjectY.snapTo(rigid.position.y)
-            objectSquash.snapTo(spring.displacement)
-            gaitBob.snapTo(gait.bobPx(rigid.velocity.length))
-            gaitTilt.snapTo(gait.tiltDegrees(rigid.velocity.length))
         }
     }
-
-    Box(modifier = modifier.width(sceneWidth).height(sceneHeight)) {
-        Text(
-            text = parts.obj,
-            style = style,
-            modifier = Modifier
-                .onSizeChanged { objectSize = it }
-                .graphicsLayer {
-                    translationX = sceneWidth.toPx() * 2.5f
-                    val squash = objectSquash.value
-                    scaleX = (1f + squash * 0.35f).coerceIn(0.6f, 1.6f)
-                    scaleY = (1f - squash * 0.5f).coerceIn(0.4f, 1.6f)
-                },
-        )
-        Text(
-            text = parts.subject,
-            style = style,
-            modifier = Modifier
-                .onSizeChanged { subjectSize = it }
-                .graphicsLayer {
-                    translationX = subjectX.value
-                    translationY = subjectY.value - if (subjectProps?.animacy == ConveyNounAnimacy.Animate) gaitBob.value else 0f
-                    rotationZ = if (subjectProps?.animacy == ConveyNounAnimacy.Animate) gaitTilt.value else 0f
-                },
-        )
-        // A fixed vertical band below the subject/object's travel lane -- otherwise, with no
-        // offset of its own, the verb renders stacked directly on top of the subject at Box's
-        // shared top-start origin (they only visually separate once the subject has traveled far
-        // enough right, which for a short subject/verb doesn't reliably happen at all).
-        ConveyKineticText(
-            text = parts.verb,
-            idle = verbClass.toConveyLife(),
-            grammar = grammar,
-            style = style,
-            modifier = Modifier.align(Alignment.BottomStart),
-        )
-    }
 }
+
+private const val SQUASH_X = 0.35f
+private const val SQUASH_Y = 0.5f
+
+/** Rounds to the nearest half so sub-pixel layout noise never re-triggers the simulation. */
+private fun roundHalf(value: Float): Float = (value * 2f).roundToInt() / 2f

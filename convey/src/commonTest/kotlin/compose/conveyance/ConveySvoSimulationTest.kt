@@ -212,3 +212,36 @@ class ConveySvoSimulationTest {
         assertTrue(s.elapsedSeconds <= ConveySvoSimulation.MAX_FRAME_SECONDS + ConveySvoSimulation.STEP_SECONDS)
     }
 }
+
+class ConveySvoGeometryTest {
+
+    @Test
+    fun theOffsetIsBetweenCentresNotLeftEdges() {
+        val g = ConveySvoGeometry.of(0f, 0f, 40f, 20f, 200f, 0f, 60f, 20f)
+        assertEquals(Vec2(210f, 0f), g.objectOffset)
+        assertEquals(50f, g.contactRadius)
+    }
+
+    @Test
+    fun aWordOnALaterLineIsBelowAsWellAsAhead() {
+        val g = ConveySvoGeometry.of(10f, 0f, 40f, 20f, 0f, 30f, 40f, 20f)
+        assertEquals(Vec2(-10f, 30f), g.objectOffset)
+    }
+
+    @Test
+    fun aTinyWordStillGetsAMinimumContactRadius() {
+        assertEquals(ConveySvoGeometry.MIN_CONTACT_RADIUS, ConveySvoGeometry.of(0f, 0f, 4f, 10f, 50f, 0f, 4f, 10f).contactRadius)
+    }
+
+    @Test
+    fun theSubjectStopsWithItsEdgeAgainstTheObjectsEdge() {
+        // Same line: contact at the combined half widths leaves no overlap and no gap.
+        val g = ConveySvoGeometry.of(0f, 0f, 40f, 20f, 200f, 0f, 60f, 20f)
+        val s = ConveySvoSimulation(
+            ConveyVerbEventTimeline(true, true, false, false), g.objectOffset, g.contactRadius, true, false,
+        )
+        while (s.arrivalSeconds == null) s.advance(1f / 60f)
+        val subjectRight = 0f + 40f + s.subjectOffset.x
+        assertEquals(200f, subjectRight, 3f)
+    }
+}
