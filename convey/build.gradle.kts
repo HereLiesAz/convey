@@ -144,6 +144,16 @@ kotlin {
                 implementation(compose.desktop.currentOs)
             }
         }
+
+        // Compose UI tests (`runComposeUiTest`) run on the desktop target only: they need a real
+        // Skiko-backed host, which JVM-for-Android host tests and the wasmJs browser test do not
+        // provide here without extra scaffolding (Robolectric / a Chrome binary).
+        val desktopTest by getting {
+            dependencies {
+                @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+                implementation(compose.uiTest)
+            }
+        }
     }
 }
 

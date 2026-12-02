@@ -164,6 +164,11 @@ output, e.g. "sprints"/"chasing" (heavy-verb bucket) rendering bolder than "cons
 "weighing" (cognition-verb bucket) in the same line), and a first batch of concrete visual components:
 `ConveyListItem`, `ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyChip`, `ConveySwitch`,
 `ConveySegmentedControl`, `ConveyTopBar`, and `ConveyNavigationBar` (see LIBRARY.md for each).
+`ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/
+phase state, onClick label, live region, keyboard focus and activation) — covered by Compose UI
+tests in `convey/src/desktopTest/` (`runComposeUiTest`, desktop target only: the compose-ui-test
+host isn't wired for the Android host test or wasmJs here). Verified under headless desktop
+semantics, not against a real TalkBack/VoiceOver session.
 `tokens/` holds `ConveyMotion`/`ConveyShape`/`ConveyColor`/`ConveySize`/`ConveyType`. `ConveyColor`'s
 reference palette is the real Material Design 3 baseline dark color scheme (seed `#6750A4`), not
 an invented hue set — deliberate parity with the wider Conveyance ecosystem's own
@@ -226,7 +231,9 @@ composables are wired into both dev galleries and visually verified the same way
 `ConveyType` is this library's official typeface — [Azrienoch](https://github.com/HereLiesAz/Azrienoch),
 a multiplex variable font (SIL OFL 1.1) exposing `wght`/`wdth`/`SERF`/`GRAD` as one family
 instead of a family per weight or style; the compiled font ships as a Compose resource
-(`src/commonMain/composeResources/font/azrienoch_vf.ttf`). Compose's `TextStyle` has no live
+(`src/commonMain/composeResources/font/azrienoch_vf.ttf`). It must stay the *only* file with that stem in `font/`: Compose Resources keys by stem, and a
+second file (a `.woff2` was briefly shipped alongside) makes `Res.font.azrienoch_vf` ambiguous so
+`conveyTypeFontFamily` throws on every target (`ConveyTypeFontFamilyTest` composes it for real). Compose's `TextStyle` has no live
 `fontVariationSettings` field (confirmed against the actual class this project's pinned Compose
 Multiplatform version compiles against), so `conveyTypeFontFamily(variation)` bakes a
 `ConveyTypeVariation` (a fixed axis point — see `ConveyTypePreset` for named ones) into its own
