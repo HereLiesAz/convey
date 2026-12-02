@@ -50,6 +50,11 @@ import compose.conveyance.tokens.ConveySize
  * @param leading Optional content before [label] — typically a small icon or a [ConveyAvatar].
  * @param onClick If set, the chip body is pressable (ripple + press-scale).
  * @param onRemove If set, shows a trailing dismiss control that calls this directly.
+ * @param selectedColor Background while [selected]. Defaults to [ConveyColor.SecondaryContainer]; pass your
+ *   product's own role colour — [ConveyColor] is a reference palette, not a theme.
+ * @param selectedContentColor Content colour while [selected].
+ * @param unselectedColor Background while not [selected].
+ * @param unselectedContentColor Content colour while not [selected].
  */
 @Composable
 fun ConveyChip(
@@ -60,16 +65,20 @@ fun ConveyChip(
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     onClick: (() -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
+    selectedColor: Color = ConveyColor.SecondaryContainer,
+    selectedContentColor: Color = ConveyColor.OnSecondaryContainer,
+    unselectedColor: Color = ConveyColor.SurfaceContainerHigh,
+    unselectedContentColor: Color = ConveyColor.OnSurfaceVariant,
 ) {
     val morphSpec = grammar["morph"]
 
     val backgroundColor by animateColorAsState(
-        targetValue = if (selected) ConveyColor.SecondaryContainer else ConveyColor.SurfaceContainerHigh,
+        targetValue = if (selected) selectedColor else unselectedColor,
         animationSpec = morphSpec.toColorSpec(),
         label = "ConveyChip.background",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) ConveyColor.OnSecondaryContainer else ConveyColor.OnSurfaceVariant,
+        targetValue = if (selected) selectedContentColor else unselectedContentColor,
         animationSpec = morphSpec.toColorSpec(),
         label = "ConveyChip.content",
     )
