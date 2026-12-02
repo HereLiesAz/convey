@@ -43,6 +43,11 @@ import compose.conveyance.tokens.ConveyShape
  * @param affordance Self-teaching hint shown on first appearance — see [ConveyAffordance]. Pass
  *   [ConveyAffordance.None] to disable it (e.g. for a switch whose affordance is already obvious
  *   from context).
+ * @param checkedTrackColor Track colour when [checked]. Defaults to [ConveyColor.Primary]; pass your product's
+ *   own role colour — [ConveyColor] is a reference palette, not a theme.
+ * @param uncheckedTrackColor Track colour when not [checked].
+ * @param checkedThumbColor Thumb colour when [checked].
+ * @param uncheckedThumbColor Thumb colour when not [checked].
  */
 @Composable
 fun ConveySwitch(
@@ -54,18 +59,22 @@ fun ConveySwitch(
     thumbSize: Dp = 24.dp,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     affordance: ConveyAffordance = ConveyAffordance.PressHint(scale = 0.9f),
+    checkedTrackColor: Color = ConveyColor.Primary,
+    uncheckedTrackColor: Color = ConveyColor.SurfaceContainerHighest,
+    checkedThumbColor: Color = ConveyColor.OnPrimary,
+    uncheckedThumbColor: Color = ConveyColor.OnSurfaceVariant,
 ) {
     val morphSpec = grammar["morph"]
     val trackPadding = (trackHeight - thumbSize) / 2
     val travel = (trackWidth - thumbSize - trackPadding * 2).value
 
     val trackColor by animateColorAsState(
-        targetValue = if (checked) ConveyColor.Primary else ConveyColor.SurfaceContainerHighest,
+        targetValue = if (checked) checkedTrackColor else uncheckedTrackColor,
         animationSpec = morphSpec.toColorSpec(),
         label = "ConveySwitch.track",
     )
     val thumbColor by animateColorAsState(
-        targetValue = if (checked) ConveyColor.OnPrimary else ConveyColor.OnSurfaceVariant,
+        targetValue = if (checked) checkedThumbColor else uncheckedThumbColor,
         animationSpec = morphSpec.toColorSpec(),
         label = "ConveySwitch.thumb",
     )
