@@ -1,12 +1,11 @@
 // A real, installable Android application module -- not published, exists solely to run the
 // kinetic typography gallery on an actual Android device/emulator. `:convey` itself is a Kotlin
-// Multiplatform *library* module (`com.android.library`), which is not something you can `adb
+// Multiplatform *library* module (`com.android.kotlin.multiplatform.library`), which is not something you can `adb
 // install`; on-device hot-swap needs a debuggable APK to attach to, same structural requirement
 // HotSwan's own docs describe ("the plugin applies exclusively to the module producing the
 // Android APK... do not apply to shared KMP library modules").
 plugins {
     alias(libs.plugins.androidApplication)
-    alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.jetbrainsCompose)
     alias(libs.plugins.compose.compiler)
 }
@@ -42,7 +41,7 @@ android {
     }
 }
 
-// Matches convey/build.gradle.kts's own androidTarget { compilerOptions { jvmTarget = JVM_11 } }
+// Matches convey/build.gradle.kts's own androidLibrary { compilerOptions { jvmTarget = JVM_11 } }
 // -- keeping both android modules on the same JVM target avoids the "Inconsistent JVM Target
 // Compatibility" failure between this module's compileDebugJavaWithJavac (11, from
 // compileOptions above) and its compileDebugKotlin (which otherwise defaults to the toolchain's
@@ -56,6 +55,6 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 dependencies {
     implementation(project(":convey"))
     implementation(compose.material3)
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
 }

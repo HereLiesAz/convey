@@ -8,9 +8,9 @@ import kotlin.test.assertFailsWith
  * Exercises [ConveyWeightRegistry]'s no-handler path against the real platform
  * [defaultViolationHandler]. This only belongs on `desktop` (or wasmJs/iOS, which share the
  * same unconditional-throw implementation): Android's own `defaultViolationHandler` is
- * `BuildConfig.DEBUG`-gated and deliberately logs instead of throwing on a release build, so
- * this exact assertion would fail if run as part of `commonTest` (which compiles into every
- * Android build variant, including `testReleaseUnitTest`) — see `ConveyWeightRegistryTest.kt`'s
+ * gated on `ConveyBuild.debuggable` and logs instead of throwing unless the host app is
+ * debuggable (it is `false` under a plain JVM unit test), so this exact assertion would fail if
+ * run as part of `commonTest` (which also runs as the Android host test) — see `ConveyWeightRegistryTest.kt`'s
  * own class doc for the fuller account.
  */
 class ConveyWeightRegistryDesktopTest {

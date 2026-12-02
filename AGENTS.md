@@ -24,14 +24,16 @@ From the repo root:
 ./gradlew :convey:build --stacktrace
 ```
 
-- Requires JDK 21 (see `.github/workflows/build.yml`) and an Android SDK with
-  `platforms;android-35` / `build-tools;35.0.0` installed (the `androidTarget` in
-  `convey/build.gradle.kts` compiles against `compileSdk = 35`). Locally this means either
+- Requires JDK 21 and an Android SDK with `platforms;android-37.0` / `build-tools;36.0.0`
+  installed (the `androidLibrary` target in `convey/build.gradle.kts` compiles against
+  `compileSdk = 37`; `jitpack.yml` installs the same two packages). Locally this means either
   `ANDROID_HOME`/`ANDROID_SDK_ROOT` pointing at an installed SDK, or a `local.properties` file at
   the repo root with `sdk.dir=/path/to/android-sdk` (there is no `local.properties` checked in).
-  Without a usable Android SDK, `:convey:build` fails at the `androidTarget` compile/lint tasks.
-- Kotlin Multiplatform targets: `androidTarget`, `iosX64`/`iosArm64`/`iosSimulatorArm64`, a
-  desktop `jvm("desktop")`, and `wasmJs { browser() }` (see `convey/build.gradle.kts`).
+  Without a usable Android SDK, `:convey:build` fails at the Android compile tasks.
+- Kotlin Multiplatform targets: `androidLibrary` (AGP 9's `com.android.kotlin.multiplatform.library`
+  plugin, single variant, no `BuildConfig`), `iosArm64`/`iosSimulatorArm64`, a
+  desktop `jvm("desktop")`, and `wasmJs { browser(); binaries.executable() }` (Compose Multiplatform 1.12 refuses wasmJs UI tests
+  without the executable binary; see `convey/build.gradle.kts`).
 - **iOS targets need a macOS host.** Kotlin/Native's iOS toolchain won't run on Linux; on a
   non-macOS machine, `kotlin.native.ignoreDisabledTargets=true` (set in `gradle.properties`) lets
   Gradle silently skip the iOS targets instead of failing the whole build — same as CI's Linux
@@ -45,10 +47,11 @@ From the repo root:
   container with no D-Bus session and no user namespaces — set `CHROME_BIN` to point at whatever
   Chromium/Chrome binary is available (e.g. Playwright's bundled Chromium) and run
   `./gradlew :convey:wasmJsBrowserTest`. Verified for real in this repo: 77/77 tests pass this
-  way against a Playwright-provisioned Chromium with no display and no D-Bus.
-- CI (`.github/workflows/build.yml`) runs exactly `./gradlew :convey:build --stacktrace` on
-  Ubuntu with JDK 21 and the Android SDK packages above — treat that workflow as the source of
-  truth for how this project is built if this document and it ever disagree.
+  way against a Playwright-provisioned Chromium with no display and no D-Bus — on the earlier
+  Kotlin 2.1.20 / Compose 1.8.2 toolchain; not re-run since the move to Kotlin 2.4.21 / Compose 1.12.2.
+- `.github/workflows/` has no `build.yml` (an earlier version of this document named one); the
+  build command above is the one `jitpack.yml` and the publishing workflows are built around.
+  If a workflow that runs it is added, treat that workflow as the source of truth.
 
 ## Module shape
 
@@ -62,8 +65,9 @@ map and public-API-level detail):
 - `ConveyWeight` — visual-hierarchy enforcement (Hero/Primary/Secondary/Ghost) with a registry
   that reports a violated constraint (e.g. two Heroes) through `ConveySystem(onViolation = ...)`,
   or, when none is supplied, through `defaultViolationHandler()`. That default is deliberately
-  **asymmetric across targets**, because the targets are: Android has a real debug/release signal
-  (`BuildConfig.DEBUG`) and throws `ConveyViolationException` in debug while logging in release;
+  **asymmetric across targets**, because the targets are: Android has a runtime debug/release signal
+  (the host app's `FLAG_DEBUGGABLE`, read once at process start by `ConveyInitProvider` — the
+  AGP 9 library plugin generates no `BuildConfig`) and throws `ConveyViolationException` in debug while logging in release;
   JVM desktop, wasmJs and iOS have no equivalent reliable release-mode flag and therefore always
   throw. Passing an `onViolation` is the supported way to get logging on those targets. Note also
   that `ConveyGrammar`'s own fail-fast on an undeclared meaning is a plain unconditional
@@ -171,17 +175,19 @@ per-elevation overlay opacities rather than hand-picked hex literals. `ConveyExp
 (also in `tokens/`) is the real M3 Expressive 35-polygon `MaterialShapes` vocabulary, ported
 directly from Google's own AOSP `MaterialShapes.kt` source (Apache 2.0, see
 `docs/THIRD_PARTY_NOTICES.md`) rather than depended on through the `androidx.compose.material3`
-artifact directly — that artifact ships M3 Expressive only on a much newer Compose/Kotlin
-toolchain than this project's own proven pin, and a second, differently-versioned material3
+artifact directly — when this port was written, that artifact shipped M3 Expressive only on a much
+newer Compose/Kotlin toolchain than this project's then-pinned Kotlin 2.1.20, and a second, differently-versioned material3
 alongside the JetBrains Compose Multiplatform `compose.material3` this module already depends
 on risks real classpath conflicts. This port depends only on `androidx.graphics:graphics-shapes`
 (the lower-level KMP geometry library `MaterialShapes` itself is built on). That dependency's
-`wasmJs` variant is compiled by Kotlin 2.2.0 (confirmed via its klib manifest) and fails to link
-against this project's pinned Kotlin 2.1.20 with a blanket "unresolved reference" — verified for
-real, not assumed: `:convey:compileKotlinWasmJs` fails this way with the dependency in
-`commonMain`. So `ConveyExpressiveShape.kt` and its dependency live in a new `expressiveShapeMain`
-intermediate source set that only `androidMain`/`desktopMain` depend on (iOS is left out too:
-its klibs carry the same version coupling and there's no macOS host here to verify either way).
+`wasmJs` variant is compiled by Kotlin 2.2.0 (confirmed via its klib manifest) and failed to link
+against the then-pinned Kotlin 2.1.20 with a blanket "unresolved reference" — verified for
+real, not assumed: `:convey:compileKotlinWasmJs` failed this way with the dependency in
+`commonMain`. So `ConveyExpressiveShape.kt` and its dependency live in an `expressiveShapeMain`
+intermediate source set (a custom `expressiveShape` group in `applyDefaultHierarchyTemplate`)
+that only the Android and desktop compilations belong to. **The Kotlin pin that reason rested on
+is gone (now 2.4.21); the split is kept unchanged and whether wasmJs/iOS can now take the
+dependency in `commonMain` has not been re-tested.**
 Wired into both dev galleries (`dev-app`/`android-dev-app`) as a real, visible clip-shape demo —
 not just inert tokens — and actually visually verified: see "Dev loop" below for the same
 Xvfb/`java.awt.Robot` screenshot method used for `ConveyBody`.
@@ -227,7 +233,7 @@ Multiplatform version compiles against), so `conveyTypeFontFamily(variation)` ba
 `FontFamily`; a live slider UI just calls it again each recomposition. See `docs/THIRD_PARTY_NOTICES.md`
 for the font's license (`docs/Azrienoch-OFL.txt` travels with it) and `ConveyType.kt`'s own doc
 comment for the honest per-platform caveat on the two custom axes (`SERF`/`GRAD`): this module
-compiles clean on `androidTarget`/`desktop`/`wasmJs` (and `iosArm64`/`iosSimulatorArm64` compile
+compiles clean on `androidLibrary`/`desktop`/`wasmJs` (and `iosArm64`/`iosSimulatorArm64` compile
 too, though no macOS host here to run them). Desktop's actual rendered output (including this
 specimen) has been visually verified in this environment — `:dev-app:run` under Xvfb, screenshotted
 via `java.awt.Robot` — with software Skiko rendering, since no real GL context is available here
@@ -254,11 +260,11 @@ them are published, and none change what `:convey:build` produces:
   failure, only a logged warning — see that file's comment if this needs touching again.
 - `android-dev-app` — the same idea for an actual Android device: a real, installable
   `com.android.application` module (`convey` itself can't be `adb install`ed, it's a library) with
-  a `MainActivity` hosting the same gallery. Needs its own `alias(libs.plugins.kotlinAndroid)` in
-  `android-dev-app/build.gradle.kts` (plus a matching `jvmTarget`/`compileOptions` pin to `JVM_11`,
-  same as `convey`'s own `androidTarget`) — without it Gradle registers no `compileDebugKotlin`
-  task for this module at all and silently drops `MainActivity.kt` from the build with no error,
-  producing an APK with no launcher activity; confirmed and fixed for real, not just inferred from
+  a `MainActivity` hosting the same gallery. Needs a matching `jvmTarget`/`compileOptions` pin to `JVM_11`, same as `convey`'s own
+  `androidLibrary` target. (Under AGP 8 it also needed its own `org.jetbrains.kotlin.android`
+  plugin — without it Gradle registered no `compileDebugKotlin` task and silently dropped
+  `MainActivity.kt`, producing an APK with no launcher activity; AGP 9 has built-in Kotlin, so
+  that plugin is gone.) confirmed and fixed for real, not just inferred from
   reading the build script (`./gradlew :android-dev-app:assembleDebug` now actually compiles and
   packages it).
 - `hotswap` — a free, from-scratch, on-device hot-swap tool for `android-dev-app`, since Compose
@@ -277,3 +283,8 @@ not a hand-curated word list), what's an honest approximation and why, and what'
 of scope and why it can't be built here. When touching the code those sections describe, check
 the claims against the current source before leaving them — they drift like any other doc, and
 this repo's convention is to keep them honest rather than aspirational.
+
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->

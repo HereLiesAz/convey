@@ -67,7 +67,7 @@ registry.snapshot()
 
 "When everything is primary, nothing is primary." `ConveyWeightRegistry` makes this structural.
 
-A violation goes to `ConveySystem(onViolation = ...)` if you supplied one; otherwise to the platform default, which is **deliberately asymmetric**: Android has a real debug/release signal (`BuildConfig.DEBUG`) and so throws `ConveyViolationException` in debug and logs in release, while JVM desktop, wasmJs and iOS have no equivalent flag and therefore always throw. If you want the logging behaviour on those targets, pass your own `onViolation`.
+A violation goes to `ConveySystem(onViolation = ...)` if you supplied one; otherwise to the platform default, which is **deliberately asymmetric**: Android has a runtime debug/release signal (the host app's `FLAG_DEBUGGABLE`, read at process start by `ConveyInitProvider`) and so throws `ConveyViolationException` in debug and logs in release, while JVM desktop, wasmJs and iOS have no equivalent flag and therefore always throw. If you want the logging behaviour on those targets, pass your own `onViolation`.
 
 **4. Every element must declare its purpose.**
 

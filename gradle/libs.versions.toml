@@ -1,32 +1,32 @@
 [versions]
-# Classic Kotlin Multiplatform `androidTarget {}` + `com.android.library` toolchain -- AGP 9
-# dropped that combination for the newer `com.android.kotlin.multiplatform.library` plugin, so
-# this repo's convey/build.gradle.kts (which still uses the classic DSL) is pinned to AGP 8.x.
-# That's an Android Gradle Plugin constraint specifically -- it doesn't bound the Kotlin/Compose
-# Multiplatform version, which the Kotlin Gradle Plugin negotiates independently of AGP.
-agp = "8.13.2"
-# Kotlin/Compose are pinned at the Compose Hot Reload plugin's minimum (2.1.20/1.8.2). This is
-# behind Conveyance's own pin (Kotlin 2.4.x, Compose 1.12.x); bumping is pending and would also let
-# ConveyExpressiveShape's graphics-shapes dependency link on wasmJs (see AGENTS.md).
-kotlin = "2.1.20"
-compose = "1.8.2"
-composeHotReload = "1.1.1"
-dokka = "2.2.0"
-coroutines = "1.9.0"
-compileSdk = "35"
+# AGP 9 replaces the classic `androidTarget {}` + `com.android.library` combination with the
+# `com.android.kotlin.multiplatform.library` plugin, which convey/build.gradle.kts now applies.
+# Toolchain matches Conveyance's own pin (Kotlin 2.4.x, Compose Multiplatform 1.12.x).
+agp = "9.5.3"
+kotlin = "2.4.21"
+compose = "1.12.2"
+composeHotReload = "1.3.0"
+dokka = "2.3.0"
+coroutines = "1.11.0"
+compileSdk = "37"
 minSdk = "24"
+activityCompose = "1.13.0"
+coreKtx = "1.19.1"
+androidxCollection = "1.7.0"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+androidx-collection = { module = "androidx.collection:collection", version.ref = "androidxCollection" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-androidLibrary = { id = "com.android.library", version.ref = "agp" }
+androidKmpLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 jetbrainsCompose = { id = "org.jetbrains.compose", version.ref = "compose" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

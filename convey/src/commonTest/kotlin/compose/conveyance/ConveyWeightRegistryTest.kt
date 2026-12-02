@@ -12,8 +12,8 @@ import kotlin.test.assertTrue
  * Unlike [ConveyEmploymentRegistryTest], these deliberately do *not* all disable enforcement:
  * the enforcement is the thing under test. Cases that rely on the platform
  * [defaultViolationHandler] unconditionally throwing are *not* here, because `commonTest` is
- * compiled into every Android build variant including `testReleaseUnitTest` — where Android's
- * own `BuildConfig.DEBUG`-gated handler deliberately logs instead of throwing (see
+ * also run as the Android host test — where Android's own handler, gated on
+ * `ConveyBuild.debuggable` (false under a plain unit test), deliberately logs instead of throwing (see
  * `ConveyViolation.android.kt`). Those default-handler-throws cases live in
  * `desktopTest/.../ConveyWeightRegistryDesktopTest.kt` instead, where an unconditional throw is
  * actually guaranteed.

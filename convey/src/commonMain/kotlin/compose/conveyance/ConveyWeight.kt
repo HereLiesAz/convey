@@ -13,7 +13,8 @@ import androidx.compose.ui.platform.debugInspectorInfo
  * Weight makes the hierarchy structural.
  *
  * Rules enforced at runtime (see [defaultViolationHandler] for the per-platform behaviour:
- * Android differentiates debug from release via `BuildConfig.DEBUG`; every other target always
+ * Android differentiates debug from release via the host app's `FLAG_DEBUGGABLE` (see
+ * `ConveyBuild`); every other target always
  * enforces, because none of them expose a reliable release-mode signal):
  *   - [Hero]: Only one per ConveySystem scope. This IS the product's defining moment.
  *             A screen with two heroes has no hero. The system will tell you.
