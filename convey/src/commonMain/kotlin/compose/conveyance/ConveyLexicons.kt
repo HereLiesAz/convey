@@ -8,9 +8,10 @@ import kotlinx.coroutines.withContext
  * prepare.
  *
  * **Footprint.** The data is compiled into the library (about 12 million characters of string
- * constants) and parsed into hash maps the first time either lexicon is asked a question: about
- * 40 ms for the verbs and 300 ms for the nouns on a desktop JVM, with roughly 30 MB of parsed
- * maps afterwards. Android and wasm are slower. Nothing is parsed until a lexicon is used, so an
+ * constants) and parsed into hash maps the first time either lexicon is asked a question.
+ * Measured on a cold desktop JVM (a few runs, so read these as orders of magnitude): about 0.2 s
+ * and 6 MB of heap for the verbs, and 0.4 to 0.5 s and 45 to 50 MB for the nouns. Android and
+ * wasm are slower. Nothing is parsed until a lexicon is used, so an
  * app that never renders kinetic text pays only the size of the constants in its binary.
  *
  * **First use.** [ConveySvoScene], [ConveyKineticSentence] and the Body block call [warmUp]

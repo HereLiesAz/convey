@@ -39,9 +39,12 @@ data class ConveyNounProperties(
  *    Kotlin runtime — the full hypernym pointer graph (an extra ~150,000 edges) isn't worth
  *    shipping in the runtime blob when the only use of it is this one boolean per synset.
  *    Known consequence, mirroring how [ConveyVerbClass]'s own doc comment documents VerbNet's
- *    "yell" judgment call: WordNet's own hierarchy puts some colloquially-animate nouns (e.g.
- *    "robot", "zombie") under `artifact`/`whole` rather than `animal`, so they resolve
- *    [ConveyNounAnimacy.Inanimate] here — a real WordNet judgment, not a bug in this classifier.
+ *    "yell" judgment call: WordNet's own hierarchy puts some colloquially-animate nouns under
+ *    `artifact`/`whole`/`imaginary being` rather than `person` or `animal`, so they resolve
+ *    [ConveyNounAnimacy.Inanimate] here. Checked against the shipped data: "robot", "vampire" and
+ *    "ghost" are [ConveyNounAnimacy.Inanimate]; "zombie" is [ConveyNounAnimacy.Animate] (its
+ *    primary WordNet sense is a person, "a person who ... seems to be without volition"). These
+ *    are real WordNet judgments, not bugs in this classifier.
  * 2. **Countability** — [ConveyNounCountability.Mass] iff the resolved sense's own WordNet
  *    lexicographer file is `noun.substance` (water, sand, gold, jelly...), else
  *    [ConveyNounCountability.Count]. This is a real, documented approximation: WordNet has no
@@ -74,8 +77,8 @@ object ConveyNounLexicon {
     val isLoaded: Boolean get() = dataHolder.isInitialized()
 
     /**
-     * Parses the noun data now, on the calling thread. This is the expensive one: about 300 ms
-     * and roughly 30 MB of parsed maps on a desktop JVM (82,115 synsets, 117,798 lemmas), more on
+     * Parses the noun data now, on the calling thread. This is the expensive one: roughly 0.4 to
+     * 0.5 s and 45 to 50 MB of heap on a cold desktop JVM (82,115 synsets, 117,798 lemmas), more on
      * Android and wasm. Call it from a background dispatcher (see [ConveyLexicons.warmUp]).
      * Idempotent and safe to call concurrently.
      */

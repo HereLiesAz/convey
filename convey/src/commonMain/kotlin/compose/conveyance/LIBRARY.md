@@ -165,13 +165,29 @@ compose.conveyance
 │                            ConveyVerb (ConveyNounProperties, ConveyNounLexicon), backed by
 │                            internal/ConveyNounData.kt (generated, do not hand-edit). See docs/
 │                            Procedural Animation of Subject-Verb-Object Typography.md.
-├── ConveySvoScene         — Orchestrating composable: parseSvoHeuristic splits a sentence into
-│                            subject/verb/object, ConveyNounLexicon classifies the nouns,
-│                            ConveyVerbClass.toEventTimeline drives foundation/ConveyForceDynamics'
-│                            pure-Kotlin simulator to move the subject toward the object, collide,
-│                            squash/stretch, and (for an animate subject) bob/tilt in a gait
-│                            approximation. Falls back to ConveyKineticSentence when the heuristic
-│                            can't confidently split the sentence.
+├── ConveySvoScene         — Orchestrating composable: parseSvo (ConveySvoParser.kt, a scored
+│                            chunker that declines rather than guess) picks the subject, verb and
+│                            object out of a sentence that stays on screen as ordinary text;
+│                            ConveyNounLexicon classifies the nouns and ConveyVerbClass
+│                            .toEventTimeline drives ConveySvoSimulation (fixed-step, pure, on
+│                            foundation/ConveyForceDynamics) to move the subject toward the object,
+│                            collide, squash/stretch, bob/tilt in a gait approximation for an
+│                            animate subject, and return home. Falls back to ConveyKineticSentence
+│                            when the chunker declines.
+├── ConveyLexicons         — warmUp()/isLoaded: parses the verb and noun data once, off the main
+│                            thread. About 0.2 s / 6 MB (verbs) and 0.4-0.5 s / 45-50 MB (nouns) on
+│                            a cold desktop JVM; kinetic composables show plain text until done.
+├── ConveyMotionPolicy     — Full / Economy / Rest: how much unprompted motion the kinetic layer
+│                            may make, defaulting to the platform's reduced-motion setting
+│                            (rememberConveyMotionPolicy, ConveyMotionPolicyProvider). Consulted by
+│                            ConveyLife, ConveyKineticText, ConveySvoScene and ConveyBody.
+├── ConveyLifeMotion / ConveyGraphemes — the pure frame math behind Modifier.conveyLife, and
+│                            grapheme-cluster splitting so emoji and combining marks animate whole.
+├── SteppedUnits           — Number.pw/ph/psp: window-relative dp/sp snapped to steps, configured
+│                            through ConveySteppedConfig / LocalConveySteppedConfig.
+├── AzrienochFont / AzrienochKineticText — azrienochFontFamily (variable-font axes as a FontFamily)
+│                            and AzrienochKineticText. Package compose.conveyance; they used to be
+│                            in a stray package. See CONVEY_KINETIC_SETUP.md.
 ├── ConveyPractice         — Practice-decay (§6.3): ConveyPracticeRegistry counts an element's
 │                            genuine operations; conveyPracticeDecay() turns that count into a
 │                            1f->floor multiplier; AnimationSpec.decayed() spends it shortening a
@@ -220,6 +236,23 @@ compose.conveyance
 │   │                        a scalar damped-harmonic "soft body" wobble (ConveySpringMassBody), and
 │   │                        a periodic bob/tilt gait approximation (ConveyGaitOscillator). Built
 │   │                        for, and consumed by, ConveySvoScene.
+│   ├── ConveyDesign / ConveyDesignPage — "The Design Block": ConveyDesignLine lists (title/
+│   │                        header1-3/body) are solved so the block's (or page's) silhouette
+│   │                        reads as balanced, adjusting size, weight, condensation and tracking
+│   │                        through Azrienoch's wght/wdth axes. ConveyDesignSolver is pure
+│   │                        (widths in dp, optional ConveyDesignMeasure); the composables size to
+│   │                        the width they are given and take a `measure`.
+│   ├── ConveyActText / ConveyDecoratedText — Text as an Act: a persistent underline marker plus
+│   │                        a one-time kinetic Tell for an unpracticed instance, gated by
+│   │                        ConveyPracticeRegistry. A DESIGN line with isAct renders through it.
+│   ├── ConveyBody         — "The Body Block": Paragraph/Quote lines classified word by word,
+│   │                        driving idle motion and per-word Azrienoch weight, with a scroll-linked
+│   │                        entrance. The classification always applies; the motion is bounded by
+│   │                        ConveyMotionPolicy (maxMotion defaults to Economy), and nothing moves
+│   │                        under Rest.
+│   ├── ConveyScrollParallax — Scroll position -> transform: Modifier.conveyScrollParallax with a
+│   │                        ConveyParallaxViewport, read in the draw phase so a scroll recomposes
+│   │                        nothing. The LayoutCoordinates overload is deprecated.
 │   ├── ConveyTopographicalLayout — Static (non-animated) procedural layout (staircase, spiral,
 │   │                        ring...) that picks its own shape from a sentence's own verb via
 │   │                        ConveyVerbLexicon.topographicalCategory.
@@ -247,7 +280,12 @@ compose.conveyance
     ├── ConveyMotion       — Spring presets named for what they communicate.
     ├── ConveyShape        — Corner radius tokens named for what they signal.
     ├── ConveyColor        — Semantic role-based color system.
-    └── ConveySize         — Proportional spacing and component sizes.
+    ├── ConveySize         — Proportional spacing and component sizes.
+    ├── ConveyType         — The library's own typeface, Azrienoch (a variable font with wght/
+    │                        wdth/SERF/GRAD axes): conveyTypeFontFamily(ConveyTypeVariation) bakes
+    │                        one axis point into a FontFamily. wght/wdth work everywhere; see the
+    │                        file for the per-platform caveat on SERF/GRAD.
+    └── ConveyExpressiveType — The M3 15-step type scale with named aliases.
 ```
 
 ---
@@ -255,7 +293,10 @@ compose.conveyance
 ## What this library will not do
 
 - Provide a pre-built color palette. Your brand colors are not ours to choose.
-- Replace your typography system. Typography belongs to your product.
+- Replace your typography system wholesale. Everything that draws text takes your own
+  `TextStyle`, with two exceptions that do choose a face: `ConveyDesign`/`ConveyDesignPage` and
+  `ConveyBody` render in Azrienoch (`ConveyType`), because their weight and condensation come
+  from its axes. Use them or don't.
 - Work correctly if you bypass the grammar. That is the point.
 - Make bad UX beautiful. Convey encodes good UX principles. Beauty is yours.
 

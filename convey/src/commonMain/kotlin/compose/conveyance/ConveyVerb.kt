@@ -37,7 +37,14 @@ import compose.conveyance.internal.normalizeLexiconToken
  * honestly-documented limitations**: VerbNet's own classes sometimes group senses more broadly
  * than intuition expects (e.g. "yell" resolves to [SubtleBody] because its primary WordNet sense
  * is VerbNet-linked to a class that treats sudden vocal exclamations as bodily/reflexive events
- * alongside cough and sneeze — a real VerbNet judgment call, not a bug in this classifier), and
+ * alongside cough and sneeze — a real VerbNet judgment call, not a bug in this classifier). The
+ * refinement layer is not a gentle overlay: in the shipped data 1,502 senses carry a VerbNet
+ * refinement and 1,165 of them differ from the sense's WordNet domain. Most are the intended
+ * motion/contact/degree refinements, but 112 senses from other domains are re-classified
+ * [Emotion] (24 `verb.cognition` and 32 `verb.communication` senses among them), so
+ * `classify("think")` is [Emotion] and not [Cognition] (see the tests, which pin this).
+ * [Cognition] is reached only through the senses VerbNet did not link (with context,
+ * `classify("thinks", "She thinks about the problem")` does land there). Separately,
  * Simplified Lesk can fail to disambiguate when context vocabulary doesn't literally overlap any
  * candidate gloss (a well-known, inherent weakness of the algorithm, not particular to this
  * implementation).
