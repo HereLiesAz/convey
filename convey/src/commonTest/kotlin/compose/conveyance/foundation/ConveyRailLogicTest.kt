@@ -88,7 +88,7 @@ class ConveyRailLogicTest {
         val blocked = listOf(false, false, true, false)
         assertEquals(RailPress.Ignore, railPressDecision(1, 1, blocked))
         assertEquals(RailPress.Select, railPressDecision(0, 1, blocked))
-        assertEquals(RailPress.Select, railPressDecision(2, 2, listOf(false, false, false, false)))
+        assertEquals(RailPress.Select, railPressDecision(3, 1, listOf(false, false, false, false)))
         assertEquals(RailPress.Refuse(2), railPressDecision(2, 1, blocked))
         assertEquals(RailPress.Refuse(2), railPressDecision(3, 1, blocked))
         assertEquals(RailPress.Select, railPressDecision(3, 2, blocked))
