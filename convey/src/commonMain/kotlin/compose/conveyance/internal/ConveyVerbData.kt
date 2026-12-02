@@ -2606,7 +2606,7 @@ internal object ConveyVerbData {
 527935	1	make (substances) hard and improve their usability; 'cure resin'; 'cure cement'; 'cure soap'
 528115	1	cure by salting; 'dun codfish'
 528225	1	preserve with salt; 'corned beef'
-528339	1	regain a former condition after a financial loss; 'We expect the stocks to recover to \$2.90'; 'The company managed to recuperate'
+528339	1	regain a former condition after a financial loss; 'We expect the stocks to recover to $2.90'; 'The company managed to recuperate'
 528608	1	return to a former condition; 'The jilted lover soon rallied and found new friends'; 'The stock market rallied'
 528836	1	become light; 'It started to dawn, and we had to get up'
 528990	1	come out of; 'Water issued from the hole in the wall'; 'The words seemed to come out by themselves'
@@ -3169,7 +3169,7 @@ internal object ConveyVerbData {
 637115	2	found or ground; 'build a defense on nothing but the accused person's reputation'
 637259	2	make a mathematical calculation or computation
 638194	2	apply quantum theory to; restrict the number of possible values of (a quantity) or states of (a physical entity or system) so that certain variables can assume only certain discrete magnitudes that are integral multiples of a common factor; 'Quantize gravity'
-638585	2	be calculated; 'The fees work out to less than \$1,000'
+638585	2	be calculated; 'The fees work out to less than $1,000'
 638723	2	calculate the root of a number
 638837	2	perform mathematical and logical operations on (data) according to programmed instructions in order to obtain the required information; 'The results of the elections were still being processed when he gave his acceptance speech'
 639148	2	divide or assess proportionally; 'The rent was prorated for the rest of the month'
@@ -3451,7 +3451,7 @@ internal object ConveyVerbData {
 699815	2	fix conclusively or authoritatively; 'set the rules'
 700162	2	fix the paternity of; 'The court filiated the child born out of wedlock'
 700336	2	determine the arrangement of (data) for storage and display (in computer science)
-700517	2	set or ask for a certain price; 'How much do you charge for lunch?'; 'This fellow charges \$100 for a massage'
+700517	2	set or ask for a certain price; 'How much do you charge for lunch?'; 'This fellow charges $100 for a massage'
 700708	2	fix in scope; fix the boundaries of; 'the tree determines the border of the property'
 700896	2	assign an initial value to a computer program
 701040	2	shape or influence; give direction to; 'experience often determines ability'; 'mold public opinion'
@@ -5177,7 +5177,7 @@ internal object ConveyVerbData {
 1067995	3	read aloud to check for omissions or absentees; 'Call roll'
 1068134	3	bring to public notice by writing, with praise or condemnation; 'The New York Times wrote him up last week'; 'Did your boss write you up?'
 1068380	3	deny formally (an allegation of fact by the opposing party) in a legal suit
-1068565	3	require or ask for as a price or condition; 'He is asking \$200 for the table'; 'The kidnappers are asking a million dollars in return for the release of their hostage'
+1068565	3	require or ask for as a price or condition; 'He is asking $200 for the table'; 'The kidnappers are asking a million dollars in return for the release of their hostage'
 1068793	3	indicate a decision in regard to; 'call balls and strikes behind the plate'
 1068985	3	summon to court
 1069090	3	lay legal claim to
@@ -5270,8 +5270,8 @@ internal object ConveyVerbData {
 1085677	4	influence in an unfair way; 'you are biasing my choice by telling me yours'
 1085874	4	attempt to forecast the winner (especially in a horse race) and assign odds for or against a contestant
 1086103	4	compete in a race; 'he is running the Marathon this year'; 'let's race and see who gets there first'
-1086549	4	finish third or better in a horse or dog race; 'he bet \$2 on number six to show'
-1086691	4	finish second or better in a horse or dog race; 'he bet \$2 on number six to place'
+1086549	4	finish third or better in a horse or dog race; 'he bet $2 on number six to show'
+1086691	4	finish second or better in a horse or dog race; 'he bet $2 on number six to place'
 1086854	4	participate in a boat race
 1086965	4	compete in a horse race
 1087074	4	ride a racehorse as a professional jockey
@@ -5552,7 +5552,7 @@ internal object ConveyVerbData {
 1138523	4	play games for money
 1138733	4	play dice
 1138822	4	play a game of craps
-1138911	4	bet or wager (money); 'He played \$20 on the new horse'; 'She plays the races'
+1138911	4	bet or wager (money); 'He played $20 on the new horse'; 'She plays the races'
 1139104	4	place a bet on; 'Which horse are you backing?'; 'I'm betting on the new horse'
 1139380	4	place one's stake
 1139496	4	play a card lower than (a held high card)
@@ -5651,7 +5651,7 @@ internal object ConveyVerbData {
 1155307	4	deliver forth; 'pump bullets into the dummy'
 1155421	4	station (troops) in a fort
 1155545	4	exert oneself to meet a challenge; 'rise to a challenge'; 'rise to the occasion'
-1155687	4	stake on the outcome of an issue; 'I bet \$100 on that new horse'; 'She played all her money on the dark horse'
+1155687	4	stake on the outcome of an issue; 'I bet $100 on that new horse'; 'She played all her money on the dark horse'
 1156115	4	make bets; 'Play the races'; 'play the casinos in Trouville'
 1156291	4	bet more than the previous player
 1156406	4	bid (one's partner's suit) at a higher level
@@ -8058,7 +8058,7 @@ internal object ConveyVerbData {
 1610101	6	put something in a resting position, as for support or steadying; 'Rest your head on my shoulder'
 1610278	6	cover or stiffen or glaze a porous material with size or sizing (a glutinous substance)
 1610463	6	destroy the completeness of a set of related items; 'The book dealer would not break the set'
-1610666	6	exchange for smaller units of money; 'I had to break a \$100 bill just to buy the candy'
+1610666	6	exchange for smaller units of money; 'I had to break a $100 bill just to buy the candy'
 1610834	6	make an incision or separation; 'cut along the dotted line'
 1610990	6	allow incision or separation; 'This bread cuts easily'
 1611123	6	function as a cutting instrument; 'This knife cuts well'
@@ -10032,7 +10032,7 @@ internal object ConveyVerbData {
 2007680	9	arrive in great numbers
 2007777	9	reach a high point; 'The river crested last night'
 2007898	9	reach the low point; 'Prices bottomed out and started to rise again after a while'
-2008066	9	to reach the highest point; attain maximum intensity, activity; 'That wild, speculative spirit peaked in 1929';'Bids for the painting topped out at \$50 million'
+2008066	9	to reach the highest point; attain maximum intensity, activity; 'That wild, speculative spirit peaked in 1929';'Bids for the painting topped out at $50 million'
 2008396	9	go away or leave
 2008674	9	leave (a barracks) in order to take a place in a military formation, or leave a military formation; 'the soldiers fell out'
 2008863	9	leave, usually as an expression of disapproval
@@ -10703,7 +10703,7 @@ internal object ConveyVerbData {
 2138075	10	project on a screen; 'The images are projected onto the screen'
 2138283	10	project on a background, such as a screen, like a silhouette
 2138453	10	bring out fully or to advantage; 'This photograph does not do her justice'
-2138611	10	expose or show briefly; 'he flashed a \$100 bill'
+2138611	10	expose or show briefly; 'he flashed a $100 bill'
 2138766	10	make visible by means of chemical solutions; 'Please develop this roll of film for me'
 2139063	10	process (a film or photographic plate) less than the required time or in an ineffective solution or at an insufficiently high temperature; 'These photos are underdeveloped'
 2139361	10	develop for a second time, in order to improve the contrast, colour, etc., of a negative or print
@@ -11027,7 +11027,7 @@ internal object ConveyVerbData {
 2202802	11	hold over goods to be sold for the next season
 2202928	11	look after; be the keeper of; have charge of; 'He keeps the shop when I am gone'
 2203168	11	maintain for use and service; 'I keep a car in the countryside'; 'She keeps an apartment in Paris for her shopping trips'
-2203362	11	have or possess, either in a concrete or an abstract sense; 'She has \$1,000 in the bank'; 'He has got two beautiful daughters'; 'She holds a Master's degree from Harvard'
+2203362	11	have or possess, either in a concrete or an abstract sense; 'She has $1,000 in the bank'; 'He has got two beautiful daughters'; 'She holds a Master's degree from Harvard'
 2203844	11	have as a supply; 'I always keep batteries in the freezer'; 'keep food for a week in the pantry'; 'She keeps a sixpack and a week's worth of supplies in the refrigerator'
 2204094	11	store or keep customarily; 'Where do you keep your gardening tools?'
 2204242	11	have or exploit a monopoly of; 'OPEC wants to monopolize oil'
@@ -11232,7 +11232,7 @@ internal object ConveyVerbData {
 2246908	11	deal cards wrongly
 2247028	11	sell on the retail market
 2247226	11	sell in large quantities
-2247390	11	be sold for a certain price; 'The painting brought \$10,000'; 'The old print fetched a high price at the auction'
+2247390	11	be sold for a certain price; 'The painting brought $10,000'; 'The old print fetched a high price at the auction'
 2247584	11	get rid of all one's merchandise
 2247749	11	dispose of by selling; 'the museum sold off its collection of French impressionists to raise money'; 'the publishing house sold off one of its popular magazines'
 2247977	11	get or find back; recover the use of; 'She regained control of herself'; 'She found her voice and replied quickly'
@@ -11262,14 +11262,14 @@ internal object ConveyVerbData {
 2253341	11	pay someone and settle a debt; 'I squared with him'
 2253456	11	do or give something to somebody in return; 'Does she pay you for the work you are doing?'
 2253766	11	fail to pay up
-2253956	11	be in debt; 'She owes me \$200'; 'I still owe for the car'; 'The thesis owes much to his adviser'
+2253956	11	be in debt; 'She owes me $200'; 'I still owe for the car'; 'The thesis owes much to his adviser'
 2254155	11	be obliged to pay or repay
 2254258	11	dispose of; make a financial settlement
 2254495	11	settle the affairs of by determining the debts and applying the assets to pay them off; 'liquidate a company'
 2254671	11	dispose of; 'settle the bills'
 2254767	11	refuse to accept and send back; 'bounce a check'
 2254923	11	come back after being refused; 'the check bounced'
-2255081	11	send (money) in payment; 'remit \$25'
+2255081	11	send (money) in payment; 'remit $25'
 2255268	11	allow to have; 'grant a privilege'
 2255462	11	let have; 'grant permission'; 'Mandela was allowed few visitors in prison'
 2255715	11	grant in a condescending manner
@@ -11289,7 +11289,7 @@ internal object ConveyVerbData {
 2258617	11	be a substitute; 'The young teacher had to substitute for the sick colleague'; 'The skim milk substitutes for cream--we are on a strict diet'
 2259005	11	exchange or give (something) in exchange for
 2259241	11	exchange goods without involving money
-2259387	11	persuade the seller to accept a lower price; 'She beat the merchant down \$100'
+2259387	11	persuade the seller to accept a lower price; 'She beat the merchant down $100'
 2259547	11	wrangle (over a price, terms of an agreement, etc.); 'Let's not haggle over a few dollars'
 2259829	11	negotiate the terms of an exchange; 'We bargained for a beautiful rug in the bazaar'
 2260085	11	turn in as payment or part payment for a purchase; 'trade in an old car for a new one'
@@ -11315,7 +11315,7 @@ internal object ConveyVerbData {
 2264179	11	confer an academic degree upon; 'This school graduates 2,000 students each year'
 2264397	11	receive an academic degree upon completion of one's studies; 'She graduated in 1990'
 2264601	11	expend profusely; also used with abstract nouns; 'He was showered with praise'
-2264752	11	accounting: enter as credit; 'We credit your account with \$100'
+2264752	11	accounting: enter as credit; 'We credit your account with $100'
 2264967	11	compute credits and debits of an account
 2265090	11	cause to be off balance; 'It is not desirable to overbalance the budget'
 2265231	11	keep an account of
@@ -11436,7 +11436,7 @@ internal object ConveyVerbData {
 2288656	11	cheat or trick; 'He cozened the money out of the old man'
 2288828	11	fail to make money in a business; make a loss or fail to profit; 'I lost thousands of dollars on that bad investment!'; 'The company turned a loss after the first year'
 2289134	11	be debited and credited to the proper bank accounts; 'The check will clear within 2 business days'
-2289295	11	earn on some commercial or business transaction; earn as salary or wages; 'How much do you make a month in your new job?'; 'She earns a lot in her new job'; 'this merger brought in lots of money'; 'He clears \$5,000 each month'
+2289295	11	earn on some commercial or business transaction; earn as salary or wages; 'How much do you make a month in your new job?'; 'She earns a lot in her new job'; 'this merger brought in lots of money'; 'He clears $5,000 each month'
 2289854	11	earn as a salary or wage; 'How much does your wife take home after taxes and other deductions?'
 2290029	11	earn large sums of money; 'Since she accepted the new position, she has been raking it in'
 2290196	11	acquire or deserve by one's efforts or actions
@@ -11445,9 +11445,9 @@ internal object ConveyVerbData {
 2290756	11	enlarge one's holdings on an exchange on a continued rise by using paper profits as margin to buy additional amounts
 2290956	11	be beneficial for; 'This will do you good'
 2291135	11	be agreeable or suitable; 'White wine doesn't agree with me'
-2291258	11	make as a net profit; 'The company cleared \$1 million'
+2291258	11	make as a net profit; 'The company cleared $1 million'
 2291434	11	earn before taxes, expenses, etc.
-2291548	11	yield as a net profit; 'This sale netted me \$1 million'
+2291548	11	yield as a net profit; 'This sale netted me $1 million'
 2291708	11	bring in; 'interest-bearing accounts'; 'How much does this savings certificate pay annually?'
 2292004	11	yield a profit or result; 'His efforts finally paid off'
 2292125	11	obtain; 'derive pleasure from one's garden'
@@ -11481,10 +11481,10 @@ internal object ConveyVerbData {
 2297948	11	make available; provide; 'extend a loan'; 'The bank offers a good deal on new mortgages'
 2298160	11	engage in the commercial promotion, sale, or distribution of; 'The company is marketing its new line of beauty products'
 2298471	11	deal in a market
-2298632	11	propose a payment; 'The Swiss dealer offered \$2 million for the painting'
+2298632	11	propose a payment; 'The Swiss dealer offered $2 million for the painting'
 2298998	11	bid on behalf of someone else
 2299110	11	offer to buy, as of stocks and shares; 'The broker subscribed 500 shares'
-2299269	11	pay (an amount of money) as a contribution to a charity or service, especially at regular intervals; 'I pledged \$10 a month to my favorite radio station'
+2299269	11	pay (an amount of money) as a contribution to a charity or service, especially at regular intervals; 'I pledged $10 a month to my favorite radio station'
 2299552	11	bid more than the object is worth
 2299687	11	bid too low
 2299801	11	bid higher than others
@@ -11529,7 +11529,7 @@ internal object ConveyVerbData {
 2307547	11	levy a tax on; 'The State taxes alcohol heavily'; 'Clothing is not taxed in our state'
 2307882	11	levy an excise tax on
 2307993	11	charge a tariff; 'tariff imported goods'
-2308115	11	levy an extra tax on; 'surtax luxury items that cost more than \$1,000'
+2308115	11	levy an extra tax on; 'surtax luxury items that cost more than $1,000'
 2308275	11	tax excessively; 'Don't overtax my constituents!'
 2308389	11	set or determine the amount of (a payment such as a fine)
 2308552	11	charge (a person or a property) with a payment, such as a tax or a fine
@@ -11548,21 +11548,21 @@ internal object ConveyVerbData {
 2310855	11	put into a bank account; 'She deposits her paycheck every month'
 2311135	11	deposit once again; 'redeposit a cheque'
 2311260	11	withdraw money by writing a check
-2311387	11	remove (a commodity) from (a supply source); 'She drew \$2,000 from the account'; 'The doctors drew medical supplies from the hospital's emergency bank'
+2311387	11	remove (a commodity) from (a supply source); 'She drew $2,000 from the account'; 'The doctors drew medical supplies from the hospital's emergency bank'
 2311857	11	take a small amount from; 'I had to dip into my savings to buy him this present'
 2312014	11	withdraw (money) and move into a different location, often secretly and with dishonest intentions
 2312186	11	draw more money from than is available; 'She overdrew her account'
 2312318	11	draw from or dip into to get something; 'tap one's memory'; 'tap a source of money'
 2312478	11	cause to be returned; 'recall the defective auto tires'; 'The manufacturer tried to call back the spoilt yoghurt'
 2312742	11	withdraw from active service; 'The warship was decommissioned in 1998'
-2312882	11	take by stealing; 'The thief relieved me of \$100'
+2312882	11	take by stealing; 'The thief relieved me of $100'
 2312996	11	free from a burden, evil, or distress
 2313098	11	free from obstructions; 'smooth the way towards peace negotiations'
 2313250	11	keep from having, keeping, or obtaining
 2313542	11	deprive of speech; 'When he met his idol, the young man was tongue-tied'
 2313690	11	deprive someone of benefits, as a penalty
 2313801	11	evade payment to; 'He bilked his creditors'
-2313906	11	reduce or dispose of; cease to hold (an investment); 'The company decided to divest'; 'the board of trustees divested \$20 million in real estate property'; 'There was pressure on the university to disinvest in South Africa'
+2313906	11	reduce or dispose of; cease to hold (an investment); 'The company decided to divest'; 'the board of trustees divested $20 million in real estate property'; 'There was pressure on the university to disinvest in South Africa'
 2314275	11	take away possessions from someone; 'The Nazis stripped the Jews of all their assets'
 2314658	11	deprive of the possession of real estate
 2314784	11	deprive completely of money or goods; 'The robbers cleaned us out in a couple of hours'
@@ -11591,7 +11591,7 @@ internal object ConveyVerbData {
 2319050	11	rip off; ask an unreasonable price
 2319290	11	charge (someone) too little money
 2319428	11	give a reduction in price on; 'I never discount these books-they sell like hot cakes'
-2319669	11	grant as a discount or in exchange; 'The camera store owner allowed me \$50 on my old camera'
+2319669	11	grant as a discount or in exchange; 'The camera store owner allowed me $50 on my old camera'
 2319824	11	increase the price of
 2319946	11	hold the line on prices; keep the price of something constant
 2320078	11	reduce the price of
@@ -11599,8 +11599,8 @@ internal object ConveyVerbData {
 2320374	11	demand payment; 'Will I get charged for this service?'; 'We were billed for 4 nights in the hotel, although we stayed only 3 nights'
 2320773	11	charge an extra fee, as for a special service
 2320903	11	send an bill to; 'She invoiced the company for her expenses'
-2321046	11	enter a certain amount as a charge; 'he charged me \$15'
-2321245	11	accumulate as a debt; 'he chalked up \$100 in the course of the evening'
+2321046	11	enter a certain amount as a charge; 'he charged me $15'
+2321245	11	accumulate as a debt; 'he chalked up $100 in the course of the evening'
 2321391	11	take something away by force or without the consent of the owner; 'The burglars robbed him of all his money'
 2321648	11	pilfer or rob; 'pick pockets'
 2321757	11	take without the owner's consent; 'Someone stole my wallet on the train'; 'This author stole entire paragraphs from my dissertation'
@@ -12816,7 +12816,7 @@ internal object ConveyVerbData {
 2572913	12	profit privately from public office and official business
 2573031	12	play the shark; act with trickery
 2573127	12	arrange the outcome of by means of deceit; 'rig an election'
-2573275	12	deprive somebody of something by deceit; 'The con-man beat me out of \$50'; 'This salesman ripped us off!'; 'we were cheated by their clever-sounding scheme'; 'They chiseled me out of my money'
+2573275	12	deprive somebody of something by deceit; 'The con-man beat me out of $50'; 'This salesman ripped us off!'; 'we were cheated by their clever-sounding scheme'; 'They chiseled me out of my money'
 2573853	12	avoid paying; 'beat the subway fare'
 2573958	12	victimize, especially in gambling or negotiations
 2574072	12	cheat by avoiding payment of a gambling debt
@@ -12980,7 +12980,7 @@ internal object ConveyVerbData {
 2607830	13	occupy a large, elongated area; 'The park stretched beneath the train line'
 2608004	13	be located near or adjacent to; 'Pakistan neighbors India'
 2608176	13	live or be located as a neighbor; 'the neighboring house'
-2608347	13	have a beginning, in a temporal, spatial, or evaluative sense; 'The DMZ begins right over the hill'; 'The second movement begins after the Allegro'; 'Prices for these homes start at \$250,000'
+2608347	13	have a beginning, in a temporal, spatial, or evaluative sense; 'The DMZ begins right over the hill'; 'The second movement begins after the Allegro'; 'Prices for these homes start at $250,000'
 2608823	13	have a beginning characterized in some specified way; 'The novel begins with a murder'; 'My property begins with the three maple trees'; 'Her day begins with a workout'; 'The semester begins with a convocation ceremony'
 2609203	13	have a beginning, of a temporal event; 'WW II began in 1939 when Hitler marched into Poland'; 'The company's Asia tour begins next month'
 2609439	13	enter a particular state; 'Laziness set in'; 'After a few moments, the effects of the drug kicked in'
@@ -13019,7 +13019,7 @@ internal object ConveyVerbData {
 2616236	13	live from day to day, as with some hardship; 'He eked out his years in great poverty'
 2616386	13	be identical to; be someone or something; 'The president of the company is John Smith'; 'This is my house'
 2616542	13	live in the country and lead a rustic life
-2616713	13	support oneself; 'he could barely exist on such a low wage'; 'Can you live on \$2000 a month in New York City?'; 'Many people in the world have to subsist on \$1 a day'
+2616713	13	support oneself; 'he could barely exist on such a low wage'; 'Can you live on $2000 a month in New York City?'; 'Many people in the world have to subsist on $1 a day'
 2617083	13	be alive; 'Every creature that breathes'
 2617196	13	to exist as an inner activating spirit, force, or principle
 2617338	13	live unhurriedly, irresponsibly, or freely; 'My son drifted around for years in California before going to law school'
@@ -13155,7 +13155,7 @@ internal object ConveyVerbData {
 2644622	13	prevail over; 'health considerations override financial concerns'
 2644771	13	be central or dominant; 'This scene overarches the entire first act'
 2644905	13	be larger in number
-2645007	13	add up in number or quantity; 'The bills amounted to \$2,000'; 'The bill came to \$2,000'
+2645007	13	add up in number or quantity; 'The bills amounted to $2,000'; 'The bill came to $2,000'
 2645389	13	amount to or come to an average, without loss or gain; 'The number of hours I work per work averages out to 40'
 2645597	13	weigh more heavily; 'these considerations outweigh our wishes'
 2645839	13	have weight; have import, carry weight; 'It does not matter much'
@@ -13276,7 +13276,7 @@ internal object ConveyVerbData {
 2669081	13	be superior or better than some standard; 'She exceeded our expectations'; 'She topped her performance of last year'
 2669477	13	be greater in scope or size than some standard; 'Their loyalty exceeds their national bonds'
 2669709	13	grow too large
-2669789	13	be sufficient; be adequate, either in quality or quantity; 'A few words would answer'; 'This car suits my purpose well'; 'Will \$100 do?'; 'A 'B' grade doesn't suffice to get me into medical school'; 'Nothing else will serve'
+2669789	13	be sufficient; be adequate, either in quality or quantity; 'A few words would answer'; 'This car suits my purpose well'; 'Will $100 do?'; 'A 'B' grade doesn't suffice to get me into medical school'; 'Nothing else will serve'
 2670270	13	suffice or be adequate for a while or to a certain extent
 2670398	13	contribute or conduce to; 'The scandal served to increase his popularity'
 2670578	13	promote, benefit, or be useful or beneficial to; 'Art serves commerce'; 'Their interests are served'; 'The lake serves recreation'; 'The President's wisdom has served the country well'
@@ -13429,8 +13429,8 @@ internal object ConveyVerbData {
 2701962	13	be able to seat; 'The theater seats 2,000'
 2702120	13	hold one's ground; maintain a position; be steadfast or upright; 'I am standing my ground and won't give in!'
 2702368	13	be tall; have a height of; copula; 'She stands 6 feet tall'
-2702508	13	be priced at; 'These shoes cost \$100'
-2702674	13	cost a certain amount; 'My daughter's wedding set me back \$20,000'
+2702508	13	be priced at; 'These shoes cost $100'
+2702674	13	cost a certain amount; 'My daughter's wedding set me back $20,000'
 2702830	13	be agreeable or acceptable to; 'This suits my needs'
 2703018	13	be in effect; be or remain in force; 'The law stands!'
 2703153	13	admit to testing or proof; 'This silly excuse won't wash in traffic court'
@@ -13565,13 +13565,13 @@ internal object ConveyVerbData {
 2726543	13	not participate in (an activity, such as a dance or a sports event); 'He sat out the game'
 2726717	13	bring bad luck; be a source of misfortune
 2726884	13	be imminent or about to happen; 'Changes are impending'
-2727039	13	change or be different within limits; 'Estimates for the losses in the earthquake range as high as \$2 billion'; 'Interest rates run from 5 to 10 percent'; 'The instruments ranged from tuba to cymbals'; 'My students range from very bright to dull'
+2727039	13	change or be different within limits; 'Estimates for the losses in the earthquake range as high as $2 billion'; 'Interest rates run from 5 to 10 percent'; 'The instruments ranged from tuba to cymbals'; 'My students range from very bright to dull'
 2727462	13	continue in a place, position, or situation; 'After graduation, she stayed on in Cambridge as a student adviser'; 'Stay with me, please'; 'despite student protests, he remained Dean for another year'; 'She continued as deputy mayor for another year'
 2727883	13	be sold at a certain price or in a certain way; 'These books sell like hot cakes'
 2728142	13	be translatable, or be translatable in a certain way; 'poetry often does not translate'; 'Tolstoy's novels translate well into English'
 2728388	13	measure by or as if by a scale; 'This bike scales only 25 pounds'
 2728570	13	be sold at the retail level; 'These gems retail at thousands of dollars each'
-2728784	13	be traded at a certain price or under certain conditions; 'The stock traded around \$20 a share'
+2728784	13	be traded at a certain price or under certain conditions; 'The stock traded around $20 a share'
 2729023	13	be the first or leading member of (a group) and excel; 'This student heads the class'
 2729260	13	be subject to or the object of; 'The governor came in for a lot of criticism'
 2729414	13	act or be so as to become in a specified state; 'The inflation left them penniless'; 'The president's remarks left us speechless'
@@ -13713,7 +13713,7 @@ internal object ConveyVerbData {
 2753865	13	be averse to or express disapproval of; 'My wife objects to modern furniture'
 2754032	13	be or become fixed; 'The door sticks--we will have to plane it'
 2754158	13	exhibit recognition for (an antigen or a substrate)
-2754276	13	be priced or listed when trading stops; 'The stock market closed high this Friday'; 'My new stocks closed at \$59 last night'
+2754276	13	be priced or listed when trading stops; 'The stock market closed high this Friday'; 'My new stocks closed at $59 last night'
 2754463	13	take its rise; 'These rivers head from a mountain range in the Himalayas'
 2754598	13	be mathematically distributive
 2754696	13	be distributed or spread, as in statistical analyses; 'Values distribute'
@@ -29253,7 +29253,4 @@ zipping	zip
 1895757	1
 1895612	1""",
     )
-
-    /** The chunks rejoined into the parseable blob. Computed once, on first access. */
-    val blob: String by lazy(LazyThreadSafetyMode.NONE) { chunks.joinToString("") }
 }

@@ -6705,7 +6705,7 @@ internal object ConveyNounData {
 1305310	1	0	0	a dispute over control of the waterway between Iraq and Iran broke out into open fighting in 1980 and continued until 1988, when they accepted a UN cease-fire resolution
 1305551	1	0	0	a war between North and South Korea; South Korea was aided by the United States and other members of the United Nations; 1950-1953
 1305796	1	0	0	a revolution for agrarian reforms led in northern Mexico by Pancho Villa and in southern Mexico by Emiliano Zapata (1910-1911)
-1306007	1	0	0	after disputes over Texas lands that were settled by Mexicans the United States declared war on Mexico in 1846 and by treaty in 1848 took Texas and California and Arizona and New Mexico and Nevada and Utah and part of Colorado and paid Mexico \$15,000,000
+1306007	1	0	0	after disputes over Texas lands that were settled by Mexicans the United States declared war on Mexico in 1846 and by treaty in 1848 took Texas and California and Arizona and New Mexico and Nevada and Utah and part of Colorado and paid Mexico $15,000,000
 1306358	1	0	0	a series of wars fought between France (led by Napoleon Bonaparte) and alliances involving England and Prussia and Russia and Austria at different times; 1799-1815
 1306736	1	0	0	the invasion and settlement of England by the Normans following the battle of Hastings (1066)
 1306911	1	0	0	a war in which Athens and its allies were defeated by the league centered on Sparta; 431-404 BC
@@ -36887,7 +36887,7 @@ internal object ConveyNounData {
 6820837	7	0	0	a control character that indicates moving a space to the left
 6820964	7	0	0	a mark added to a letter to indicate a special pronunciation
 6821279	7	0	0	a mark used to indicate the word above it should be repeated
-6821422	7	0	0	a mark (\$) written before a number to indicate that it stands for the number of dollars
+6821422	7	0	0	a mark ($) written before a number to indicate that it stands for the number of dollars
 6821581	7	0	0	a symbol of commercialism or greed; 'he worships the almighty dollar'; 'the dollar sign means little to him'
 6821770	7	0	0	a line that forms the length of an arrow pointer
 6821889	7	0	0	any written symbol standing for a sound or syllable or morpheme or word
@@ -44193,13 +44193,13 @@ internal object ConveyNounData {
 8070465	11	0	0	a financial institution that sells insurance
 8070674	11	0	0	a financial institution that collects regular contributions from employers to provide retirement income for employees
 8070850	11	0	0	a financial institution that sells shares to individuals and invests in securities issued by other companies
-8071229	11	0	0	a flexible investment company for a small number of large investors (usually the minimum investment is \$1 million); can use high-risk techniques (not allowed for mutual funds) such as short-selling and heavy leveraging
+8071229	11	0	0	a flexible investment company for a small number of large investors (usually the minimum investment is $1 million); can use high-risk techniques (not allowed for mutual funds) such as short-selling and heavy leveraging
 8071516	11	0	0	a regulated investment company with a pool of assets that regularly sells and redeems its shares
 8071756	11	0	0	a mutual fund that invests in the stocks that are the basis of a well-known stock or bond index
 8071908	11	0	0	a regulated investment company that issues a fixed number of shares which are listed on a stock market
 8072104	11	0	0	a regulated investment company that pays a stated amount to certificate holders on a stated maturity date
 8072287	11	0	0	an investment trust that owns and manages a pool of commercial properties and mortgages and other real estate assets; shares can be bought and sold in the stock market
-8072536	11	0	0	a regulated investment company consisting of professional managers who issue redeemable securities representing a portfolio of many different securities; 'you can invest in a unit investment trust for as little as \$1000'
+8072536	11	0	0	a regulated investment company consisting of professional managers who issue redeemable securities representing a portfolio of many different securities; 'you can invest in a unit investment trust for as little as $1000'
 8072837	11	0	0	the securities markets in the aggregate; 'the market always frustrates the small investor'
 8073130	11	0	0	a market characterized by falling prices for securities
 8073243	11	0	0	a market characterized by rising prices for securities
@@ -48976,7 +48976,7 @@ internal object ConveyNounData {
 9090128	12	0	0	a town in northwestern Kentucky on the Ohio River; a tobacco market
 9090271	12	0	0	a town in western Kentucky on the Ohio River
 9090389	12	0	0	an area in central Kentucky noted for it bluegrass and thoroughbred horses
-9090559	12	0	0	territory in the western United States purchased from France in 1803 for \$15 million; extends from the Mississippi River to the Rocky Mountains and from the Gulf of Mexico to Canada
+9090559	12	0	0	territory in the western United States purchased from France in 1803 for $15 million; extends from the Mississippi River to the Rocky Mountains and from the Gulf of Mexico to Canada
 9090825	12	0	0	a state in southern United States on the Gulf of Mexico; one of the Confederate states during the American Civil War
 9091285	12	0	0	a town in Louisiana on the Red River
 9091398	12	0	0	capital of Louisiana
@@ -55020,7 +55020,7 @@ internal object ConveyNounData {
 10162644	15	1	0	an advocate of an aggressive policy on foreign relations
 10162780	15	1	0	a user of (usually soft) drugs; 'the office was full of secret heads'
 10162991	15	1	0	a person who is in charge; 'the head of the whole operation'
-10163354	15	0	0	an individual person; 'tickets are \$5 per head'
+10163354	15	0	0	an individual person; 'tickets are $5 per head'
 10163452	15	1	0	a savage who cuts off and preserves the heads of enemies as trophies
 10163593	15	1	0	a recruiter of personnel (especially for corporations)
 10163723	15	1	0	a performer who receives prominent billing
@@ -60860,7 +60860,7 @@ internal object ConveyNounData {
 11180952	15	1	0	Athenian general who defeated the Persians at Marathon (540-489)
 11181073	15	1	0	English poet; remembered primarily as the author of an epic poem describing humanity's fall from grace (1608-1674)
 11181255	15	1	0	German mathematician (born in Russia) who suggested the concept of four-dimensional space-time (1864-1909)
-11181438	15	1	0	Dutch colonist who bought Manhattan from the Native Americans for the equivalent of \$24 (1580-1638)
+11181438	15	1	0	Dutch colonist who bought Manhattan from the Native Americans for the equivalent of $24 (1580-1638)
 11181634	15	1	0	French revolutionary who was prominent in the early days of the French Revolution (1749-1791)
 11181835	15	1	0	Spanish surrealist painter (1893-1983)
 11181937	15	1	0	United States dancer who formed the first Black classical ballet company (born in 1934)
@@ -71074,7 +71074,7 @@ internal object ConveyNounData {
 13279262	18	0	0	something that remunerates; 'wages were paid by check'; 'he wasted his pay on drink'; 'they saved a quarter of all their earnings'
 13279809	18	0	0	extra pay for soldiers engaged in active combat
 13279913	18	0	0	a doubled wage (for working overtime)
-13280008	18	0	0	food and lodging provided in addition to money; 'they worked for \$30 and found'
+13280008	18	0	0	food and lodging provided in addition to money; 'they worked for $30 and found'
 13280139	18	0	0	reduced wage paid to someone who is not working full time
 13280251	18	0	0	a wage sufficient for a worker and family to subsist comfortably
 13280373	18	0	0	extra pay awarded to an employee on the basis of merit (especially to school teachers)
@@ -71146,7 +71146,7 @@ internal object ConveyNounData {
 13290991	18	0	0	(law) redress awarded by a court; 'was the relief supposed to be protection from future harm or compensation for past injury?'
 13291189	18	0	0	a compensating equivalent
 13291356	18	0	0	(law) compensation for losses that can readily be proven to have occurred and for which the injured party has the right to be compensated
-13291614	18	0	0	(law) a trivial sum (usually \$1.00) awarded as recognition that a legal injury was sustained (as for technical violations of a contract)
+13291614	18	0	0	(law) a trivial sum (usually $1.00) awarded as recognition that a legal injury was sustained (as for technical violations of a contract)
 13291831	18	0	0	(law) compensation in excess of actual damages (a form of punishment awarded in cases of malicious or willful misconduct)
 13292104	18	0	0	twice the amount that a court would normally find the injured party entitled to
 13292244	18	0	0	three times the amount that a court would normally find the injured party entitled to
@@ -71238,7 +71238,7 @@ internal object ConveyNounData {
 13305932	18	0	0	the opportunity cost of the funds employed as the result of an investment decision; the rate of return that a business could earn if it chose another investment with equivalent risk
 13306190	18	0	0	the opportunity cost of unproductive assets; the expense incurred by ownership
 13306346	18	0	0	the cost of carrying or transporting
-13306436	18	0	0	(frequently plural) an expense not budgeted or not specified; 'he requested reimbursement of \$7 for incidental expenses'
+13306436	18	0	0	(frequently plural) an expense not budgeted or not specified; 'he requested reimbursement of $7 for incidental expenses'
 13306669	18	0	0	(frequently plural) expenses incurred by an employee in the performance of the job and usually reimbursed by the employer
 13306870	18	0	0	the price charged for some article or service; 'the admission charge'
 13307370	18	0	0	charge made for carrying an account or for merchandise sold on an installment plan
@@ -71348,7 +71348,7 @@ internal object ConveyNounData {
 13323648	18	0	0	charged by a government for coining bullion
 13323749	18	0	0	a fee levied for the use of roads or bridges (used for maintenance)
 13323885	18	0	0	a fee charged for transporting goods by truckage
-13323988	18	0	0	a fee paid for instruction (especially for higher education); 'tuition and room and board were more than \$25,000'
+13323988	18	0	0	a fee paid for instruction (especially for higher education); 'tuition and room and board were more than $25,000'
 13324188	18	0	0	a fee charged for the use of a wharf or quay
 13324297	18	0	0	a fee charged for exchanging currencies
 13324427	18	0	0	a charge required as compensation for the delay of a ship or freight car or other cargo beyond its scheduled time of departure
@@ -71356,7 +71356,7 @@ internal object ConveyNounData {
 13324710	18	0	0	the charge for carrying burdens by porters
 13324826	18	0	0	the charge for mailing something
 13324912	18	0	0	a charge based on weight measured in pounds
-13325010	18	0	0	amount of a charge or payment relative to some basis; 'a 10-minute phone call at that rate would cost \$5'
+13325010	18	0	0	amount of a charge or payment relative to some basis; 'a 10-minute phone call at that rate would cost $5'
 13325382	18	0	0	rate per quarter for water from a public supply
 13325505	18	0	0	an additional charge (as for items previously omitted or as a penalty for failure to exercise common caution or common skill)
 13325722	18	0	0	a surcharge added to the cost per person when traveling alone
@@ -71390,7 +71390,7 @@ internal object ConveyNounData {
 13330764	18	0	0	capital held back from investment in order to meet probable or possible demands
 13330941	18	0	0	reserve assets in the International Monetary Fund; designed to supplement reserves of gold and convertible currencies used to maintain stability in the foreign exchange market
 13331198	18	0	0	a quantity of money; 'he borrowed a large sum'; 'the amount he had in cash was insufficient'
-13331634	18	0	0	an amount of money expressed numerically; 'a figure of \$17 was suggested'
+13331634	18	0	0	an amount of money expressed numerically; 'a figure of $17 was suggested'
 13331778	18	0	0	available source of wealth; a new or reserve supply that can be drawn upon when needed
 13332009	18	0	0	resources (actual and potential) supplied by nature
 13332197	18	0	0	resources of available manpower
@@ -71421,7 +71421,7 @@ internal object ConveyNounData {
 13336650	18	0	0	shares owned by shareholders who have a controlling interest
 13336770	18	0	0	stock of a corporation that has had faster than average gains in earnings and is expected to continue to
 13336933	18	0	0	newly issued stock that is in great public demand
-13337050	18	0	0	a stock selling for less that \$1/share
+13337050	18	0	0	a stock selling for less that $1/share
 13337146	18	0	0	the value at which an asset is carried on a balance sheet; equals cost minus accumulated depreciation
 13337322	18	0	0	the price at which buyers and sellers trade the item in an open marketplace
 13337471	18	0	0	bonds sold by a corporation or government agency at a particular time and identifiable by date of maturity
@@ -71450,7 +71450,7 @@ internal object ConveyNounData {
 13341962	18	0	0	(civil law) the right to all of that which your property produces whether by growth or improvement
 13342135	18	0	0	any of the equal portions into which the capital stock of a corporation is divided and ownership of which is evidenced by a stock certificate; 'he bought 100 shares of IBM at the market price'
 13342398	18	0	0	the maximum number of shares authorized under the terms of a corporation's articles of incorporation
-13342597	18	0	0	stock with a par value of \$25/share
+13342597	18	0	0	stock with a par value of $25/share
 13342692	18	0	0	an investment that is very risky but could yield great profits; 'he knew the stock was a speculation when he bought it'
 13342987	18	0	0	money that is risked for possible monetary gain
 13343123	18	0	0	money bet or invested by experienced gamblers or investors (especially if they have inside information)
@@ -71492,9 +71492,9 @@ internal object ConveyNounData {
 13350443	18	0	0	(law) a security entered into before a court with a condition to perform some act required by law; on failure to perform that act a sum is forfeited
 13350702	18	0	0	a deposit of personal property as security for a debt; 'his saxophone was in pledge'
 13350875	18	0	0	an article deposited as security
-13350976	18	0	0	(criminal law) money that must be forfeited by the bondsman if an accused person fails to appear in court for trial; 'the judge set bail at \$10,000'; 'a \$10,000 bond was furnished by an alderman'
+13350976	18	0	0	(criminal law) money that must be forfeited by the bondsman if an accused person fails to appear in court for trial; 'the judge set bail at $10,000'; 'a $10,000 bond was furnished by an alderman'
 13351278	18	0	0	the amount of collateral a customer deposits with a broker when borrowing from the broker to buy securities
-13351457	18	0	0	a fund that a customer has entrusted to a securities brokerage; 'you can't get a brokerage account unless you have \$20,000'
+13351457	18	0	0	a fund that a customer has entrusted to a securities brokerage; 'you can't get a brokerage account unless you have $20,000'
 13351680	18	0	0	an account with a securities brokerage whose transactions are settled on a cash basis
 13351860	18	0	0	a brokerage firm account that parents have created for a minor
 13351986	18	0	0	an account with a securities brokerage in which the broker extends credit
@@ -73817,7 +73817,7 @@ internal object ConveyNounData {
 13758556	20	0	0	the mathematical value toward which a function goes as the independent variable approaches infinity
 13758745	20	0	0	the quantity of something (as a commodity) that is created (usually within a given period of time); 'production was up in the second quarter'
 13759014	20	0	0	a designated limit beyond which something cannot function or must be terminated
-13759146	20	0	0	the approximate amount of something (usually used prepositionally as in `in the region of'); 'it was going to take in the region of two or three months to finish the job'; 'the price is in the neighborhood of \$100'
+13759146	20	0	0	the approximate amount of something (usually used prepositionally as in `in the region of'); 'it was going to take in the region of two or three months to finish the job'; 'the price is in the neighborhood of $100'
 13759428	20	0	0	the amount of something (as whiskey or oil) lost in storage or transportation
 13759558	20	0	0	the quantity of a crop that is harvested; 'he sent the first picking of berries to the market'; 'it was the biggest peach pick in years'
 13759773	20	0	0	(medicine) potential capacity to respond in order to maintain vital functions
@@ -77651,7 +77651,7 @@ internal object ConveyNounData {
 14460974	23	0	0	the state of being complete and entire; having everything that is needed
 14461231	23	0	0	the state of being total and complete; 'he read the article in its entirety'; 'appalled by the totality of the destruction'
 14461519	23	0	0	completeness over a broad scope
-14461679	23	0	0	everything available; usually preceded by `the'; 'we saw the whole shebang'; 'a hotdog with the works'; 'we took on the whole caboodle'; 'for \$10 you get the full treatment'
+14461679	23	0	0	everything available; usually preceded by `the'; 'we saw the whole shebang'; 'a hotdog with the works'; 'we took on the whole caboodle'; 'for $10 you get the full treatment'
 14462064	23	0	0	the state of being only a part; not total; incomplete
 14462193	23	0	0	the state of being crude and incomplete and imperfect; 'the study was criticized for incompleteness of data but it stimulated further research'; 'the rawness of his diary made it unpublishable'
 14462565	23	0	0	incompleteness of details
@@ -77769,7 +77769,7 @@ internal object ConveyNounData {
 14485526	23	0	0	the chance to speak; 'let him have his say'
 14485673	23	0	0	a chance to do something; 'he wanted a shot at the champion'
 14485811	23	0	0	a situation offering opportunities; 'he worked both sides of the street'; 'cooperation is a two-way street'
-14485990	23	0	0	a single chance or instance; 'he couldn't afford \$50 a throw'
+14485990	23	0	0	a single chance or instance; 'he couldn't afford $50 a throw'
 14486122	23	0	0	anticipating with confidence of fulfillment
 14486274	23	0	0	a state in which all hope is lost or absent; 'in the depths of despair'; 'they were rescued from despair at the last minute'; 'courage born of desperation'
 14486533	23	0	0	a state of melancholy depression
@@ -202235,7 +202235,4 @@ zoeas	zoaea
 zoonoses	zoonosis
 zoosporangia	zoosporangium""",
     )
-
-    /** The chunks rejoined into the parseable blob. Computed once, on first access. */
-    val blob: String by lazy(LazyThreadSafetyMode.NONE) { chunks.joinToString("") }
 }
