@@ -62,6 +62,16 @@ map and public-API-level detail):
 
 - `ConveyGrammar` — the motion vocabulary contract (`ConveyMeaning` → `AnimationSpec`); every
   other composable's motion is driven through this, not a raw spec.
+- `ConveyStyle` — the five customization levers (tone, shape family, density, motion speed,
+  reduce-motion) as one value, provided via `ConveySystem(style = ...)` and read from
+  `LocalConveyStyle`. `ConveySystem` hands elements a grammar already resolved through it
+  (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The default
+  grammar declares eleven meanings (the original eight plus `refuse`, `yield`, `tell`);
+  `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
+  vocabulary elements render (caller-owned state, never a hidden one) and
+  `foundation/ConveyStateMotion` its engine. Both have unit tests, but at the time they were
+  written no Gradle build had been run against them (the sandbox could not resolve dependencies);
+  treat them as unverified until a desktop `:convey:desktopTest` run passes.
 - `ConveyWeight` — visual-hierarchy enforcement (Hero/Primary/Secondary/Ghost) with a registry
   that reports a violated constraint (e.g. two Heroes) through `ConveySystem(onViolation = ...)`,
   or, when none is supplied, through `defaultViolationHandler()`. That default is deliberately

@@ -125,6 +125,8 @@ ConveySystem(grammar = grammar) {
 }
 ```
 
+The default grammar declares eleven meanings: `navigate`, `reveal`, `confirm`, `dismiss`, `morph`, `load`, `error`, `delight`, plus `refuse` (a short shake in place), `yield` (one period of an element working in place) and `tell` (the single pulse that teaches a gesture). `ConveyGrammar.scaled(speed)` multiplies every motion's pace and `ConveyGrammar.reduced()` collapses every motion to a snap; `ConveySystem(style = ...)` applies whichever its `ConveyStyle` asks for.
+
 Read the grammar out loud. If it does not sound like a description of what the user experiences, revise it. The grammar is documentation that the compiler enforces.
 
 ---
@@ -134,6 +136,9 @@ Read the grammar out loud. If it does not sound like a description of what the u
 ```
 compose.conveyance
 ├── ConveyGrammar          — Motion vocabulary. The central contract.
+├── ConveyStyle            — The customization levers as one value: tone (mono or accent), shape
+│                            family, density, motion speed, reduce-motion. Read from
+│                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
 ├── ConveyWeight           — Visual hierarchy enforcement (Hero/Primary/Secondary/Ghost).
 │                          (`ConveyWeight.Ghost` is a decorative/inert hierarchy tier -- NOT
@@ -182,6 +187,11 @@ compose.conveyance
 ├── ConveyProvider         — ConveySystem root. Activates all enforcement.
 │
 ├── foundation/
+│   ├── ConveyState        — The nine states every element speaks (Rest, Pressed, Focused,
+│   │                        Selected, Blocked, Yielding, Settled, Refused, Residue), ConveyLabels
+│   │                        (words per state) and ConveyStateController (drives the transient ones).
+│   ├── ConveyStateMotion  — Modifier.conveyStateMotion / conveyFocusRing: the engine that moves an
+│   │                        element the way its state says, using only grammar meanings.
 │   ├── ConveyStateHost    — Single element across multiple states.
 │   ├── ConveyFab          — The morphing FAB. The canonical Conveyance hero.
 │   ├── ConveyConstruct    — Purpose declaration and surface auditing.
@@ -285,6 +295,6 @@ A Convey surface is compliant with the Conveyance Manifesto when:
 - [ ] Every Primary and Hero element has a declared `ConveyOutcome`
 - [ ] Every interactive element has either a `ConveyAffordance` or `conveyInert()`
 - [ ] `ConveyConstruct.audit()` can be read and understood in under 60 seconds
-- [ ] The grammar has 8 or fewer meanings
+- [ ] The grammar has 11 or fewer meanings (`ConveyGrammar.MAX_RECOMMENDED_MEANINGS`; `audit()` warns past it)
 
 If any of these are false, the surface is not finished.
