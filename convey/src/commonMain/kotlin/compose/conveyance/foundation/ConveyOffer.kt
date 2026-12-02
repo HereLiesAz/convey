@@ -10,6 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyWeight
@@ -41,6 +47,22 @@ enum class ConveyOfferPhase {
 }
 
 /**
+ * The default [ConveyOffer] `phaseDescription`: a short, stable English token per
+ * [ConveyOfferPhase], published as the act's `stateDescription` so assistive technology can say
+ * where the act is. The tokens are `"ready"`, `"in progress"`, `"succeeded"`, `"failed"` and
+ * `"interrupted"`; they are part of this library's contract, not decoration, so a test (or a
+ * screen-reader user's muscle memory) may rely on them. Pass your own `phaseDescription` to
+ * localise or reword them.
+ */
+fun defaultConveyOfferPhaseDescription(phase: ConveyOfferPhase): String = when (phase) {
+    ConveyOfferPhase.Invite -> "ready"
+    ConveyOfferPhase.Progress -> "in progress"
+    ConveyOfferPhase.Success -> "succeeded"
+    ConveyOfferPhase.Failure -> "failed"
+    ConveyOfferPhase.Interrupted -> "interrupted"
+}
+
+/**
  * The framework's `Act`, offered — one declaration carrying what four separate primitives in
  * this library only offer piecemeal:
  * - [purpose]/[weight]/[outcome] are [ConveyConstruct]'s audit trail: what this is for, and
@@ -52,6 +74,17 @@ enum class ConveyOfferPhase {
  *   it is in [ConveyOfferPhase.Progress].
  * - [ConveyOfferPhase.Invite]/`.Progress`/`.Success`/`.Failure`/`.Interrupted` render from the
  *   same pixels via [ConveyStateHost], which this builds on directly.
+ *
+ * **Semantics.** The act publishes `Role.Button`; an `onClick` action labelled with [purpose]
+ * (or [onClickLabel] when given) that runs exactly the same code as a tap, so TalkBack, switch
+ * access and keyboard activation (Enter/Space, via `clickable`'s own focus handling) all take the
+ * same path — including the Refuse-and-escort sequence when [gate] is unsatisfied; the current
+ * phase as `stateDescription` (via [phaseDescription]); and a polite live region, so a phase
+ * change (Progress, then Success/Failure) is announced without moving focus. The act is never
+ * marked `disabled` in the semantics tree — a blocked act is *escorted*, not greyed out (see
+ * [ConveyEscort]) — and the same goes for a settled one: pressing it in
+ * [ConveyOfferPhase.Success]/[ConveyOfferPhase.Interrupted], or in [ConveyOfferPhase.Progress]
+ * with no [onInterrupt], is a no-op and its `stateDescription` says why.
  *
  * A *destructive* act's required inverse is not a parameter here — it is [ConveyReversal]
  * wrapping this composable, with `onInvoke` calling [ConveyReversalState.destroy]:
@@ -104,6 +137,13 @@ enum class ConveyOfferPhase {
  * @param gate If set, blocks [onInvoke] until satisfied — see [ConveyEscort].
  * @param onInterrupt If set, pressing during [ConveyOfferPhase.Progress] calls this instead of
  *   doing nothing. If null, the act cannot be interrupted once in progress.
+ * @param onClickLabel The label of the semantic `onClick` action (what a screen reader offers as
+ *   "double tap to ..."). Defaults to [purpose].
+ * @param contentDescription If set, the act's accessible name, for an act whose [content] carries
+ *   no text of its own (an icon-only act). Null (the default) adds nothing, so existing call
+ *   sites keep reading whatever their [content] already says.
+ * @param phaseDescription Maps the current [ConveyOfferPhase] to the `stateDescription` text.
+ *   Defaults to [defaultConveyOfferPhaseDescription].
  */
 @Composable
 fun ConveyOffer(
@@ -122,19 +162,23 @@ fun ConveyOffer(
     targetHeight: Dp? = null,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     modifier: Modifier = Modifier,
+    onClickLabel: String? = null,
+    contentDescription: String? = null,
+    phaseDescription: (ConveyOfferPhase) -> String = ::defaultConveyOfferPhaseDescription,
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
 ) {
     ConveyConstruct(purpose = purpose, weight = weight, produces = outcome) {
         val scope = rememberCoroutineScope()
         val shake = remember { Animatable(0f) }
 
-        val enabled = when (phase) {
+        val actionable = when (phase) {
             ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> true
             ConveyOfferPhase.Progress -> onInterrupt != null
             ConveyOfferPhase.Success, ConveyOfferPhase.Interrupted -> false
         }
 
         val onClick: () -> Unit = click@{
+            if (!actionable) return@click
             if (phase == ConveyOfferPhase.Progress) {
                 onInterrupt?.invoke()
                 return@click
@@ -163,7 +207,16 @@ fun ConveyOffer(
             grammar = grammar,
             modifier = modifier
                 .graphicsLayer { translationX = shake.value }
-                .clickable(enabled = enabled, onClick = onClick),
+                // Always enabled in the semantics tree (the project forbids disabled controls);
+                // an act that is not `actionable` simply does nothing when invoked.
+                // `clickable` supplies the semantic onClick, focusability and Enter/Space
+                // activation; the semantics block below adds the state and the announcement.
+                .clickable(onClickLabel = onClickLabel ?: purpose, role = Role.Button, onClick = onClick)
+                .semantics {
+                    stateDescription = phaseDescription(phase)
+                    liveRegion = LiveRegionMode.Polite
+                    if (contentDescription != null) this.contentDescription = contentDescription
+                },
         ) { p -> content(p) }
     }
 }

@@ -210,6 +210,13 @@ compose.conveyance
 │   │                        the single declaration the framework's Act model calls for. A
 │   │                        destructive act's inverse is ConveyReversal wrapping this, not a
 │   │                        parameter on it -- see the doc comment's two worked examples.
+│   │                        Publishes Role.Button, an onClick action labelled with the purpose
+│   │                        (`onClickLabel` overrides), the phase as stateDescription via the
+│   │                        overridable `phaseDescription` (default tokens from
+│   │                        `defaultConveyOfferPhaseDescription`: ready / in progress /
+│   │                        succeeded / failed / interrupted) and a polite live region. Never
+│   │                        marked disabled: a gated act still escorts, a settled one no-ops.
+│   │                        Optional `contentDescription` names an icon-only act.
 │   ├── ConveyMigration    — Replaces empty-state illustrations and their explanatory paragraphs:
 │   │                        an empty collection's creation control sits full-size, centered, in
 │   │                        the space the collection will occupy; on first use it relocates to
@@ -234,6 +241,13 @@ compose.conveyance
 │   ├── ConveyChip         — A compact selectable tag. Selected/unselected is a color morph, not
 │   │                        a swapped background. Removal is a plain callback -- compose inside
 │   │                        ConveyReversal yourself if a given chip's removal should be undoable.
+│   │                        An interactive chip (onClick/onRemove set) is one merged, focusable
+│   │                        node: `role` (default Role.Checkbox with On/Off from `selected`;
+│   │                        Role.RadioButton exposes `selected`; Role.Button has no state), a
+│   │                        2dp on-surface focus ring, Enter/Space to activate, Delete/Backspace
+│   │                        and a `removeLabel` custom action to remove, and `minTouchTarget`
+│   │                        (default 48dp, Dp.Unspecified opts out). A chip with no callbacks is
+│   │                        decorative and publishes no semantics.
 │   ├── ConveySwitch       — A toggle whose thumb is one persistent element that slides and morphs
 │   │                        color between states, never swapped for a different drawable.
 │   ├── ConveySegmentedControl — Selection among fixed equal-width options via one persistent
