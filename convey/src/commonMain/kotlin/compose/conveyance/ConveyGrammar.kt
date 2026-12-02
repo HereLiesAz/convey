@@ -81,9 +81,38 @@ class ConveyGrammar private constructor(
             appendLine("║  ${entry.meaning.padEnd(16)} → ${entry.description}")
         }
         appendLine("╚══════════════════════════════════")
-        if (entries.size > 8) {
+        if (entries.size > MAX_RECOMMENDED_MEANINGS) {
             appendLine("⚠ ${entries.size} motion meanings is a lot. Conveyance favors fewer, more deliberate ones.")
         }
+    }
+
+    /**
+     * This grammar with every motion's speed multiplied by [speed]: a tween's duration is divided
+     * by it, a spring's stiffness is multiplied by its square (stiffness scales with 1/time²), a
+     * snap stays a snap. [speed] must be positive; `1f` returns this grammar unchanged.
+     *
+     * This is the "Motion" lever of `ConveyStyle`: one multiplier over the whole vocabulary, so a
+     * product can run its surface faster or slower without touching a single meaning.
+     */
+    fun scaled(speed: Float): ConveyGrammar {
+        require(speed > 0f) { "ConveyGrammar.scaled: speed must be positive, was $speed." }
+        if (speed == 1f) return this
+        return remap { it.scaledBy(speed) }
+    }
+
+    /**
+     * This grammar with every motion collapsed to a [snap] — what a surface should use when the
+     * user has asked the system to reduce motion. Meanings (and so the contract) are unchanged;
+     * only their duration is.
+     */
+    fun reduced(): ConveyGrammar = remap { snap() }
+
+    private fun remap(transform: (AnimationSpec<Float>) -> AnimationSpec<Float>): ConveyGrammar {
+        val builder = Builder()
+        entries.values.forEach { entry ->
+            builder.meaning(entry.meaning, entry.description) { transform(entry.spec) }
+        }
+        return builder.build()
     }
 
     class Builder {
@@ -161,7 +190,28 @@ class ConveyGrammar private constructor(
                 "delight",
                 "Hero moment. Peak expressiveness. Use once per key user achievement.",
             ) { spring(stiffness = 260f, dampingRatio = 0.38f) }
+
+            meaning(
+                "refuse",
+                "Not now, and here is where to fix it. A short shake in place, then the escort.",
+            ) { tween(durationMillis = 260, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)) }
+
+            meaning(
+                "yield",
+                "Busy, in place, for as long as it takes. One rhythmic period of the engaged element.",
+            ) { tween(durationMillis = 1100, easing = FastOutSlowInEasing) }
+
+            meaning(
+                "tell",
+                "You can do this. A single pulse that teaches a gesture, then decays with practice.",
+            ) { tween(durationMillis = 1400, easing = FastOutSlowInEasing) }
         }.build()
+
+        /**
+         * Past this many meanings [audit] warns. It was 8 when the Default had 8; the Default now
+         * carries 11 (the original 8 plus `refuse`, `yield`, `tell`), so 11 is where "a lot" starts.
+         */
+        const val MAX_RECOMMENDED_MEANINGS: Int = 11
     }
 }
 
@@ -173,6 +223,16 @@ fun rememberConveyGrammar(block: ConveyGrammar.Builder.() -> Unit): ConveyGramma
     remember { ConveyGrammar.Builder().apply(block).build() }
 
 // ── Private utilities ────────────────────────────────────────────────────────
+
+private fun AnimationSpec<Float>.scaledBy(speed: Float): AnimationSpec<Float> = when (this) {
+    is SpringSpec -> spring(dampingRatio = dampingRatio, stiffness = stiffness * speed * speed, visibilityThreshold = visibilityThreshold)
+    is TweenSpec -> tween(
+        durationMillis = (durationMillis / speed).toInt().coerceAtLeast(1),
+        delayMillis = (delay / speed).toInt(),
+        easing = easing,
+    )
+    else -> this
+}
 
 private fun AnimationSpec<Float>.toIntSpec(): AnimationSpec<Int> = when (this) {
     is SpringSpec -> spring(dampingRatio = dampingRatio, stiffness = stiffness)

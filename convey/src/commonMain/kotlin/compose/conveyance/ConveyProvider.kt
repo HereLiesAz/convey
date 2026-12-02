@@ -43,6 +43,10 @@ import androidx.compose.ui.graphics.Color
  *   [LocalConveyViolationHandler], which [conveyWeight] reads and threads into
  *   [ConveyWeightRegistry.register] — so a lambda supplied here really is what fires.
  *   Defaults to [defaultViolationHandler].
+ * @param style The tone, shape, density and motion levers every element inside reads — see
+ *   [ConveyStyle]. Its speed and reduce-motion are applied to [grammar] before it is provided, so
+ *   [LocalConveyGrammar] inside is already the grammar the user will see. The default [ConveyStyle]
+ *   leaves [grammar] untouched.
  */
 @Composable
 fun ConveySystem(
@@ -50,8 +54,11 @@ fun ConveySystem(
     maxPrimaryWeight: Int = 3,
     enforceHierarchy: Boolean = true,
     onViolation: ((String) -> Unit)? = null,
+    style: ConveyStyle = ConveyStyle(),
     content: @Composable () -> Unit,
 ) {
+    val resolvedGrammar = remember(grammar, style) { style.resolve(grammar) }
+
     val registry = remember(maxPrimaryWeight, enforceHierarchy) {
         ConveyWeightRegistry(
             maxPrimary = maxPrimaryWeight,
@@ -60,7 +67,8 @@ fun ConveySystem(
     }
 
     CompositionLocalProvider(
-        LocalConveyGrammar provides grammar,
+        LocalConveyGrammar provides resolvedGrammar,
+        LocalConveyStyle provides style,
         LocalConveyWeightRegistry provides registry,
         LocalConveyViolationHandler provides (onViolation ?: defaultViolationHandler()),
     ) {
