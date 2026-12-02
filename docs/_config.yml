@@ -1,0 +1,16 @@
+title: Convey
+description: A Compose Multiplatform design system built on the Conveyance Manifesto.
+theme: jekyll-theme-minimal
+plugins:
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-titles-from-headings
+relative_links:
+  enabled: true
+  collections: false
+optional_front_matter:
+  enabled: true
+titles_from_headings:
+  enabled: true
+  strip_title: true
+  collections: false

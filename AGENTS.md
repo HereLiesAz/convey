@@ -8,13 +8,13 @@ typography and physics.
 
 ## About the other files at this repo root
 
-The repo root also contains a `src/`, `package.json`, `vite.config.ts`, `index.html`, and related
-files — a leftover React 19 + Vite + Tailwind CSS scaffold ("figma-make-app") from an earlier,
-unrelated experiment. **It is dead and unused**: nothing in `convey/` depends on it, no build in
-`.github/workflows/` touches it, and it does not describe this repository. It has not been
-deleted because that isn't this document's call to make unasked — but do not treat it as the
-project, and do not add to it. If you're looking for the actual codebase, everything relevant is
-under `convey/`.
+Everything relevant is under `convey/`, plus the three dev modules (`dev-app`, `android-dev-app`,
+`hotswap`), `docs/` (published as the GitHub Pages site by `.github/workflows/jekyll-gh-pages.yml`)
+and the build files. An earlier React 19 + Vite + Tailwind scaffold ("figma-make-app"), the
+Azrienoch UFO design masters (229 MB), and tool captures (`.figma/`, `.playwright-mcp/`) were
+removed from the tree; they were never part of the library. The masters live in
+[HereLiesAz/Azrienoch](https://github.com/HereLiesAz/Azrienoch); `fonts/README.md` says so, and
+`docs/ASSETS.md` records which compiled font builds exist across the three repositories.
 
 ## Building
 
@@ -49,9 +49,19 @@ From the repo root:
   `./gradlew :convey:wasmJsBrowserTest`. Verified for real in this repo: 77/77 tests pass this
   way against a Playwright-provisioned Chromium with no display and no D-Bus — on the earlier
   Kotlin 2.1.20 / Compose 1.8.2 toolchain; not re-run since the move to Kotlin 2.4.21 / Compose 1.12.2.
-- `.github/workflows/` has no `build.yml` (an earlier version of this document named one); the
-  build command above is the one `jitpack.yml` and the publishing workflows are built around.
-  If a workflow that runs it is added, treat that workflow as the source of truth.
+- `.github/workflows/build.yml` runs on every pull request and push to `main`: JDK 21, the Android
+  SDK packages above, `:convey:desktopTest`, `:convey:build` (with the wasmJs browser tests when the
+  runner has Chrome or Chromium, skipped by name and reported in the step summary when it has
+  none), `:hotswap:test`, and compiles both dev apps. Treat that workflow as the source of truth for
+  what CI runs. `docs/CI.md` lists every workflow and why the removed ones were removed;
+  `publish-docs.yml` is the one hand-off stub kept, and its job lives in another repository.
+- The artifact version is read from `version.properties` by `convey/build.gradle.kts`
+  (`-PconveyVersion=` overrides it for a release); `docs/RELEASING.md` has the process, the
+  coordinates, and the licence packaging.
+- `-PconveyRetireExpressiveShapeSplit=true` builds with `src/expressiveShapeMain` and
+  graphics-shapes in `commonMain` for every target, so `:convey:compileKotlinWasmJs` and
+  `compileKotlinIosSimulatorArm64` show whether the `expressiveShape` source-set split is still
+  needed. It is off by default and the build is unchanged without it.
 
 ## Module shape
 
@@ -268,12 +278,14 @@ them are published, and none change what `:convey:build` produces:
   reading the build script (`./gradlew :android-dev-app:assembleDebug` now actually compiles and
   packages it).
 - `hotswap` — a free, from-scratch, on-device hot-swap tool for `android-dev-app`, since Compose
-  Hot Reload is desktop-only and the equivalent third-party tool (HotSwan) is paid. It redefines a
-  changed class on an already-running debuggable process over JDWP (the same ART primitive Android
-  Studio's own "Apply Changes" is built on), then broadcasts a reload trigger. See
-  `hotswap/README.md` for how it works and, importantly, what is and isn't actually verified — this
-  sandbox has no Android device, so the JDWP wire protocol is unit-tested but the real on-device
-  redefinition path is not.
+  Hot Reload is desktop-only and the equivalent third-party tool (HotSwan) is paid. It re-dexes one
+  changed class with `d8` (device API level and `android.jar` passed in; refuses when d8 produced
+  more than the single class ART accepts), redefines it on an already-running debuggable process
+  over JDWP, then broadcasts a reload trigger to an exported, `android.permission.DUMP`-guarded
+  receiver in `MainActivity`. Whether that matches how Android Studio's Apply Changes works is not
+  claimed. See `hotswap/README.md` for how it works and what is and isn't verified: this sandbox
+  has no Android device, so the JDWP wire format and the host-side logic are unit-tested, and the
+  real on-device redefinition and broadcast path is not.
 
 ## Docs accuracy discipline
 
