@@ -15,7 +15,8 @@ before_install:
 # Publishes every target buildable on Linux (root KMP module, android, desktop, wasmJs; iOS is
 # skipped via kotlin.native.ignoreDisabledTargets). settings.gradle.kts leaves the dev modules out
 # when JITPACK is set, so nothing but :convey is configured here. $VERSION is the tag/commit
-# JitPack is building.
+# JitPack is building; it overrides the version in version.properties, which every other build
+# reads (see convey/build.gradle.kts and docs/RELEASING.md).
 #
 # Known JitPack limitation: its coordinate relocation rewrites the wasmJs Compose-resources zip's
 # classified file URL in Gradle Module Metadata, so a wasmJs consumer resolving from JitPack does

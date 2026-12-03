@@ -1,23 +1,68 @@
-# centralized-by: HereLiesAz/workflows
-# central-source-path: .github/workflows/publish-packages.yml
-# central-source-sha256: 215e8d0a4edb6b84b3bb8540240e82560de074b24b06b424da07771c49b06bc7
-# This file intentionally contains no repository secrets.
-# central-run-tracker: HereLiesAz/workflows
 name: Publish to GitHub Packages
+
+# Releases only: pushing a tag vX.Y.Z publishes that version; a manual run publishes the
+# development build of version.properties's version (X.Y.Z-SNAPSHOT). Nothing publishes on a push to
+# main. JitPack builds tags on its own (see jitpack.yml) and does not need this workflow.
+#
+# macOS host: it is the only one that can build the iOS klibs, so a published version carries
+# every target. A Linux publish would leave the module metadata advertising iOS variants that were
+# never uploaded.
 on:
   push:
-    branches: [main]
-  workflow_dispatch: {}
-permissions: {}
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
 jobs:
-  central:
-    name: Hand-off
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
+  publish:
+    runs-on: macos-latest
+    timeout-minutes: 90
     steps:
-      - name: Point to central result
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK platform and build-tools
+        run: |
+          set -euo pipefail
+          sdkmanager="$(command -v sdkmanager || ls "${ANDROID_HOME:?ANDROID_HOME is not set}"/cmdline-tools/*/bin/sdkmanager | head -n1)"
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # The tag is an assertion about version.properties, not a second source for the version:
+      # a mismatch means the file was not bumped before tagging, so stop before uploading.
+      - name: Check the tag against version.properties
+        id: version
+        if: github.ref_type == 'tag'
         env:
-          STATUS_CONTEXT: .github/workflows/publish-packages.yml
-          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        shell: bash
-        run: "set -euo pipefail\n# The build runs in HereLiesAz/workflows. Its result is reported on this commit as the\n# commit status named below: pending when the central run starts, then success or\n# failure. This job only points there and ends, so it never holds a runner while the\n# central run waits for one. (Trackers that followed the central run job-by-job held a\n# runner each for the whole build; under the account's concurrent-job limit they\n# starved the very runs they were waiting on: 2026-10-01, illumera waited 3h to start.)\n# No status at all means the gateway intentionally skipped this event.\n{\n  echo \"### Runs in HereLiesAz/workflows\"\n  echo\n  echo \"Result: commit status \\`$STATUS_CONTEXT\\` on \\`$TARGET_SHA\\`.\"\n  echo \"Central runs: $GITHUB_SERVER_URL/HereLiesAz/workflows/actions\"\n} >> \"$GITHUB_STEP_SUMMARY\"\necho \"Result is reported as commit status '$STATUS_CONTEXT' on $TARGET_SHA.\"\n"
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          part() { sed -n "s/^$1=//p" version.properties | tr -d '[:space:]'; }
+          file_version="$(part versionMajor).$(part versionMinor).$(part versionPatch)"
+          tag_version="${TAG#v}"
+          if [ "$tag_version" != "$file_version" ]; then
+            echo "Tag $TAG does not match version.properties ($file_version). Bump the file, then re-tag." >&2
+            exit 1
+          fi
+          echo "override=-PconveyVersion=$tag_version" >> "$GITHUB_OUTPUT"
+
+      - name: Test
+        run: ./gradlew :convey:desktopTest --stacktrace
+
+      - name: Publish
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :convey:publishAllPublicationsToGitHubPackagesRepository ${{ steps.version.outputs.override }} --stacktrace

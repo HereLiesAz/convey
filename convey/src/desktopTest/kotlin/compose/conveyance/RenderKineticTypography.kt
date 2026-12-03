@@ -47,6 +47,7 @@ class RenderKineticTypography {
         height: Int,
         frames: Int,
         content: @Composable () -> Unit,
+        expectMotion: Boolean = false,
         script: Camera.(Int) -> Unit = {},
     ) {
         val scene = ImageComposeScene(width = width, height = height, density = Density(density)) {
@@ -58,6 +59,13 @@ class RenderKineticTypography {
         val captured = mutableListOf<BufferedImage>()
         try {
             var nanos = 0L
+            if (expectMotion) {
+                // The lexicons parse off the composition thread and frames render far faster than
+                // that, so parse them first; otherwise the film would be the pre-load plain text.
+                kotlinx.coroutines.runBlocking { ConveyLexicons.warmUp() }
+                assertTrue(ConveyLexicons.isLoaded, "$name: lexicons did not load")
+                repeat(5) { nanos += 16_000_000L; scene.render(nanos) }
+            }
             repeat(frames) { frame ->
                 camera.script(frame)
                 nanos += 33_000_000L
@@ -69,6 +77,19 @@ class RenderKineticTypography {
         }
         writeGif(File(out, "$name.gif"), captured, delayMs = 33)
         assertTrue(File(out, "$name.gif").length() > 0, "$name produced no film")
+
+        // The file existing proves nothing: assert on the pixels. Every frame must show something,
+        // and a film that is meant to move must contain at least two different frames.
+        val background = 0xFF14141C.toInt()
+        captured.forEachIndexed { i, frame ->
+            assertTrue(Pixels.inkCount(frame, background) > 0, "$name frame $i is blank")
+        }
+        if (expectMotion) {
+            assertTrue(
+                captured.drop(1).any { !Pixels.identical(captured.first(), it) },
+                "$name never changes: every frame matches the first",
+            )
+        }
     }
 
     private class Camera(val scene: ImageComposeScene) {
@@ -95,6 +116,7 @@ class RenderKineticTypography {
                 modifier = Modifier.padding(top = 20.dp),
             )
         },
+        expectMotion = true,
         script = { frame -> if (frame == 45) tap(70f, 90f) },
     )
 
@@ -104,6 +126,7 @@ class RenderKineticTypography {
         width = 1050,
         height = 180,
         frames = 70,
+        expectMotion = true,
         content = {
             ConveyKineticSentence(
                 text = "The cheetah sprints and pounces",
@@ -118,6 +141,7 @@ class RenderKineticTypography {
         width = 980,
         height = 320,
         frames = 130,
+        expectMotion = true,
         content = {
             ConveySvoScene(
                 sentence = "The cheetah hunts the gazelle",

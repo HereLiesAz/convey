@@ -25,7 +25,7 @@ class ConveyGrammarScaleTest {
     @Test
     fun auditStaysQuietAtTheRecommendedMaximumAndWarnsPastIt() {
         assertFalse("a lot" in default.audit(), "11 meanings is within the recommended maximum")
-        val twelve = default.extend { meaning("reorder") { androidx.compose.animation.core.snap() } }
+        val twelve = default.extend { meaning("reorder") { androidx.compose.animation.core.tween(durationMillis = 77) } }
         assertTrue("a lot" in twelve.audit())
     }
 

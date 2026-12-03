@@ -1,6 +1,8 @@
 package compose.conveyance
 
 import compose.conveyance.internal.ConveyVerbData
+import compose.conveyance.internal.forEachBlobLine
+import compose.conveyance.internal.normalizeLexiconToken
 
 /**
  * The deterministic, rule-based verb classification described in
@@ -35,7 +37,14 @@ import compose.conveyance.internal.ConveyVerbData
  * honestly-documented limitations**: VerbNet's own classes sometimes group senses more broadly
  * than intuition expects (e.g. "yell" resolves to [SubtleBody] because its primary WordNet sense
  * is VerbNet-linked to a class that treats sudden vocal exclamations as bodily/reflexive events
- * alongside cough and sneeze — a real VerbNet judgment call, not a bug in this classifier), and
+ * alongside cough and sneeze — a real VerbNet judgment call, not a bug in this classifier). The
+ * refinement layer is not a gentle overlay: in the shipped data 1,502 senses carry a VerbNet
+ * refinement and 1,165 of them differ from the sense's WordNet domain. Most are the intended
+ * motion/contact/degree refinements, but 112 senses from other domains are re-classified
+ * [Emotion] (24 `verb.cognition` and 32 `verb.communication` senses among them), so
+ * `classify("think")` is [Emotion] and not [Cognition] (see the tests, which pin this).
+ * [Cognition] is reached only through the senses VerbNet did not link (with context,
+ * `classify("thinks", "She thinks about the problem")` does land there). Separately,
  * Simplified Lesk can fail to disambiguate when context vocabulary doesn't literally overlap any
  * candidate gloss (a well-known, inherent weakness of the algorithm, not particular to this
  * implementation).
@@ -261,7 +270,11 @@ object ConveyVerbLexicon {
         ConveyVerbClass.Social, ConveyVerbClass.Stative, ConveyVerbClass.Weather,
     )
 
-    /** Must match `codegen.py`'s `REFINEMENTS` list order exactly — see the generation doc. */
+    /**
+     * `##REF` codes index this array, so its order is part of the data format: it must match the
+     * generator's `REFINEMENTS` list (`scripts/lexicon/`, and `docs/kinetic-text-verb-classification.md`'s
+     * "Blob format" section).
+     */
     private val REFINEMENT_BY_CODE = arrayOf(
         ConveyVerbClass.PurePath, ConveyVerbClass.MannerAgent, ConveyVerbClass.SubtleBody,
         ConveyVerbClass.StateMetaphor, ConveyVerbClass.Contact, ConveyVerbClass.Punctual,
@@ -276,16 +289,31 @@ object ConveyVerbLexicon {
         val offsetOverride: Map<Int, ConveyVerbClass>,
     )
 
-    private val data: ParsedData by lazy(LazyThreadSafetyMode.NONE) { parse(ConveyVerbData.blob) }
+    // Synchronized (the `lazy` default), not NONE: warmUp() parses on a background dispatcher while
+    // composition may call classify() from the main thread, and both must see one parse.
+    private val dataHolder: Lazy<ParsedData> = lazy { parse() }
+    private val data: ParsedData get() = dataHolder.value
 
-    private fun parse(blob: String): ParsedData {
+    /** True once the blob has been parsed; [classify] and friends never block after this. */
+    val isLoaded: Boolean get() = dataHolder.isInitialized()
+
+    /**
+     * Parses the verb data now, on the calling thread. Call it from a background dispatcher
+     * (see [ConveyLexicons.warmUp]) so the first classification on the main thread does not pay
+     * for the parse. Idempotent and safe to call concurrently.
+     */
+    fun warmUp() {
+        dataHolder.value
+    }
+
+    private fun parse(): ParsedData {
         val synsets = HashMap<Int, Synset>()
         val lemmaOffsets = HashMap<String, List<Int>>()
         val exceptions = HashMap<String, String>()
         val offsetOverride = HashMap<Int, ConveyVerbClass>()
 
         var section = 0
-        for (line in blob.split('\n')) {
+        forEachBlobLine(ConveyVerbData.chunks) { line ->
             if (line.startsWith("##")) {
                 section = when (line) {
                     "##SYN" -> 1
@@ -294,32 +322,31 @@ object ConveyVerbLexicon {
                     "##REF" -> 4
                     else -> section
                 }
-                continue
-            }
-            if (line.isEmpty()) continue
-            when (section) {
-                1 -> { // offset \t domainCode \t gloss
-                    val first = line.indexOf('\t')
-                    val second = line.indexOf('\t', first + 1)
-                    val offset = line.substring(0, first).toInt()
-                    val domainCode = line.substring(first + 1, second).toInt()
-                    val gloss = line.substring(second + 1)
-                    synsets[offset] = Synset(DOMAIN_BY_CODE[domainCode], gloss)
-                }
-                2 -> { // lemma \t offset,offset,...
-                    val tab = line.indexOf('\t')
-                    val lemma = line.substring(0, tab)
-                    lemmaOffsets[lemma] = line.substring(tab + 1).split(',').map { it.toInt() }
-                }
-                3 -> { // inflected \t base
-                    val tab = line.indexOf('\t')
-                    exceptions[line.substring(0, tab)] = line.substring(tab + 1)
-                }
-                4 -> { // offset \t refinementCode
-                    val tab = line.indexOf('\t')
-                    val offset = line.substring(0, tab).toInt()
-                    val code = line.substring(tab + 1).toInt()
-                    offsetOverride[offset] = REFINEMENT_BY_CODE[code]
+            } else if (line.isNotEmpty()) {
+                when (section) {
+                    1 -> { // offset \t domainCode \t gloss
+                        val first = line.indexOf('\t')
+                        val second = line.indexOf('\t', first + 1)
+                        val offset = line.substring(0, first).toInt()
+                        val domainCode = line.substring(first + 1, second).toInt()
+                        val gloss = line.substring(second + 1)
+                        synsets[offset] = Synset(DOMAIN_BY_CODE[domainCode], gloss)
+                    }
+                    2 -> { // lemma \t offset,offset,...
+                        val tab = line.indexOf('\t')
+                        val lemma = line.substring(0, tab)
+                        lemmaOffsets[lemma] = line.substring(tab + 1).split(',').map { it.toInt() }
+                    }
+                    3 -> { // inflected \t base
+                        val tab = line.indexOf('\t')
+                        exceptions[line.substring(0, tab)] = line.substring(tab + 1)
+                    }
+                    4 -> { // offset \t refinementCode
+                        val tab = line.indexOf('\t')
+                        val offset = line.substring(0, tab).toInt()
+                        val code = line.substring(tab + 1).toInt()
+                        offsetOverride[offset] = REFINEMENT_BY_CODE[code]
+                    }
                 }
             }
         }
@@ -338,7 +365,8 @@ object ConveyVerbLexicon {
      * Resolves [word] to its WordNet base form: the real `verb.exc` irregular-form table first
      * (e.g. "ran" → "run", "went" → "go"), then WordNet's own regular detachment rules, checked
      * against the actual lemma index rather than applied blindly. Returns null if no base form
-     * has a WordNet verb entry at all.
+     * has a WordNet verb entry at all. Edge punctuation and a trailing possessive are dropped first
+     * ("ran." and "said," resolve like "ran" and "said"); see [normalizeLexiconToken].
      *
      * Known limitation: a word that is *itself* a valid base-form verb takes priority over an
      * irregular reinterpretation — e.g. "saw" resolves to the tool-use verb "saw" (to cut),
@@ -347,7 +375,8 @@ object ConveyVerbLexicon {
      * limitation of deterministic morphological analysis, not an oversight.
      */
     fun lemmatize(word: String): String? {
-        val lower = word.lowercase()
+        val lower = normalizeLexiconToken(word)
+        if (lower.isEmpty()) return null
         if (data.lemmaOffsets.containsKey(lower)) return lower
         data.exceptions[lower]?.let { base -> if (data.lemmaOffsets.containsKey(base)) return base }
         for ((suffix, replacement) in DETACHMENT_RULES) {
@@ -357,6 +386,19 @@ object ConveyVerbLexicon {
             }
         }
         return null
+    }
+
+    /**
+     * True when [word] (after the same normalisation [lemmatize] applies) is an irregular
+     * inflection WordNet's `verb.exc` lists ("sat", "told", "ran") and is not itself a base-form
+     * verb. A strong signal that the token is being used as a verb: nothing but a verb takes
+     * these forms.
+     */
+    fun isIrregularForm(word: String): Boolean {
+        val lower = normalizeLexiconToken(word)
+        if (lower.isEmpty() || data.lemmaOffsets.containsKey(lower)) return false
+        val base = data.exceptions[lower] ?: return false
+        return data.lemmaOffsets.containsKey(base)
     }
 
     /**

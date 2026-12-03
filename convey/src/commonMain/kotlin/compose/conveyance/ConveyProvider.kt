@@ -1,19 +1,30 @@
 package compose.conveyance
 
-import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameMillis
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * The root of a Conveyance surface.
  *
  * [ConveySystem] is not a theme wrapper. It is a contract. By placing it at the root
  * of a composable tree, you are stating: every element inside this boundary will earn
- * its presence, carry a declared motion meaning, and respect visual hierarchy.
+ * its presence, carry a declared motion meaning, and say how much it leans on an Act.
  *
- * Without [ConveySystem], Convey composables still render — they use [ConveyGrammar.Default]
- * and skip enforcement. With [ConveySystem], the contract is active. How a violation surfaces
- * depends on [onViolation] and, when that is not supplied, on the platform — see
- * [defaultViolationHandler].
+ * Without [ConveySystem], Convey composables still render: they use [ConveyGrammar.Default]
+ * and skip enforcement. With it, the contract is active, and each surface gets its own
+ * registries ([LocalConveyWeightRegistry], [LocalConveyEmploymentRegistry],
+ * [LocalConveyPracticeRegistry]), so two windows or two screens never count against each other.
+ *
+ * A violation is reported to [onViolation], or to the platform log when that is not supplied.
+ * It never throws unless you pass `strict = true`, so a design finding cannot crash a shipped app.
  *
  * The system intentionally does not provide colors or typography. Those belong to your
  * product's design system. [ConveySystem] provides the behavioral contract, not the skin.
@@ -21,88 +32,131 @@ import androidx.compose.ui.graphics.Color
  * ```kotlin
  * ConveySystem(
  *     grammar = rememberConveyGrammar {
- *         meaning("navigate") { spring(stiffness = 400f, dampingRatio = 0.82f) }
- *         meaning("confirm")  { spring(stiffness = 700f, dampingRatio = 0.68f) }
- *         meaning("dismiss")  { tween(200, easing = FastOutLinearInEasing) }
- *         meaning("morph")    { spring(stiffness = 300f, dampingRatio = 0.76f) }
+ *         meaning("navigate") { spring(stiffness = 380f, dampingRatio = 0.8f) }
+ *         meaning("confirm")  { spring(stiffness = 600f, dampingRatio = 0.72f) }
+ *         meaning("dismiss")  { tween(180, easing = FastOutLinearInEasing) }
+ *         meaning("morph")    { spring(stiffness = 280f, dampingRatio = 0.78f) }
+ *         meaning("reveal")   { spring(stiffness = 200f, dampingRatio = 0.88f) }
  *     },
- *     maxPrimaryWeight = 2,
+ *     strict = isDebugBuild, // your own flag: nothing in the library infers one
  * ) {
  *     // Your entire UI
  * }
  * ```
  *
  * @param grammar The motion vocabulary for this surface. Every animation inside must use
- *   a declared meaning. Undeclared meanings always throw (see [ConveyGrammar.get]) — on every
- *   platform and every build type, independently of [onViolation].
- * @param maxPrimaryWeight The maximum number of [ConveyWeight.Primary] elements allowed
- *   on screen simultaneously. Defaults to 3. Raise only with good reason.
- * @param enforceHierarchy Whether to actively enforce [ConveyWeight] rules. Disable
- *   only during migration. Do not disable permanently.
- * @param onViolation Called when a hierarchy violation is detected. Provided as
- *   [LocalConveyViolationHandler], which [conveyWeight] reads and threads into
- *   [ConveyWeightRegistry.register] — so a lambda supplied here really is what fires.
- *   Defaults to [defaultViolationHandler].
- * @param style The tone, shape, density and motion levers every element inside reads — see
- *   [ConveyStyle]. Its speed and reduce-motion are applied to [grammar] before it is provided, so
- *   [LocalConveyGrammar] inside is already the grammar the user will see. The default [ConveyStyle]
- *   leaves [grammar] untouched.
+ *   a declared meaning. Undeclared meanings always throw (see [ConveyGrammar.get]) on every
+ *   platform and every build type, independently of [onViolation] and [strict].
+ * @param enforceHierarchy Whether to report emphasis and employment findings. The outline still
+ *   resolves and counts are still kept when this is off. Use it only during migration.
+ * @param strict Throw a [ConveyViolationException] after reporting a finding, so a debug build
+ *   fails loudly. Off by default and never implied by a platform or build type.
+ * @param onViolation Called with each finding. Provided as [LocalConveyViolationHandler]. A new
+ *   lambda on a later recomposition takes effect immediately.
+ * @param motionPolicy The ceiling on unprompted motion for everything inside, or null to leave
+ *   the decision to the enclosing provider or the platform's reduced-motion setting.
+ * @param style The tone, shape, density and motion levers every element inside reads (see
+ *   [ConveyStyle]). Its speed and reduce-motion are applied to [grammar] before it is provided,
+ *   so [LocalConveyGrammar] inside is already the grammar the user will see. The default
+ *   [ConveyStyle] leaves [grammar] untouched.
  */
 @Composable
 fun ConveySystem(
     grammar: ConveyGrammar = ConveyGrammar.Default,
-    maxPrimaryWeight: Int = 3,
     enforceHierarchy: Boolean = true,
+    strict: Boolean = false,
     onViolation: ((String) -> Unit)? = null,
+    motionPolicy: ConveyMotionPolicy? = null,
     style: ConveyStyle = ConveyStyle(),
     content: @Composable () -> Unit,
 ) {
     val resolvedGrammar = remember(grammar, style) { style.resolve(grammar) }
+    val latestSink = rememberUpdatedState(onViolation)
+    val handler = remember(strict) { conveyViolationHandler({ latestSink.value }, strict) }
 
-    val registry = remember(maxPrimaryWeight, enforceHierarchy) {
-        ConveyWeightRegistry(
-            maxPrimary = maxPrimaryWeight,
-            enforceInDebug = enforceHierarchy,
-        )
+    val weights = remember { ConveyWeightRegistry() }
+    val employment = remember { ConveyEmploymentRegistry() }
+    val practice = remember { ConveyPracticeRegistry() }
+    // Assigned during composition, not in a SideEffect: a child's DisposableEffect runs before the
+    // parent's SideEffect on the first pass, and its first finding must already use these.
+    weights.enforce = enforceHierarchy
+    weights.onViolation = handler
+    employment.enforce = enforceHierarchy
+    employment.onViolation = handler
+
+    LaunchedEffect(weights) {
+        snapshotFlow { weights.heroConflict }.collectLatest { contested ->
+            if (contested) {
+                // Two screens each holding a Heroic element overlap for the length of a transition.
+                // Only a contest that outlasts it is a finding; a shorter one cancels this wait.
+                awaitFrameTime(ConveyWeightRegistry.SETTLE_MILLIS)
+                weights.reportHeroContest()
+            }
+        }
     }
 
     CompositionLocalProvider(
         LocalConveyGrammar provides resolvedGrammar,
         LocalConveyStyle provides style,
-        LocalConveyWeightRegistry provides registry,
-        LocalConveyViolationHandler provides (onViolation ?: defaultViolationHandler()),
+        LocalConveyWeightRegistry provides weights,
+        LocalConveyEmploymentRegistry provides employment,
+        LocalConveyPracticeRegistry provides practice,
+        LocalConveyViolationHandler provides handler,
     ) {
-        content()
+        if (motionPolicy != null) {
+            ConveyMotionPolicyProvider(motionPolicy, content)
+        } else {
+            content()
+        }
+    }
+}
+
+@Deprecated(
+    "The Primary quota is gone (emphasis.no-quota); only Heroic is limited, to one visible element.",
+    ReplaceWith("ConveySystem(grammar, enforceHierarchy, strict = false, onViolation, motionPolicy = null, content)"),
+)
+@Composable
+fun ConveySystem(
+    grammar: ConveyGrammar = ConveyGrammar.Default,
+    maxPrimaryWeight: Int,
+    enforceHierarchy: Boolean = true,
+    onViolation: ((String) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    ConveySystem(
+        grammar = grammar,
+        enforceHierarchy = enforceHierarchy,
+        onViolation = onViolation,
+        content = content,
+    )
+}
+
+/** Waits [millis] of frame-clock time, so a test that renders frames with chosen timestamps controls it. */
+private suspend fun awaitFrameTime(millis: Long) {
+    val start = withFrameMillis { it }
+    while (withFrameMillis { it } - start < millis) {
+        // Each iteration suspends until the next frame.
     }
 }
 
 // ── CompositionLocals ─────────────────────────────────────────────────────────
 
+/** The grammar of the nearest [ConveySystem], or [ConveyGrammar.Default] outside one. */
 val LocalConveyGrammar: ProvidableCompositionLocal<ConveyGrammar> =
     staticCompositionLocalOf { ConveyGrammar.Default }
 
+/**
+ * Where findings go: the nearest [ConveySystem]'s handler, or the platform log outside one. The
+ * handler of a `strict` system throws after reporting.
+ */
 val LocalConveyViolationHandler: ProvidableCompositionLocal<(String) -> Unit> =
     staticCompositionLocalOf { defaultViolationHandler() }
 
-// ── Violation handling ────────────────────────────────────────────────────────
-
-/**
- * The platform's fallback violation handler, used when no `onViolation` is supplied.
- *
- * **This is deliberately asymmetric across targets, because the platforms are.** Android has a
- * runtime debug/release signal (the host app's `FLAG_DEBUGGABLE`, see `ConveyBuild`), so it throws
- * [ConveyViolationException] in a debug build and logs a warning in release. JVM desktop,
- * wasmJs and iOS have no equivalent reliable release-mode flag, so they always throw: a
- * violation is a design error, and silently printing it to a stream nobody reads is how it
- * survives to ship. A consumer who genuinely wants the logging behaviour on those targets
- * passes their own `ConveySystem(onViolation = ...)`, which is the supported opt-out.
- */
-internal expect fun defaultViolationHandler(): (String) -> Unit
-
 /**
  * A [ConveyGrammar] extended with product-specific meanings.
- * Merges [base] with the additions defined in [block].
- * Throws if any meaning in [block] conflicts with [base].
+ * Merges this grammar with the additions defined in [block].
+ * Throws if any meaning in [block] repeats a name already in the grammar, or shares an animation
+ * signature with a meaning that is.
  */
 fun ConveyGrammar.extend(block: ConveyGrammar.Builder.() -> Unit): ConveyGrammar {
     val builder = ConveyGrammar.Builder()

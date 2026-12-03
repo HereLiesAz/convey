@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # Gradle covers gradle/libs.versions.toml. Kotlin, the Compose compiler plugin and Compose
+  # Multiplatform move together, so a bump to one of them needs the others checked by hand; the
+  # grouped PR keeps them in one place instead of three.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      kotlin-compose:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.compose*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

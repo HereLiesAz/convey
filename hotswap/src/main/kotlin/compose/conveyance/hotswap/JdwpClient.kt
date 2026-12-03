@@ -13,14 +13,15 @@ private const val HANDSHAKE = "JDWP-Handshake"
  * A minimal client for the parts of the standard [JDWP wire
  * protocol](https://docs.oracle.com/javase/8/docs/platform/jpda/jdwp/jdwp-protocol.html) this
  * tool needs: the handshake, `VirtualMachine.IDSizes`, `VirtualMachine.ClassesBySignature`, and
- * `VirtualMachine.RedefineClasses`. ART implements the same standard command set (it's how
- * Android Studio's own "Apply Changes" works) -- this is not an Android- or ART-specific
- * protocol, just a small enough subset of a general one that a from-scratch client is tractable.
+ * `VirtualMachine.RedefineClasses`. The packet layout and command numbers are the specification's
+ * (an 11-byte header; command set 1, commands 7, 2 and 18); `JdwpClientTest` pins them against
+ * literal bytes taken from it, not against this client's own output.
  *
- * Only [VirtualMachine.RedefineClasses] itself is genuinely ART-specific in its *payload*: the
- * bytes must be a class re-dexed for ART (see the `d8`-based pipeline in [ClassRedefiner]), not
- * plain JVM classfile bytecode -- ART executes DEX, not JVM bytecode, even though it answers the
- * same JDWP command a standard JVM would.
+ * Only `RedefineClasses`'s *payload* is Android-specific: ART's redefinition (AOSP
+ * `art/openjdkjvmti/ti_redefine.cc`) opens the class data as a dex file, so the bytes must be a
+ * class re-dexed for ART (see [ClassRedefiner]), not plain JVM classfile bytecode. Whether a
+ * given device's JDWP transport forwards `RedefineClasses` to that implementation has not been
+ * verified here; see the module README.
  */
 class JdwpClient private constructor(
     private val socket: Socket,
@@ -29,6 +30,9 @@ class JdwpClient private constructor(
 ) : AutoCloseable {
     private val nextId = AtomicInteger(1)
     private lateinit var idSizes: IdSizes
+
+    /** The sizes the VM reported at connect time; every ID this client reads or writes is this wide. */
+    internal val negotiatedIdSizes: IdSizes get() = idSizes
 
     data class IdSizes(
         val fieldIdSize: Int,
@@ -73,6 +77,7 @@ class JdwpClient private constructor(
             val id = input.readInt()
             val flags = input.readUnsignedByte()
             val errorCode = input.readUnsignedShort()
+            check(length >= 11) { "Malformed JDWP packet: length $length is shorter than the 11-byte header" }
             val payload = ByteArray(length - 11)
             input.readFully(payload)
             if (flags and 0x80 == 0) continue // a command packet from the VM (an event) -- skip
@@ -116,8 +121,7 @@ class JdwpClient private constructor(
      * Redefines a single already-loaded class's method bodies in place. [dexBytes] must be a
      * complete DEX container holding the (re-dexed) new version of the class -- see
      * [ClassRedefiner] for how that's produced. Field/method signatures and the class hierarchy
-     * must be unchanged; ART rejects anything else, the same restriction as any JVMTI-class
-     * redefinition (including HotSwan and Apply Changes).
+     * must be unchanged; ART rejects anything else, as any JVMTI class redefinition does.
      */
     fun redefineClass(refType: ReferenceType, dexBytes: ByteArray) {
         val request = java.io.ByteArrayOutputStream().apply {

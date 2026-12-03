@@ -32,10 +32,11 @@ reads. Convey gives you the rules as compiler constraints instead:
 
 - **Motion means something, or it doesn't exist.** Every animation runs through a declared
   [`ConveyGrammar`](convey/src/commonMain/kotlin/compose/conveyance/ConveyGrammar.kt) meaning.
-  An undeclared meaning throws at the call site in debug builds — not at review time, not never.
-- **Hierarchy is enforced, not suggested.** `Modifier.conveyWeight(ConveyWeight.Hero)` throws if
-  a second Hero already exists on the surface. A screen with two heroes has no hero, and the
-  system tells you that immediately instead of letting it ship.
+  An undeclared meaning throws at the call site on every build type — not at review time, not never.
+- **Hierarchy is enforced, not suggested.** `Modifier.conveyWeight(ConveyWeight.Heroic)` is
+  reported if a second visible Heroic exists on the surface, and the outline demotes a rung until
+  one gives up the claim. A screen with two heroes has no hero, and the system tells you instead of
+  letting it ship; it throws only if you ask for `ConveySystem(strict = true)`.
 - **Disabled controls, confirmation dialogs, and spinners don't exist here** — not omitted by
   accident, replaced on purpose by mechanisms that treat the person on the other end of the
   screen with more respect: a blocked action [escorts](convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyEscort.kt)
@@ -48,13 +49,40 @@ The full argument for why is in [the Manifesto itself](https://github.com/HereLi
 the point-by-point rule → mechanism mapping for *this* implementation is in
 [LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md).
 
-## A second, independent implementation
+## The family
 
-The Manifesto also has a reference SDK — `conveyance-core`/`conveyance-compose` in the
-[Conveyance](https://github.com/HereLiesAz/Conveyance) repo, built around a different vocabulary
-(`Act`/`Gate`/`Place` rather than `ConveyGrammar`/`ConveyWeight`/`ConveyOffer`). Convey is a
-separate, independently-developed reading of the same manifesto — linked from that repo as a git
-submodule, but its own codebase, its own history, its own decisions.
+Three repositories, versioned independently:
+
+- **[Conveyance](https://github.com/HereLiesAz/Conveyance)** is the Manifesto and its reference
+  SDK (`conveyance-core`/`conveyance-compose`), built around a different vocabulary
+  (`Act`/`Gate`/`Place` rather than `ConveyGrammar`/`ConveyWeight`/`ConveyOffer`).
+- **Convey** (this repository) is a separate, independently developed reading of the same
+  Manifesto in Compose Multiplatform, with its own codebase, history and decisions. It is not a
+  submodule of Conveyance or the other way round. Convey depends on none of Conveyance's code;
+  Conveyance's demo app consumes Convey.
+- **[convey-web](https://github.com/HereLiesAz/convey-web)** is the web-native counterpart,
+  written as custom elements. It ports this library's vocabulary, and its `AGENTS.md` says where
+  the two differ.
+
+Where this library and the Manifesto's reference SDK disagree, the Manifesto
+(`docs/CONVEYANCE-FRAMEWORK.md` in the Conveyance repository) is the authority on intent and this
+repository's `AGENTS.md` is the authority on what this code does.
+
+## Versions and compatibility
+
+Pre-1.0 (`0.x`): a minor release may change public API and says so in its release notes; a patch
+release does not. The version is written once, in `version.properties`. The release process, the
+coordinates, why the package is `compose.conveyance`, and the licences that ship in the artifacts
+are in [docs/RELEASING.md](docs/RELEASING.md). There is no cross-repository compatibility matrix,
+so pin Convey, convey-web and Conveyance by tag when you use more than one.
+
+## Accessibility
+
+Not yet a delivered property. At the time of writing the visual components set no accessibility
+semantics (role, selected or checked state, labels) and some touch targets are below 48dp, so do
+not assume a screen built from them is usable with a screen reader. Per-component status is in
+[LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md); this section is
+updated when that changes.
 
 ## Getting started
 
@@ -71,17 +99,20 @@ kept current automatically on every push to `main`), see the
 
 ## What's actually here today
 
-**Built, compiling, tested:** the full grammar/weight/employment enforcement layer; the six
-framework-named "Replaces X" mechanisms (Escort, Reversal, Yield, Migration, Offer, Enter);
-practice-decay; a first batch of concrete visual components (list item, card, chip, badge,
-avatar, switch, segmented control, top bar, navigation bar); a WordNet+VerbNet-backed kinetic
-typography layer that drives verb/noun-aware physics from real sentence input, unique to this
-implementation.
+**Built:** the full grammar/weight/employment enforcement layer; the six framework-named
+"Replaces X" mechanisms (Escort, Reversal, Yield, Migration, Offer, Enter); practice-decay; a first
+batch of concrete visual components (list item, card, chip, badge, avatar, switch, segmented
+control, top bar, navigation bar); a WordNet+VerbNet-backed kinetic typography layer that drives
+verb/noun-aware physics from real sentence input, unique to this implementation.
 
-**Not yet done, and said so where it matters:** the visual components haven't been checked
-against a real display in the environment they were built in — see each one's doc comment for
-what's genuinely verified vs. not. No Maven Central coordinates yet. iOS and wasmJs targets build
-but aren't broadly exercised the way the Android/desktop paths are.
+**Tested:** the enforcement registries, the lexicons and design solvers, and the other pure logic
+have unit tests, run by `.github/workflows/build.yml` on every pull request (see
+[docs/CI.md](docs/CI.md)). How the visual components render is checked by hand against a real
+display where each one's doc comment says so, not by automated UI tests.
+
+**Not yet done, and said so where it matters:** the visual components haven't all been checked
+against a real display; no Maven Central coordinates yet; iOS and wasmJs targets build but aren't
+broadly exercised the way the Android/desktop paths are.
 
 ## Building
 
@@ -90,7 +121,7 @@ but aren't broadly exercised the way the Android/desktop paths are.
 ```
 
 See [AGENTS.md](AGENTS.md) for SDK requirements, target-by-target caveats, and the dev-loop
-modules (`dev-app`, `android-dev-app`, `hotswap`).
+modules (`dev-app`, `android-dev-app`, `hotswap`). `build.yml` runs this on every pull request.
 
 ## License
 

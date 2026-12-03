@@ -29,8 +29,15 @@
 > State Tracking") is not implemented either: this pipeline reads a VerbNet class's `PRED` values
 > only as a flat *set*, to pick one static `ConveyVerbClass`, and never touches the report's
 > tripartite preparatory/culmination/consequent event structure or GL-VerbNet's precondition/
-> postcondition state changes — there is no keyframe-timeline layer here, only a single discrete
-> classification per sense. And genuinely: VerbNet's own class judgments are sometimes broader
+> postcondition state changes — there is no keyframe-timeline layer in the data, only a single discrete
+> classification per sense. [`ConveyVerbClass.toEventTimeline`](../src/commonMain/kotlin/compose/conveyance/ConveyVerb.kt)
+> then reduces that class to four physical-event booleans for `ConveySvoScene`; it is a static rule
+> table over the class, not something read from VerbNet's own predicates. A measured consequence of the sense-keyed VerbNet override: it can **flip** a verb away from what
+> its WordNet domain says, and it does so often. Of the 1,502 refined senses, 1,165 differ from the
+> sense's domain; most are the intended motion/contact/degree refinements, but 112 senses from
+> other domains become `Emotion`, which is why `think` classifies as `Emotion` (the unrefined
+> `Cognition` senses are reachable only through context). That is the data as shipped, pinned by
+> `ConveyVerbLexiconTest`, not a claim that it is right. And genuinely: VerbNet's own class judgments are sometimes broader
 > than intuition expects (documented with a real example — "yell" — on `ConveyVerbClass`'s own
 > doc comment), and Simplified Lesk can fail to disambiguate when a sentence's vocabulary doesn't
 > literally overlap any candidate gloss, a known, inherent limitation of the algorithm itself, not
@@ -57,6 +64,27 @@
 > text, deliberately, rather than forcing a shape that doesn't fit.
 >
 > ## Generation pipeline
+>
+> **Provenance, stated plainly.** `ConveyVerbData.kt` was produced by a Python pipeline that was
+> not kept in this repository, so the committed bytes cannot be regenerated from here. What the
+> repository does have is [`scripts/lexicon/emit-kotlin.mjs`](../scripts/lexicon/emit-kotlin.mjs),
+> the Kotlin-encoding step: `--extract` decodes the committed data back to a blob, `--emit` writes
+> a blob in this format as Kotlin (with correct `$` escaping; an earlier generator left stray
+> backslash-dollar sequences in glosses), and `--check` compares a candidate blob with the committed
+> one. `ConveyLexiconDataTest` guards the blob's format (chunk size, sections, index ranges, the
+> counts quoted below). A from-scratch reconstruction of the whole pipeline exists in the sibling
+> `convey-web` repository (`scripts/lexicon-pipeline.mjs`); it does **not** reproduce this data
+> (it yields 1,367 VerbNet refinements against the 1,502 here, and its irregular-verb table
+> differs), so the two platforms can classify a word differently. The description below is of the
+> original pipeline as it was written down, not something this repository can re-run.
+>
+> **What the data is, measured.** 13,767 verb synsets, 1,502 of which carry a VerbNet
+> refinement; 1,165 of those differ from the sense's WordNet domain. Most are the intended
+> motion/contact/degree refinements, but 112 senses from other domains become `Emotion` (24 from
+> `verb.cognition`, 32 from `verb.communication`), so `classify("think")` is `Emotion`. The
+> unrefined `Cognition` senses are reachable only through context. `ConveyLexiconDataTest` and
+> `ConveyVerbLexiconTest` pin these. Parsing the blob costs about 0.2 s and 6 MB on a cold desktop
+> JVM; see `ConveyLexicons.warmUp()`.
 >
 > `ConveyVerbData.kt` was produced by a Python pipeline (not checked into this repo) run against:
 > - Princeton WordNet 3.0's `index.verb`, `data.verb`, and `verb.exc`

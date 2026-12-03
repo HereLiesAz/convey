@@ -53,28 +53,33 @@ The user never sees a new element appear. They see their action acknowledged by 
 **3. Hierarchy is enforced, not suggested.**
 
 ```kotlin
-// This reports a violation if another Hero exists on the same surface:
-Modifier.conveyWeight(ConveyWeight.Hero)
+// If a second Heroic element is visible on the same surface, the outline demotes one rung
+// and the contest is reported once:
+Modifier.conveyWeight(ConveyWeight.Heroic)
 
 // The registry tracks everything. The audit tells you what you have:
 registry.snapshot()
 // ConveyWeight Snapshot:
-//   Hero:      1  (max 1)
-//   Primary:   2  (max 3)
-//   Secondary: 7
-//   Ghost:     3
+//   Heroic:     1  (at most 1)
+//   Primary:    2
+//   Secondary:  7
+//   Tertiary:   1
+//   Supporting: 3
 ```
 
-"When everything is primary, nothing is primary." `ConveyWeightRegistry` makes this structural.
+A title is only a title when it is singular, so only `Heroic` is limited, to one visible element.
+There is no quota on the other levels. A contest resolves through the demotion ladder
+(`Heroic -> Primary -> Secondary -> Tertiary -> Supporting`): `resolvedWeight(id)` is what the
+outline can present, `declaredWeight(id)` is what you said, and nothing is rewritten.
 
-A violation goes to `ConveySystem(onViolation = ...)` if you supplied one; otherwise to the platform default, which is **deliberately asymmetric**: Android has a runtime debug/release signal (the host app's `FLAG_DEBUGGABLE`, read at process start by `ConveyInitProvider`) and so throws `ConveyViolationException` in debug and logs in release, while JVM desktop, wasmJs and iOS have no equivalent flag and therefore always throw. If you want the logging behaviour on those targets, pass your own `onViolation`.
+A finding goes to `ConveySystem(onViolation = ...)` if you supplied one, otherwise to the platform log; it never throws unless you pass `ConveySystem(strict = true)`, which throws `ConveyViolationException` after reporting. Nothing is inferred from the build type. Only elements that are on screen count, each `ConveySystem` has its own registry, and a contest must outlast about a second (a screen transition overlaps two Heroics briefly) before it is reported.
 
 **4. Every element must declare its purpose.**
 
 ```kotlin
 ConveyConstruct(
     purpose = "Advance the user to the next step in checkout",
-    weight = ConveyWeight.Hero,
+    weight = ConveyWeight.Heroic,
     produces = ConveyOutcome.Navigate("checkout/payment"),
 ) {
     Button(onClick = { goToPayment() }) { Text("Continue") }
@@ -140,14 +145,13 @@ compose.conveyance
 │                            family, density, motion speed, reduce-motion. Read from
 │                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
-├── ConveyWeight           — Visual hierarchy enforcement (Hero/Primary/Secondary/Ghost).
-│                          (`ConveyWeight.Ghost` is a decorative/inert hierarchy tier -- NOT
-│                          the manifesto's "Ghost" undo-residue concept, which this library
-│                          implements separately as ConveyReversal.)
-├── ConveyEmployment       — Law 4 enforcement: every element declares >=4 of the 11 ConveyJobs
-│                            (Invite/Locate/Progress/Report/Identify/Group/Separate/Warn/Confirm/
-│                            Navigate/Interrupt) or is explicitly ambient, budgeted per surface.
-│                            Same registry pattern as ConveyWeight.
+├── ConveyWeight           — The five-level emphasis outline (Heroic/Primary/Secondary/Tertiary/
+│                            Supporting). Only Heroic is limited, to one visible element; a
+│                            contest demotes the outline one rung and is reported once.
+│                            ("Ghost" now means only the undo-residue concept, ConveyReversal.)
+├── ConveyEmployment       — `employment.four-jobs`: every element earns >=4 of the 12 ConveyJobs
+│                            or is explicitly ambient (no budget). Invite/Locate/Identify/Receive are
+│                            derived by components and cannot be declared by hand. Per ConveySystem.
 ├── ConveyAffordance       — Self-revealing interactivity. Teaches once, then trusts.
 ├── ConveyInteraction      — Ripple, press, long-press, swipe.
 ├── ConveyTransform        — Scale, lift, rotate, slide — with grammar-driven specs.
@@ -170,13 +174,29 @@ compose.conveyance
 │                            ConveyVerb (ConveyNounProperties, ConveyNounLexicon), backed by
 │                            internal/ConveyNounData.kt (generated, do not hand-edit). See docs/
 │                            Procedural Animation of Subject-Verb-Object Typography.md.
-├── ConveySvoScene         — Orchestrating composable: parseSvoHeuristic splits a sentence into
-│                            subject/verb/object, ConveyNounLexicon classifies the nouns,
-│                            ConveyVerbClass.toEventTimeline drives foundation/ConveyForceDynamics'
-│                            pure-Kotlin simulator to move the subject toward the object, collide,
-│                            squash/stretch, and (for an animate subject) bob/tilt in a gait
-│                            approximation. Falls back to ConveyKineticSentence when the heuristic
-│                            can't confidently split the sentence.
+├── ConveySvoScene         — Orchestrating composable: parseSvo (ConveySvoParser.kt, a scored
+│                            chunker that declines rather than guess) picks the subject, verb and
+│                            object out of a sentence that stays on screen as ordinary text;
+│                            ConveyNounLexicon classifies the nouns and ConveyVerbClass
+│                            .toEventTimeline drives ConveySvoSimulation (fixed-step, pure, on
+│                            foundation/ConveyForceDynamics) to move the subject toward the object,
+│                            collide, squash/stretch, bob/tilt in a gait approximation for an
+│                            animate subject, and return home. Falls back to ConveyKineticSentence
+│                            when the chunker declines.
+├── ConveyLexicons         — warmUp()/isLoaded: parses the verb and noun data once, off the main
+│                            thread. About 0.2 s / 6 MB (verbs) and 0.4-0.5 s / 45-50 MB (nouns) on
+│                            a cold desktop JVM; kinetic composables show plain text until done.
+├── ConveyMotionPolicy     — Full / Economy / Rest: how much unprompted motion the kinetic layer
+│                            may make, defaulting to the platform's reduced-motion setting
+│                            (rememberConveyMotionPolicy, ConveyMotionPolicyProvider). Consulted by
+│                            ConveyLife, ConveyKineticText, ConveySvoScene and ConveyBody.
+├── ConveyLifeMotion / ConveyGraphemes — the pure frame math behind Modifier.conveyLife, and
+│                            grapheme-cluster splitting so emoji and combining marks animate whole.
+├── SteppedUnits           — Number.pw/ph/psp: window-relative dp/sp snapped to steps, configured
+│                            through ConveySteppedConfig / LocalConveySteppedConfig.
+├── AzrienochFont / AzrienochKineticText — azrienochFontFamily (variable-font axes as a FontFamily)
+│                            and AzrienochKineticText. Package compose.conveyance; they used to be
+│                            in a stray package. See CONVEY_KINETIC_SETUP.md.
 ├── ConveyPractice         — Practice-decay (§6.3): ConveyPracticeRegistry counts an element's
 │                            genuine operations; conveyPracticeDecay() turns that count into a
 │                            1f->floor multiplier; AnimationSpec.decayed() spends it shortening a
@@ -203,8 +223,8 @@ compose.conveyance
 │   │                        nothing or greying out.
 │   ├── ConveyReversal     — Replaces confirm dialogs/undo snackbars: a destroyed item collapses
 │   │                        in place into a reversible residue for a window, instead of a modal
-│   │                        or a bottom-of-screen undo bar. (Not ConveyGhost -- that name is
-│   │                        already ConveyWeight.Ghost, a different, unrelated concept.)
+│   │                        or a bottom-of-screen undo bar. (Not ConveyGhost -- "Ghost" is
+│   │                        this concept's name in the manifesto, kept off the type to avoid a clash.)
 │   ├── ConveyYield        — Replaces spinners/progress bars/skeletons: the engaged element
 │   │                        deforms (fills + compresses) proportionally or rhythmically in
 │   │                        place via Modifier.conveyYield, rather than a separate progress
@@ -237,6 +257,23 @@ compose.conveyance
 │   │                        a scalar damped-harmonic "soft body" wobble (ConveySpringMassBody), and
 │   │                        a periodic bob/tilt gait approximation (ConveyGaitOscillator). Built
 │   │                        for, and consumed by, ConveySvoScene.
+│   ├── ConveyDesign / ConveyDesignPage — "The Design Block": ConveyDesignLine lists (title/
+│   │                        header1-3/body) are solved so the block's (or page's) silhouette
+│   │                        reads as balanced, adjusting size, weight, condensation and tracking
+│   │                        through Azrienoch's wght/wdth axes. ConveyDesignSolver is pure
+│   │                        (widths in dp, optional ConveyDesignMeasure); the composables size to
+│   │                        the width they are given and take a `measure`.
+│   ├── ConveyActText / ConveyDecoratedText — Text as an Act: a persistent underline marker plus
+│   │                        a one-time kinetic Tell for an unpracticed instance, gated by
+│   │                        ConveyPracticeRegistry. A DESIGN line with isAct renders through it.
+│   ├── ConveyBody         — "The Body Block": Paragraph/Quote lines classified word by word,
+│   │                        driving idle motion and per-word Azrienoch weight, with a scroll-linked
+│   │                        entrance. The classification always applies; the motion is bounded by
+│   │                        ConveyMotionPolicy (maxMotion defaults to Economy), and nothing moves
+│   │                        under Rest.
+│   ├── ConveyScrollParallax — Scroll position -> transform: Modifier.conveyScrollParallax with a
+│   │                        ConveyParallaxViewport, read in the draw phase so a scroll recomposes
+│   │                        nothing. The LayoutCoordinates overload is deprecated.
 │   ├── ConveyTopographicalLayout — Static (non-animated) procedural layout (staircase, spiral,
 │   │                        ring...) that picks its own shape from a sentence's own verb via
 │   │                        ConveyVerbLexicon.topographicalCategory.
@@ -271,7 +308,12 @@ compose.conveyance
     ├── ConveyMotion       — Spring presets named for what they communicate.
     ├── ConveyShape        — Corner radius tokens named for what they signal.
     ├── ConveyColor        — Semantic role-based color system.
-    └── ConveySize         — Proportional spacing and component sizes.
+    ├── ConveySize         — Proportional spacing and component sizes.
+    ├── ConveyType         — The library's own typeface, Azrienoch (a variable font with wght/
+    │                        wdth/SERF/GRAD axes): conveyTypeFontFamily(ConveyTypeVariation) bakes
+    │                        one axis point into a FontFamily. wght/wdth work everywhere; see the
+    │                        file for the per-platform caveat on SERF/GRAD.
+    └── ConveyExpressiveType — The M3 15-step type scale with named aliases.
 ```
 
 ---
@@ -279,7 +321,10 @@ compose.conveyance
 ## What this library will not do
 
 - Provide a pre-built color palette. Your brand colors are not ours to choose.
-- Replace your typography system. Typography belongs to your product.
+- Replace your typography system wholesale. Everything that draws text takes your own
+  `TextStyle`, with two exceptions that do choose a face: `ConveyDesign`/`ConveyDesignPage` and
+  `ConveyBody` render in Azrienoch (`ConveyType`), because their weight and condensation come
+  from its axes. Use them or don't.
 - Work correctly if you bypass the grammar. That is the point.
 - Make bad UX beautiful. Convey encodes good UX principles. Beauty is yours.
 
@@ -290,10 +335,9 @@ compose.conveyance
 A Convey surface is compliant with the Conveyance Manifesto when:
 
 - [ ] Every animation uses a declared grammar meaning
-- [ ] Exactly one element carries `ConveyWeight.Hero`
-- [ ] No more than `maxPrimary` elements carry `ConveyWeight.Primary`
-- [ ] Every Primary and Hero element has a declared `ConveyOutcome`
-- [ ] Every interactive element has either a `ConveyAffordance` or `conveyInert()`
+- [ ] At most one visible element carries `ConveyWeight.Heroic`
+- [ ] Every Primary and Heroic element has a declared `ConveyOutcome`
+- [ ] Every interactive element has either a `ConveyAffordance` or is declared ambient (`conveyInert()`)
 - [ ] `ConveyConstruct.audit()` can be read and understood in under 60 seconds
 - [ ] The grammar has 11 or fewer meanings (`ConveyGrammar.MAX_RECOMMENDED_MEANINGS`; `audit()` warns past it)
 

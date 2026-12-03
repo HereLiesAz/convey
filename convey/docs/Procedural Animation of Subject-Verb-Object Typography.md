@@ -48,11 +48,25 @@
 >   rather than only on the targets where the real thing would work.
 > - **The orchestrating composable**:
 >   [`ConveySvoScene`](../src/commonMain/kotlin/compose/conveyance/ConveySvoScene.kt) wires all of
->   the above together — [`parseSvoHeuristic`](../src/commonMain/kotlin/compose/conveyance/ConveySvoScene.kt)
->   splits the sentence (see below), `ConveyNounLexicon` classifies the subject/object,
->   `ConveyVerbLexicon`/`toEventTimeline` classify the verb, and the force simulator drives real
->   `Animatable`s read in the draw phase (the same reactive pattern `ConveyInteraction.kt`'s ripple
->   already uses), not a non-reactive `var`.
+>   the above together. [`parseSvo`](../src/commonMain/kotlin/compose/conveyance/ConveySvoParser.kt)
+>   splits the sentence (see below) and keeps token positions, `ConveyNounLexicon` classifies the
+>   subject and object, `ConveyVerbLexicon`/`toEventTimeline` classify the verb, and
+>   [`ConveySvoSimulation`](../src/commonMain/kotlin/compose/conveyance/ConveySvoSimulation.kt)
+>   (no Compose in it, so it is unit-tested on its own) advances the force primitives in fixed
+>   time steps. The scene lays the **whole sentence out as ordinary wrapped text** and moves only
+>   the three chosen words in place; the subject returns to where the sentence put it, so the
+>   sentence you were reading is the one you are left with. Position, squash and gait are
+>   snapshot state read in the draw phase (`graphicsLayer`), so a frame redraws and recomposes
+>   nothing, and the frame loop ends when the event settles. The word boxes are measured in dp
+>   (`ConveySvoGeometry`), so speed does not depend on density or refresh rate. Under
+>   `ConveyMotionPolicy.Rest` nothing moves. The chunker, simulation, geometry and lexicon code have
+>   unit tests (`ConveySvoSceneTest` (chunker vectors), `ConveySvoSimulationTest` and the lexicon tests) that were run
+>   as extracted pure Kotlin; the Compose layer (`ConveySvoScene` itself) was not compiled or
+>   rendered when this was written, and `ConveyRenderTest` is the desktop test meant to check it.
+> - **Shared lexicon loading**:
+>   [`ConveyLexicons`](../src/commonMain/kotlin/compose/conveyance/ConveyLexicons.kt) parses both
+>   data blobs once, off the main thread when `warmUp()` is awaited, and the scene shows plain
+>   text until it has finished instead of blocking the first frame.
 >
 > **Explicitly out of scope, decided up front rather than attempted-then-abandoned** (per this
 > report's own "Implementation status" mandate):
@@ -78,13 +92,30 @@
 >   Grammar") — same reason `ConveyKineticSentence` already documents: no syntactic parser exists
 >   in this library, so a CMC like "The crowd laughed the clown off the stage" cannot be detected
 >   and its verb classifies from its own WordNet/VerbNet senses in isolation.
-> - **A real syntactic parser for SVO splitting** — [`parseSvoHeuristic`](../src/commonMain/kotlin/compose/conveyance/ConveySvoScene.kt)
->   is a straightforward heuristic chunker (first `ConveyVerbLexicon`-classifiable word starting
->   from index 1 is the verb; each surrounding phrase's own last word is its head noun), not a
->   parser — building one is out of scope for a typography library. A sentence it can't confidently
->   split falls back to [`ConveyKineticSentence`](../src/commonMain/kotlin/compose/conveyance/ConveyKineticText.kt).
+> - **A real syntactic parser for SVO splitting** —
+>   [`parseSvoHeuristic`/`parseSvo`](../src/commonMain/kotlin/compose/conveyance/ConveySvoParser.kt)
+>   run a *scored chunker*, not a parser. Each token gets a verb score from signals WordNet can
+>   supply without a part-of-speech tagger (verb-only entry, "-ed"/"-ing" or irregular
+>   inflection, a determiner/preposition/pronoun following, an auxiliary before, a determiner
+>   before, the middle of a three-word sentence); function words can never be the verb; the
+>   highest score of at least `ConveySvoChunker.MIN_CONFIDENCE` wins, and each noun phrase's head is its last noun-like
+>   word. It replaced a "first classifiable word from index 1" rule that read "The dog chased
+>   the cat" as subject "The", verb "dog". It still has no grammar: it cannot see clause
+>   structure, so a sentence with subordinate clauses, a passive, or a noun-verb homograph in
+>   a verb-like position can be mis-split, and it **declines** (returns null) rather than guess
+>   when no token reaches the threshold. A declined sentence falls back to
+>   [`ConveyKineticSentence`](../src/commonMain/kotlin/compose/conveyance/ConveyKineticText.kt).
 >
 > ## Generation pipeline
+>
+> **Provenance.** As with the verb data, the original generator is not in this repository, so the
+> committed noun bytes cannot be regenerated from here.
+> [`scripts/lexicon/emit-kotlin.mjs`](../scripts/lexicon/emit-kotlin.mjs) handles only the
+> Kotlin-encoding step, and `ConveyLexiconDataTest` pins the blob's format and scale (82,115 noun
+> synsets, 117,798 lemmas). The sibling `convey-web` repository reconstructs the pipeline from
+> scratch; its output is validated against the examples quoted here but is **not** byte-identical
+> to this data. Parsing costs roughly 0.4 to 0.5 s and 45 to 50 MB on a cold desktop JVM, which
+> is why loading goes through `ConveyLexicons.warmUp()`.
 >
 > `ConveyNounData.kt` was produced by a Python pipeline (not checked into this repo, same as
 > `ConveyVerbData.kt`'s own pipeline) run against Princeton WordNet 3.0's `index.noun`, `data.noun`,

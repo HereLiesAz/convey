@@ -7,16 +7,21 @@ import androidx.compose.runtime.*
  * A motion vocabulary for a Compose surface.
  *
  * The Conveyance Manifesto says: "Motion is grammar. One meaning per animation signature,
- * used consistently." This class makes that contract structural — not a guideline but a type.
+ * used consistently." This class makes that contract structural: not a guideline but a type.
  *
  * You do not pass AnimationSpec to Convey composables. You pass a meaning. The grammar
  * maps meanings to specs and enforces that:
  *
- *   - No two meanings share the same spring parameters (two meanings = two specs)
- *   - No meaning is animated differently in different call sites
- *   - Unknown meanings fail loudly at the point of use, not at the point of render
+ *   - No two meanings share an animation signature (the same spring parameters, the same tween,
+ *     a second snap): [Builder.meaning] rejects the second one, so two meanings are always two
+ *     different motions.
+ *   - Unknown meanings fail loudly at the point of use, not at the point of render.
  *
- * That last one is not build-type-dependent and not routed through
+ * Every motion the library's own modifiers make is looked up here, so a meaning plays the same
+ * everywhere the library uses it. Code that bypasses the grammar with a raw spec is outside this
+ * guarantee; the grammar cannot see it.
+ *
+ * That unknown-meaning rule is not build-type-dependent and not routed through
  * [LocalConveyViolationHandler]: [get] and [entry] call Kotlin's own `error(...)`, so an
  * undeclared meaning throws on every platform and in every build, release included. An
  * animation with no declared meaning has no defined behaviour to fall back to.
@@ -25,18 +30,21 @@ import androidx.compose.runtime.*
  * knows what "navigate" means everywhere. That is only possible if "navigate" always moves
  * the same way.
  *
- * Usage:
+ * Usage (these are [Default]'s own values; a product changes the numbers, not the idea):
  * ```kotlin
  * val grammar = rememberConveyGrammar {
  *     meaning("navigate") { spring(stiffness = 380f, dampingRatio = 0.8f) }
- *     meaning("reveal")   { spring(stiffness = 200f, dampingRatio = 0.9f) }
- *     meaning("confirm")  { spring(stiffness = 600f, dampingRatio = 0.7f) }
- *     meaning("dismiss")  { tween(durationMillis = 200, easing = FastOutLinearInEasing) }
- *     meaning("error")    { snap() } // error states never animate — they demand attention
+ *     meaning("reveal")   { spring(stiffness = 200f, dampingRatio = 0.88f) }
+ *     meaning("confirm")  { spring(stiffness = 600f, dampingRatio = 0.72f) }
+ *     meaning("dismiss")  { tween(durationMillis = 180, easing = FastOutLinearInEasing) }
+ *     meaning("error")    { snap() } // error states never animate: they demand attention
  * }
  *
  * ConveySystem(grammar = grammar) { ... }
  * ```
+ *
+ * The library's own modifiers look up `confirm`, `reveal`, `dismiss`, `morph`, `navigate` and
+ * `delight`, so a custom grammar that omits one of them fails the first time a modifier needs it.
  */
 @Stable
 class ConveyGrammar private constructor(
@@ -45,8 +53,6 @@ class ConveyGrammar private constructor(
     data class GrammarEntry(
         val meaning: String,
         val spec: AnimationSpec<Float>,
-        val intSpec: AnimationSpec<Int> = spec.toIntSpec(),
-        val dpSpec: AnimationSpec<Float> = spec,
         val description: String,
     )
 
@@ -103,16 +109,17 @@ class ConveyGrammar private constructor(
     /**
      * This grammar with every motion collapsed to a [snap] — what a surface should use when the
      * user has asked the system to reduce motion. Meanings (and so the contract) are unchanged;
-     * only their duration is.
+     * only their duration is. The result deliberately has many meanings sharing one signature,
+     * which [Builder.meaning] would refuse; it is derived, never declared.
      */
     fun reduced(): ConveyGrammar = remap { snap() }
 
+    // Builds the entries directly rather than through [Builder.meaning]: reducing motion makes every
+    // meaning a snap on purpose, which the builder's one-signature-per-meaning rule would refuse.
     private fun remap(transform: (AnimationSpec<Float>) -> AnimationSpec<Float>): ConveyGrammar {
-        val builder = Builder()
-        entries.values.forEach { entry ->
-            builder.meaning(entry.meaning, entry.description) { transform(entry.spec) }
-        }
-        return builder.build()
+        val remapped = LinkedHashMap<String, GrammarEntry>()
+        entries.values.forEach { entry -> remapped[entry.meaning] = entry.copy(spec = transform(entry.spec)) }
+        return ConveyGrammar(remapped)
     }
 
     class Builder {
@@ -124,6 +131,9 @@ class ConveyGrammar private constructor(
          * "reveal", "error", "reorder".
          *
          * Not "fast-spring" or "smooth". Not parameters. What it MEANS.
+         *
+         * @throws IllegalStateException if [meaning] is blank or already declared, or if the spec
+         *   this declares is equal to the one an earlier meaning already uses.
          */
         fun meaning(
             meaning: String,
@@ -135,6 +145,13 @@ class ConveyGrammar private constructor(
                 "ConveyGrammar: \"$meaning\" is already declared. Each meaning is declared once."
             }
             val spec = block()
+            entries.values.firstOrNull { it.spec == spec }?.let { twin ->
+                error(
+                    "ConveyGrammar: \"$meaning\" has the same animation signature as \"${twin.meaning}\". " +
+                        "Two meanings are two different motions; change one of them, or use " +
+                        "\"${twin.meaning}\" where you meant it."
+                )
+            }
             entries[meaning] = GrammarEntry(
                 meaning = meaning,
                 spec = spec,

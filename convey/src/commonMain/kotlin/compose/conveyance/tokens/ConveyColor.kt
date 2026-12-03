@@ -1,7 +1,8 @@
 package compose.conveyance.tokens
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import compose.conveyance.ConveyWeight
 
 /**
  * Semantic color system for the Conveyance design system.
@@ -13,36 +14,37 @@ import androidx.compose.ui.graphics.lerp
  * You do not pick colors because they are beautiful. You pick them because they
  * communicate a position in the hierarchy.
  *
- * The three-level role system:
+ * The role system:
  *
- * PRIMARY — The most important interactive role on the surface.
- *   Elements in Primary demand attention. There should be few of them.
- *   The eye should immediately identify Primary elements as "what to do next."
+ * PRIMARY - the lead interactive role on the surface: "what to do next." It carries the surface's
+ *   [ConveyWeight.Heroic] element, which is singular, so it is rare by construction.
  *
- * SECONDARY — Supporting interactive role.
- *   Elements in Secondary are available but not insistent. "You could also do this."
+ * SECONDARY - supporting interactive role. Available but not insistent: "you could also do this."
  *
- * TERTIARY — Accent and emphasis.
- *   Tertiary is not a third primary. It is the emotional color — used for hero moments,
- *   delight states, key achievements. It should appear rarely. When it appears,
- *   it should feel special because it has been rare.
+ * TERTIARY - accent and emphasis. Not a third primary: the emotional color, for hero moments,
+ *   delight states and key achievements. It earns its effect by being rare.
  *
- * Container colors (PrimaryContainer, etc.) are for lower-emphasis surfaces
- * that are associated with the role — not the action itself, but its context.
+ * Container colors (PrimaryContainer, etc.) are for lower-emphasis surfaces that are associated
+ * with the role: not the action itself, but its context.
+ *
+ * Color follows emphasis, not the other way round: [containerFor] and [contentFor] map a
+ * [ConveyWeight] onto these roles, and should be given the weight the outline *resolved* (see
+ * [ConveyWeightClaim.resolved]) so a demoted element looks demoted.
  *
  * This class is intentionally not a CompositionLocal default.
  * Compose's MaterialTheme handles color theming. [ConveyColor] is a REFERENCE PALETTE —
  * a semantic vocabulary you implement in your product's actual color scheme.
  * Match your brand colors to these roles, not to arbitrary hex values.
  *
- * The values below are the real Material Design 3 baseline dark color scheme (the published
- * tonal palette generated from seed color `#6750A4`), not invented — this is deliberate parity
- * with [conveyance-expressive](https://github.com/HereLiesAz/conveyance-expressive)'s own
- * `ExpressiveRole` container colors, one of the Conveyance ecosystem's actual style systems,
- * rather than an arbitrary from-scratch hue choice. `SurfaceContainer*` are not independently
- * published constants; M3's own dark-theme spec derives them by overlaying [Primary] onto
- * [Surface] at the same per-elevation opacities Material's elevation-overlay algorithm uses
- * (1dp=5%, 2dp=8%, 3dp=11%, 4dp=12%), computed here via [lerp] rather than guessed as literals.
+ * The values below are the Material Design 3 baseline dark color scheme (tonal palettes generated
+ * from seed color `#6750A4`), checked against the androidx `ColorDarkTokens`/`PaletteTokens`
+ * constants: dark surface is Neutral 6 (`#141218`), the surface containers are the published
+ * Neutral 10/12/17/22 steps rather than values derived here, and on-surface and inverse-surface are
+ * Neutral 90. This is deliberate parity with
+ * [conveyance-expressive](https://github.com/HereLiesAz/conveyance-expressive)'s own
+ * `ExpressiveRole` container colors, one of the Conveyance ecosystem's style systems. `Warning`
+ * and `Success` are the exception: M3 has no such roles, so those two families are hand-picked
+ * amber and green tones, not derived from the scheme.
  */
 object ConveyColor {
 
@@ -72,10 +74,9 @@ object ConveyColor {
     val ErrorContainer = Color(0xFF8C1D18)
     val OnErrorContainer = Color(0xFFF9DEDC)
 
-    // M3's baseline scheme has no separate Warning/Success roles (those are product-specific
-    // extensions); kept here as an amber/green pair mixed the same way a real M3 dynamic-color
-    // extension would derive them -- rotated off the Tertiary/Secondary tones rather than an
-    // unrelated hue pulled from nowhere.
+    // M3's baseline scheme has no Warning or Success roles. These two families are hand-picked
+    // amber and green tones at M3's tonal steps, not derived from the scheme; an app with a brand
+    // palette should replace them.
     val Warning = Color(0xFFFFCA85)
     val OnWarning = Color(0xFF4A2F00)
     val WarningContainer = Color(0xFF6B4700)
@@ -86,50 +87,66 @@ object ConveyColor {
     val SuccessContainer = Color(0xFF255128)
     val OnSuccessContainer = Color(0xFFC2F0C2)
 
-    val Surface = Color(0xFF1C1B1F)
-    val OnSurface = Color(0xFFE6E1E5)
+    val Surface = Color(0xFF141218)
+    val SurfaceDim = Color(0xFF141218)
+    val SurfaceBright = Color(0xFF3B383E)
+    val OnSurface = Color(0xFFE6E0E9)
     val SurfaceVariant = Color(0xFF49454F)
     val OnSurfaceVariant = Color(0xFFCAC4D0)
-    val SurfaceContainerLow = elevatedSurface(0.05f)
-    val SurfaceContainer = elevatedSurface(0.08f)
-    val SurfaceContainerHigh = elevatedSurface(0.11f)
-    val SurfaceContainerHighest = elevatedSurface(0.12f)
+    val SurfaceContainerLowest = Color(0xFF0F0D13)
+    val SurfaceContainerLow = Color(0xFF1D1B20)
+    val SurfaceContainer = Color(0xFF211F26)
+    val SurfaceContainerHigh = Color(0xFF2B2930)
+    val SurfaceContainerHighest = Color(0xFF36343B)
 
     val Outline = Color(0xFF938F99)
     val OutlineVariant = Color(0xFF49454F)
 
-    val InverseSurface = Color(0xFFE6E1E5)
-    val InverseOnSurface = Color(0xFF313033)
+    val InverseSurface = Color(0xFFE6E0E9)
+    val InverseOnSurface = Color(0xFF322F35)
     val InversePrimary = Color(0xFF6750A4)
 
     val Scrim = Color(0xFF000000)
     val Shadow = Color(0xFF000000)
 
-    /** [Primary] alpha-blended over [Surface] at [overlayAlpha] -- M3's own dark-theme elevation-overlay technique. */
-    private fun elevatedSurface(overlayAlpha: Float): Color = lerp(Surface, Primary, overlayAlpha)
-
     // ── Semantic role helpers ──────────────────────────────────────────────────
 
     /**
-     * The container color appropriate for an element of the given [ConveyWeight].
+     * The container color for an element of the given [ConveyWeight]: Heroic is the solid
+     * [Primary], Primary, Secondary and Tertiary take their role's container, and Supporting sits
+     * on [SurfaceContainer].
      *
-     * Hero and Primary elements use [Primary] and [PrimaryContainer].
-     * Secondary elements use [SecondaryContainer].
-     * Ghost elements use [SurfaceContainer].
-     *
-     * This is a starting point. Your product will override this mapping.
+     * Pass the *resolved* weight, not the declared one. This mapping is one product choice, not a
+     * rule of the framework; your product will override it.
      */
-    fun containerFor(weight: compose.conveyance.ConveyWeight): Color = when (weight) {
-        compose.conveyance.ConveyWeight.Hero -> Primary
-        compose.conveyance.ConveyWeight.Primary -> PrimaryContainer
-        compose.conveyance.ConveyWeight.Secondary -> SecondaryContainer
-        compose.conveyance.ConveyWeight.Ghost -> SurfaceContainer
+    fun containerFor(weight: ConveyWeight): Color = when (weight) {
+        ConveyWeight.Heroic -> Primary
+        ConveyWeight.Primary -> PrimaryContainer
+        ConveyWeight.Secondary -> SecondaryContainer
+        ConveyWeight.Tertiary -> TertiaryContainer
+        ConveyWeight.Supporting -> SurfaceContainer
     }
 
-    fun contentFor(weight: compose.conveyance.ConveyWeight): Color = when (weight) {
-        compose.conveyance.ConveyWeight.Hero -> OnPrimary
-        compose.conveyance.ConveyWeight.Primary -> OnPrimaryContainer
-        compose.conveyance.ConveyWeight.Secondary -> OnSecondaryContainer
-        compose.conveyance.ConveyWeight.Ghost -> OnSurfaceVariant
+    /** The color for content on [containerFor]'s container; every pair meets WCAG AA (4.5:1) text contrast. */
+    fun contentFor(weight: ConveyWeight): Color = when (weight) {
+        ConveyWeight.Heroic -> OnPrimary
+        ConveyWeight.Primary -> OnPrimaryContainer
+        ConveyWeight.Secondary -> OnSecondaryContainer
+        ConveyWeight.Tertiary -> OnTertiaryContainer
+        ConveyWeight.Supporting -> OnSurfaceVariant
     }
+
+    /** WCAG contrast ratio between two opaque colors, from 1 (identical) to 21 (black on white). */
+    fun contrastRatio(a: Color, b: Color): Float {
+        val la = a.luminance()
+        val lb = b.luminance()
+        return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+    }
+
+    /**
+     * Black or white, whichever reads better on [background]. For content that has no declared
+     * on-color of its own, so it is never the same color as the surface it sits on.
+     */
+    fun onColor(background: Color): Color =
+        if (contrastRatio(background, Color.Black) >= contrastRatio(background, Color.White)) Color.Black else Color.White
 }

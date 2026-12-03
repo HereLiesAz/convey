@@ -1,0 +1,73 @@
+# Releasing and versions
+
+## One source of the version
+
+`version.properties` at the repository root is the only place the artifact version is written.
+`convey/build.gradle.kts` reads `versionMajor.versionMinor.versionPatch` from it. `versionBuild`
+counts compilations and is not part of the artifact version.
+
+| Build | Version |
+|---|---|
+| Any local or CI build | the file's version with `-SNAPSHOT`, for example `0.0.0-SNAPSHOT` |
+| JitPack | `-PconveyVersion=$VERSION`, the tag or commit JitPack is building (see `jitpack.yml`) |
+| `publish-packages.yml` | `-PconveyVersion=<tag without the leading v>`, after the workflow checks the tag equals the file's version |
+
+`-PconveyVersion=<value>` is the single override. Nothing else writes a version. To release:
+
+~~~
+# 1. set versionMajor/Minor/Patch in version.properties and merge it
+# 2. tag the merge commit with the same numbers
+git tag v0.1.0 && git push origin v0.1.0
+~~~
+
+A tag that disagrees with the file stops the publish before anything is uploaded.
+
+## Compatibility statement
+
+Convey is pre-1.0 (`0.x`). Until 1.0, a minor release may change public API and visible behavior,
+and says so in its release notes; a patch release does not. Deprecated API stays for at least one
+minor release with a `@Deprecated` replacement.
+
+The three repositories are versioned independently. `convey-web` ports this library's vocabulary
+(motion tokens, the 22-case verb classification, the registry shapes) and states where the ports
+differ; `AGENTS.md` here and there carry the parity notes. No compatibility matrix across the three
+is published, so pin all three by tag when you depend on more than one.
+
+## Coordinates, and why the package stays `compose.conveyance`
+
+The Maven group and the Kotlin package are both `compose.conveyance`. That sits under
+JetBrains' `compose.*` namespace, which this project does not own, and the canon SDK uses
+`com.hereliesaz.conveyance` instead. It is left as it is on purpose: renaming a published package
+breaks every consumer's imports, and nothing is gained for a pre-1.0 library with no Maven Central
+coordinates yet. The risk is real and accepted: a future Compose artifact or package named
+`compose.conveyance` could collide, and Maven Central issues groups only for namespaces the
+publisher can prove it owns, which `compose.conveyance` is not.
+The rename, if it comes, belongs in a minor release with a deprecation period and its own
+migration note, not in a patch.
+
+The root artifact is `compose.conveyance:convey`; each target publishes `convey-<target>`
+(`convey-desktop`, `convey-android`, `convey-wasm-js`, `convey-iosarm64`,
+`convey-iossimulatorarm64`). Published from a Linux host the iOS targets are absent, which is why
+`publish-packages.yml` runs on macOS.
+
+## What ships, and the licences that go with it
+
+| Content | Licence | Where the text travels |
+|---|---|---|
+| This library's source, including the port of Material 3 Expressive's shape geometry | Apache 2.0 | `LICENSE`; POM `licenses` |
+| WordNet-derived verb and noun lexicon data (`internal/ConveyVerbData.kt`, `ConveyNounData.kt`) | Princeton WordNet 3.0 licence, whose notice must appear on all copies | `docs/THIRD_PARTY_NOTICES.md`; POM `licenses` |
+| VerbNet 3.3 | Not redistributed: only a computed byproduct of it is embedded, as `THIRD_PARTY_NOTICES.md` explains | `docs/THIRD_PARTY_NOTICES.md` |
+| The Azrienoch typeface (a Modified Version of Roboto Flex) | SIL OFL 1.1 | `docs/Azrienoch-OFL.txt`; POM `licenses` |
+
+The build's `prepareLicenseResources` task copies `LICENSE`, `THIRD_PARTY_NOTICES.md` and
+`Azrienoch-OFL.txt` into two places:
+
+- the Java resources of `commonMain`, so the desktop jar and the Android library carry them under
+  `META-INF/licenses/compose.conveyance/`;
+- an extra Compose Resources root, so every target that bundles the font, wasmJs and iOS included,
+  bundles the texts at `files/licenses/` next to it.
+
+Kotlin/Native and wasmJs klibs have no slot for plain Java resources, so on those targets the
+Compose Resources copy and the POM entries are what carry the licences. The POM lists three
+`<license>` entries. Maven reads several entries as alternatives; here each covers a different part
+of the artifact, and each entry's `comments` field says which.

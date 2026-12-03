@@ -1,4 +1,4 @@
-package com.hereliesaz.convey.ui.components
+package compose.conveyance
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.style.TextAlign
@@ -17,9 +18,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import com.hereliesaz.convey.ui.theme.azrienochFontFamily
-import com.hereliesaz.convey.ui.theme.psp
-import com.hereliesaz.convey.ui.theme.pw
 import org.jetbrains.compose.resources.FontResource
 
 /**
@@ -31,6 +29,8 @@ import org.jetbrains.compose.resources.FontResource
  * 2. An invisible ghost `Text` layer renders using [maxBoundsAxes] (set to the widest/heaviest
  *    extremes of your animation) to lock line breaks and bounding box dimensions.
  * 3. The visible `Text` layer animates [activeAxes] smoothly inside the reserved space.
+ *
+ * The ghost layer is removed from the semantics tree, so the text is announced once.
  */
 @Composable
 fun AzrienochKineticText(
@@ -78,6 +78,7 @@ fun AzrienochKineticText(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
+                .clearAndSetSemantics { }
                 .alpha(0f),
         )
 
