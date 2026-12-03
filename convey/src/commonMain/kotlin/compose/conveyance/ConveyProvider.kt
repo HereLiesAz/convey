@@ -54,11 +54,15 @@ import kotlinx.coroutines.flow.collectLatest
  * @param onViolation Called with each finding. Provided as [LocalConveyViolationHandler]. A new
  *   lambda on a later recomposition takes effect immediately.
  * @param motionPolicy The ceiling on unprompted motion for everything inside, or null to leave
- *   the decision to the enclosing provider or the platform's reduced-motion setting.
+ *   the decision to the enclosing provider or the platform's reduced-motion setting. When the
+ *   effective policy (this one, else [rememberConveyMotionPolicy]) is [ConveyMotionPolicy.Rest],
+ *   [grammar] is also provided reduced to snaps, exactly as `style.reduceMotion` does, so a
+ *   person who asked their system for less motion gets it from every meaning, not only from idle
+ *   and kinetic motion.
  * @param style The tone, shape, density and motion levers every element inside reads (see
  *   [ConveyStyle]). Its speed and reduce-motion are applied to [grammar] before it is provided,
  *   so [LocalConveyGrammar] inside is already the grammar the user will see. The default
- *   [ConveyStyle] leaves [grammar] untouched.
+ *   [ConveyStyle] leaves [grammar] untouched unless the motion policy is `Rest`.
  */
 @Composable
 fun ConveySystem(
@@ -70,7 +74,8 @@ fun ConveySystem(
     style: ConveyStyle = ConveyStyle(),
     content: @Composable () -> Unit,
 ) {
-    val resolvedGrammar = remember(grammar, style) { style.resolve(grammar) }
+    val effectiveMotion = motionPolicy ?: rememberConveyMotionPolicy()
+    val resolvedGrammar = remember(grammar, style, effectiveMotion) { style.resolve(grammar, effectiveMotion) }
     val latestSink = rememberUpdatedState(onViolation)
     val handler = remember(strict) { conveyViolationHandler({ latestSink.value }, strict) }
 
@@ -156,13 +161,12 @@ val LocalConveyViolationHandler: ProvidableCompositionLocal<(String) -> Unit> =
  * A [ConveyGrammar] extended with product-specific meanings.
  * Merges this grammar with the additions defined in [block].
  * Throws if any meaning in [block] repeats a name already in the grammar, or shares an animation
- * signature with a meaning that is.
+ * signature with a meaning that is. The existing meanings are taken as they are, so a derived
+ * grammar such as [ConveyGrammar.reduced] (every meaning a snap) can be extended too.
  */
 fun ConveyGrammar.extend(block: ConveyGrammar.Builder.() -> Unit): ConveyGrammar {
     val builder = ConveyGrammar.Builder()
-    this.entries.values.forEach { entry ->
-        builder.meaning(entry.meaning, entry.description) { entry.spec }
-    }
+    this.entries.values.forEach { entry -> builder.adopt(entry) }
     builder.block()
     return builder.build()
 }

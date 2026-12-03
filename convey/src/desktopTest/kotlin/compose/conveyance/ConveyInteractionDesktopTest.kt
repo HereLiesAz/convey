@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -117,6 +118,37 @@ class ConveyInteractionDesktopTest {
         action.action?.invoke()
 
         assertEquals(1, fired)
+    }
+
+    @Test
+    fun aLongPressThatFiredDoesNotAlsoClick() = runComposeUiTest {
+        var clicks = 0
+        var longPresses = 0
+        setContent {
+            Box(Modifier.size(80.dp).testTag("p").conveyLongPress(durationMs = 200L) { longPresses++ }.clickable { clicks++ })
+        }
+
+        onNodeWithTag("p").performTouchInput { down(center) }
+        mainClock.advanceTimeBy(1_000L)
+        assertEquals(1, longPresses, "the hold must fire the long press")
+        onNodeWithTag("p").performTouchInput { up() }
+
+        assertEquals(1, longPresses)
+        assertEquals(0, clicks, "the release after a long press must not also click")
+    }
+
+    @Test
+    fun aTapOnALongPressElementStillClicks() = runComposeUiTest {
+        var clicks = 0
+        var longPresses = 0
+        setContent {
+            Box(Modifier.size(80.dp).testTag("p").conveyLongPress(durationMs = 200L) { longPresses++ }.clickable { clicks++ })
+        }
+
+        onNodeWithTag("p").performClick()
+
+        assertEquals(1, clicks)
+        assertEquals(0, longPresses)
     }
 
     @Test

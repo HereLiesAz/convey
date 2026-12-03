@@ -75,7 +75,11 @@ map and public-API-level detail):
 - `ConveyStyle` — the five customization levers (tone, shape family, density, motion speed,
   reduce-motion) as one value, provided via `ConveySystem(style = ...)` and read from
   `LocalConveyStyle`. `ConveySystem` hands elements a grammar already resolved through it
-  (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The default
+  (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The grammar
+  is also reduced when the effective `ConveyMotionPolicy` is `Rest` (the system's `motionPolicy`
+  argument, else the enclosing provider's, else the platform's reduced-motion setting), so the OS
+  setting reaches every meaning and not only idle/kinetic motion. `ConveyGrammar.extend` works on a
+  reduced grammar (existing entries are adopted, not re-declared). The default
   grammar declares eleven meanings (the original eight plus `refuse`, `yield`, `tell`);
   `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
   vocabulary elements render (caller-owned state, never a hidden one) and
@@ -118,7 +122,9 @@ map and public-API-level detail):
 - `ConveyInteraction` — ripple, press, long-press, swipe, grammar-driven. They observe the pointer
   without consuming it (`observePresses`, initial pass), so ripple, press and a click can share one
   element. `conveyPress(onClick = ...)` publishes a button role, focus and keyboard activation;
-  `conveyLongPress` times from the press on the frame clock; `conveySwipe` shows an offset that is a
+  `conveyLongPress` times from the press on the frame clock, and once it fires it consumes that
+  press's release (initial pass) so a `clickable` on the same element does not also click;
+  `conveySwipe` shows an offset that is a
   function of finger travel (`ConveySwipeMath`), works on either axis, and a cancelled drag never fires.
   Pointer hit areas are extended to Compose's 48dp minimum touch target, not by layout.
 - `ConveyTransform` — scale/lift/rotate/slide transforms, grammar-driven; dp offsets are converted to

@@ -80,6 +80,16 @@ class ConveyGrammarTest {
     }
 
     @Test
+    fun aReducedGrammarCanBeExtended() {
+        // Re-declaring the reduced entries through Builder.meaning refused the second snap.
+        val extended = ConveyGrammar.Default.reduced().extend { meaning("reorder") { tween(77) } }
+
+        assertEquals(ConveyGrammar.Default.vocabulary + "reorder", extended.vocabulary)
+        assertTrue(ConveyGrammar.Default.vocabulary.all { extended[it] == snap<Float>() })
+        assertEquals(tween<Float>(77), extended["reorder"])
+    }
+
+    @Test
     fun reducingMotionStillWorksWhenEveryMeaningBecomesASnap() {
         val reduced = ConveyGrammar.Default.reduced()
 
