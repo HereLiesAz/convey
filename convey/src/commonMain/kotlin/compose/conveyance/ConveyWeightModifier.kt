@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -11,6 +14,9 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.debugInspectorInfo
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.semantics
 
 /**
  * The [ConveyWeightRegistry] of the nearest [ConveySystem], or null outside one. Public so a
@@ -19,6 +25,27 @@ import androidx.compose.ui.platform.debugInspectorInfo
  */
 val LocalConveyWeightRegistry: ProvidableCompositionLocal<ConveyWeightRegistry?> =
     staticCompositionLocalOf { null }
+
+/**
+ * The emphasis level the nearest enclosing weighted component presents, after hero-of-the-hill
+ * demotion (`emphasis.declared-vs-resolved`), or null outside one. [compose.conveyance.foundation.ConveyOffer]
+ * provides it to its content, and so do the compatibility claims of
+ * [compose.conveyance.foundation.ConveyCard], [compose.conveyance.foundation.ConveyListItem] and
+ * [compose.conveyance.foundation.ConveyTopBar]'s title. There is no declared counterpart: content
+ * that styles itself from emphasis reads this, so a demoted Act looks demoted and is restored when
+ * the contender leaves. The library draws nothing from it; how a level looks is the product's call.
+ */
+val LocalConveyResolvedWeight: ProvidableCompositionLocal<ConveyWeight?> =
+    compositionLocalOf { null }
+
+/**
+ * Semantics key for the emphasis level an element presents, after demotion. The components that
+ * claim a weight publish it, so a test or a tool can read what the outline let the element present.
+ */
+val ConveyResolvedWeightKey: SemanticsPropertyKey<ConveyWeight> = SemanticsPropertyKey("ConveyResolvedWeight")
+
+/** The emphasis level this element presents, after demotion. See [ConveyResolvedWeightKey]. */
+var SemanticsPropertyReceiver.conveyResolvedWeight by ConveyResolvedWeightKey
 
 /**
  * An element's standing in its surface's emphasis outline: what it declared, and what the outline
@@ -47,8 +74,9 @@ class ConveyWeightClaim internal constructor(
  * [ConveyWeightClaim]. The claim is withdrawn when the caller leaves the composition. Attach it to
  * the element it describes with [Modifier.conveyWeight] so the registry knows when it is on screen.
  *
- * Emphasis belongs to Acts, so a component that offers an Act ([compose.conveyance.foundation.ConveyOffer],
- * a FAB) is the right place to call this, not an arbitrary container.
+ * Emphasis belongs to Acts, so a component that offers an Act is the right place to call this, not
+ * an arbitrary container. [compose.conveyance.foundation.ConveyOffer] already claims its own
+ * `weight`: do not claim again around it, or the one Act counts twice.
  */
 @Composable
 fun rememberConveyWeightClaim(weight: ConveyWeight): ConveyWeightClaim {
@@ -62,6 +90,32 @@ fun rememberConveyWeightClaim(weight: ConveyWeight): ConveyWeightClaim {
         onDispose { }
     }
     return remember(registry, weight) { ConveyWeightClaim(registry, id, weight) }
+}
+
+/**
+ * What a component presents for its emphasis: only the [resolved] level, and the [modifier] that
+ * places the claim and publishes that level. The declared weight is not here, so a component that
+ * builds its presentation from this cannot present the declaration by mistake.
+ */
+internal class ConveyPresentedWeight(val resolved: ConveyWeight, val modifier: Modifier)
+
+/**
+ * Claims [weight] (as [rememberConveyWeightClaim] does) and returns what to present: the resolved
+ * level, read in composition so the caller recomposes when a contest starts or ends (and only
+ * then), and a modifier to put on the claimed element that places the claim
+ * ([Modifier.conveyWeight]) and publishes [ConveyResolvedWeightKey].
+ */
+@Composable
+internal fun presentedConveyWeight(weight: ConveyWeight): ConveyPresentedWeight {
+    val claim = rememberConveyWeightClaim(weight)
+    val level by remember(claim) { derivedStateOf { claim.resolved } }
+    val resolved = level
+    return ConveyPresentedWeight(
+        resolved = resolved,
+        modifier = Modifier
+            .conveyWeight(claim)
+            .semantics { conveyResolvedWeight = resolved },
+    )
 }
 
 /**

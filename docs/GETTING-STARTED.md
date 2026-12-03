@@ -177,11 +177,14 @@ claiming it. Declare the level that actually describes each element.
 Heroic answers: 'What is the single most important thing here?'
 ~~~
 
-Until you fix it, both elements render one rung lower (`ConveyWeightClaim.resolved`), so the
-surface shows what the outline can actually present. That's
+Until you fix it, both elements resolve one rung lower (`ConveyWeightClaim.resolved`), and that
+resolved level is what components hand on: `ConveyOffer` (and, for compatibility, `ConveyCard`,
+`ConveyListItem` and `ConveyTopBar`'s title) give it to their content as
+`LocalConveyResolvedWeight` and publish it as `ConveyResolvedWeightKey`, never the declaration.
+The library draws nothing from it; how a level looks is yours. That's
 [`ConveyWeightRegistry`](../convey/src/commonMain/kotlin/compose/conveyance/ConveyWeight.kt)
-— every `Modifier.conveyWeight()` call (including the one `ConveyTopBar`'s `titleWeight` and
-every other weight-aware component in this library makes internally) registers into the ambient
+— every weight claim (`Modifier.conveyWeight()`, and the one `ConveyOffer`'s `weight` and the
+compatibility weights of `ConveyCard`, `ConveyListItem` and `ConveyTopBar` make internally) registers into the ambient
 registry `ConveySystem` provides, and counts only while it is on screen. There is no separate audit
 step to remember to run. Put the weight back and it's gone.
 `ConveyEmployment`'s Job-enum minimum (see LIBRARY.md) is checked the same way, on a different axis.

@@ -47,10 +47,11 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyResolvedWeight
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
 import compose.conveyance.conveyRipple
-import compose.conveyance.conveyWeight
+import compose.conveyance.presentedConveyWeight
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 
@@ -105,7 +106,11 @@ internal fun listItemPress(state: ConveyState): RowPress = when {
  *   [compose.conveyance.tokens.ConveyColor.OnSurfaceVariant].
  * @param leading Content before the text column -- typically a [ConveyAvatar] or an icon.
  * @param trailing Content after the text column -- typically a value, an icon, or a small control.
- * @param weight This row's position in the visual hierarchy. See [compose.conveyance.ConveyWeight].
+ * @param weight The row's declared emphasis, kept for compatibility. Emphasis belongs to Acts
+ *   ([ConveyOffer]), not to a row; the row still claims it in the surrounding system, and what it
+ *   presents is the resolved level: its slots read it from [compose.conveyance.LocalConveyResolvedWeight]
+ *   and the row publishes it as [compose.conveyance.ConveyResolvedWeightKey]. The row draws nothing
+ *   from it. See [compose.conveyance.ConveyWeight].
  * @param minHeight The row's minimum height. Defaults to [ConveySize.Component.ListItem]; use
  *   [ConveySize.Component.ListItemSmall]/`Large`/`XLarge` for denser or roomier lists.
  * @param onClick If set, the row is pressable: ripple + press-scale feedback via
@@ -139,6 +144,8 @@ fun ConveyListItem(
     onUndo: (() -> Unit)? = null,
     undoLabel: String = DefaultUndoLabel,
 ) {
+    // A compatibility claim: present only the resolved level, never the declaration.
+    val emphasis = presentedConveyWeight(weight)
     val residue = state == ConveyState.Residue
     val selected = state == ConveyState.Selected
     val shape = style.shape.surface
@@ -227,75 +234,78 @@ fun ConveyListItem(
         Modifier
     }
 
-    Row(
-        modifier = modifier
-            .conveyStateMotion(state = state, lean = 10.dp, yieldFill = Color.Transparent, grammar = grammar)
-            .fillMaxWidth()
-            .heightIn(min = minHeight - (minHeight - ConveySize.Component.ListItemSmall).coerceAtLeast(0.dp) * collapse)
-            .conveyWeight(weight)
-            .clip(shape)
-            .background(fill)
-            .evolvedYieldFill(
-                active = state == ConveyState.Yielding,
-                color = ConveyColor.OnSurface.copy(alpha = 0.14f),
-                grammar = grammar,
-            )
-            .then(semanticsModifier)
-            .then(interactionModifier)
-            .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leading != null) {
-            Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = true)) {
-                Box(Modifier.padding(end = ConveySize.Medium)) { leading() }
+    // The slots read the resolved level; the declaration is never handed on.
+    CompositionLocalProvider(LocalConveyResolvedWeight provides emphasis.resolved) {
+        Row(
+            modifier = modifier
+                .conveyStateMotion(state = state, lean = 10.dp, yieldFill = Color.Transparent, grammar = grammar)
+                .fillMaxWidth()
+                .heightIn(min = minHeight - (minHeight - ConveySize.Component.ListItemSmall).coerceAtLeast(0.dp) * collapse)
+                .then(emphasis.modifier)
+                .clip(shape)
+                .background(fill)
+                .evolvedYieldFill(
+                    active = state == ConveyState.Yielding,
+                    color = ConveyColor.OnSurface.copy(alpha = 0.14f),
+                    grammar = grammar,
+                )
+                .then(semanticsModifier)
+                .then(interactionModifier)
+                .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) {
+                Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = true)) {
+                    Box(Modifier.padding(end = ConveySize.Medium)) { leading() }
+                }
             }
-        }
 
-        Column(modifier = Modifier.weight(1f)) {
-            CompositionLocalProvider(
-                LocalContentColor provides titleColor,
-                LocalTextStyle provides if (collapse > 0.5f) {
-                    LocalTextStyle.current.copy(textDecoration = TextDecoration.LineThrough)
-                } else {
-                    LocalTextStyle.current
-                },
-            ) { title() }
-            subtitle?.let {
-                Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = false)) {
-                    Box(Modifier.padding(top = ConveySize.XSmall)) {
-                        CompositionLocalProvider(LocalContentColor provides subtitleColor) { it() }
+            Column(modifier = Modifier.weight(1f)) {
+                CompositionLocalProvider(
+                    LocalContentColor provides titleColor,
+                    LocalTextStyle provides if (collapse > 0.5f) {
+                        LocalTextStyle.current.copy(textDecoration = TextDecoration.LineThrough)
+                    } else {
+                        LocalTextStyle.current
+                    },
+                ) { title() }
+                subtitle?.let {
+                    Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = false)) {
+                        Box(Modifier.padding(top = ConveySize.XSmall)) {
+                            CompositionLocalProvider(LocalContentColor provides subtitleColor) { it() }
+                        }
                     }
                 }
             }
-        }
 
-        if (check > 0.01f) {
-            Box(Modifier.padding(start = ConveySize.Medium)) {
-                EvolvedGlyph(EvolvedGlyphKind.Check, titleColor, openFraction = check)
+            if (check > 0.01f) {
+                Box(Modifier.padding(start = ConveySize.Medium)) {
+                    EvolvedGlyph(EvolvedGlyphKind.Check, titleColor, openFraction = check)
+                }
             }
-        }
 
-        if (trailing != null) {
-            Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = true)) {
-                Box(Modifier.padding(start = ConveySize.Medium)) { trailing() }
+            if (trailing != null) {
+                Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = true)) {
+                    Box(Modifier.padding(start = ConveySize.Medium)) { trailing() }
+                }
             }
-        }
 
-        if (collapse > 0.01f && onUndo != null) {
-            Text(
-                text = undoLabel,
-                color = titleColor,
-                style = LocalTextStyle.current.copy(
-                    fontWeight = FontWeight.Medium,
-                    textDecoration = TextDecoration.Underline,
-                ),
-                modifier = Modifier
-                    .evolvedCollapse(openFraction = collapse, horizontal = true)
-                    .defaultMinSize(minHeight = ConveySize.Component.MinTouchTarget)
-                    .semantics { role = Role.Button }
-                    .conveyPress(grammar = grammar, onClick = onUndo)
-                    .padding(horizontal = ConveySize.Small),
-            )
+            if (collapse > 0.01f && onUndo != null) {
+                Text(
+                    text = undoLabel,
+                    color = titleColor,
+                    style = LocalTextStyle.current.copy(
+                        fontWeight = FontWeight.Medium,
+                        textDecoration = TextDecoration.Underline,
+                    ),
+                    modifier = Modifier
+                        .evolvedCollapse(openFraction = collapse, horizontal = true)
+                        .defaultMinSize(minHeight = ConveySize.Component.MinTouchTarget)
+                        .semantics { role = Role.Button }
+                        .conveyPress(grammar = grammar, onClick = onUndo)
+                        .padding(horizontal = ConveySize.Small),
+                )
+            }
         }
     }
 }
