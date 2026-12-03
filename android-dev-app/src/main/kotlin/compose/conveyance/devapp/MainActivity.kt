@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(32.dp),
                     ) {
                         ElementGallery()
+                        ScrubGallery()
                         Text(
                             text = "Azrienoch",
                             style = TextStyle(

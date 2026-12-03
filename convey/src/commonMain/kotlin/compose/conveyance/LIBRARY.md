@@ -388,6 +388,15 @@ compose.conveyance
 │   ├── ConveyNavigationBar — Bottom/rail navigation with the same sliding-indicator principle as
 │   │                        ConveySegmentedControl: a pill moves to sit behind the selected
 │   │                        destination's icon, rather than recoloring each in place.
+│   ├── ConveyScrubField   — A number you drag. Dragging pulls a dot out of the field on a line,
+│   │                        under the finger along `axis` (Horizontal/Vertical/Both), narrowed by
+│   │                        `direction` (Bidirectional/Up/Down/Left/Right); right and up count up.
+│   │                        On release the dot lingers 120 ms, springs home on `delight` and the
+│   │                        field gulps it (`confirm`). Tap or Enter types a number; text it cannot
+│   │                        take is refused in place. `ConveyScrubSize.Diameter` derives font, dot
+│   │                        and line from the diameter; `ConveyScrubSize.Type` derives the diameter
+│   │                        from font size and padding. Dot and line take the outline colour, or
+│   │                        the fill colour when there is no outline, drawn or not.
 │   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,

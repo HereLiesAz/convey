@@ -74,6 +74,7 @@ fun main() = application {
                 verticalArrangement = Arrangement.spacedBy(32.dp),
             ) {
                 ElementGallery()
+                ScrubGallery()
                 var weight by remember { mutableFloatStateOf(ConveyTypeAxis.Weight.default) }
                 var width by remember { mutableFloatStateOf(ConveyTypeAxis.Width.default) }
                 var serif by remember { mutableFloatStateOf(ConveyTypeAxis.Serif.default) }
