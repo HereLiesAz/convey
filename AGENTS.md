@@ -32,13 +32,16 @@ From the repo root:
   the repo root with `sdk.dir=/path/to/android-sdk` (there is no `local.properties` checked in).
   Without a usable Android SDK, `:convey:build` fails at the Android compile tasks.
 - Kotlin Multiplatform targets: `androidLibrary` (AGP 9's `com.android.kotlin.multiplatform.library`
-  plugin, single variant, no `BuildConfig`), `iosArm64`/`iosSimulatorArm64`, a
+  plugin, single variant, no `BuildConfig`), `iosArm64`/`iosSimulatorArm64` (macOS hosts only, see below), a
   desktop `jvm("desktop")`, and `wasmJs { browser(); binaries.executable() }` (Compose Multiplatform 1.12 refuses wasmJs UI tests
   without the executable binary; see `convey/build.gradle.kts`).
-- **iOS targets need a macOS host.** Kotlin/Native's iOS toolchain won't run on Linux; on a
-  non-macOS machine, `kotlin.native.ignoreDisabledTargets=true` (set in `gradle.properties`) lets
-  Gradle silently skip the iOS targets instead of failing the whole build — same as CI's Linux
-  runner does.
+- **iOS targets need a macOS host.** Kotlin/Native's iOS toolchain won't run on Linux, so
+  `convey/build.gradle.kts` declares `iosArm64`/`iosSimulatorArm64` only when the host is macOS
+  (`-PconveyIosTargets=true`/`false` overrides that). `kotlin.native.ignoreDisabledTargets=true`
+  (in `gradle.properties`) was not enough on its own: it skips the iOS compile tasks, but declared
+  iOS targets still make commonMain's metadata transform resolve every dependency's iOS variant,
+  and conveyance-core's JitPack (Linux) build advertises `iosarm64` variants with no klib, so on
+  Linux `:convey:build` failed in `transformCommonMainDependenciesMetadata`.
 - **wasmJs browser tests need a real Chrome or Firefox binary** on the machine running the build;
   without one, the `wasmJsBrowserTest` task fails even though compilation itself succeeds. CI and
   most sandboxed environments may not have one — don't attribute a wasmJs test failure to a code
@@ -49,7 +52,9 @@ From the repo root:
   Chromium/Chrome binary is available (e.g. Playwright's bundled Chromium) and run
   `./gradlew :convey:wasmJsBrowserTest`. Verified for real in this repo: 77/77 tests pass this
   way against a Playwright-provisioned Chromium with no display and no D-Bus — on the earlier
-  Kotlin 2.1.20 / Compose 1.8.2 toolchain; not re-run since the move to Kotlin 2.4.21 / Compose 1.12.2.
+  Kotlin 2.1.20 / Compose 1.8.2 toolchain. On Kotlin 2.4.21 / Compose 1.12.2 the suite has run in
+  CI against the runner's Google Chrome (run 47179267856, part of `:convey:build`, passed; the log
+  does not print a count).
 - `.github/workflows/build.yml` runs on every pull request and push to `main`: JDK 21, the Android
   SDK packages above, `:convey:desktopTest`, `:convey:build` (with the wasmJs browser tests when the
   runner has Chrome or Chromium, skipped by name and reported in the step summary when it has
@@ -59,21 +64,29 @@ From the repo root:
   central registry does not know is otherwise refused, and the whole sync fails).
   `docs/CI.md` lists every workflow, the central rules they follow, and why the removed ones were
   removed.
-  **`main` is red at the time of writing:** run 47016746117 (commit `2728d634`, 2026-12-03) ran 600
-  desktop tests with 2 failures, `ConveyMorphRenderTest.anExplicitContentColorStillWins` and
-  `ConveyRenderTest.bodyProseWrapsInsideItsWidthInsteadOfRunningOffTheEdge`, so the steps after
-  `:convey:desktopTest` (`:convey:build`, `:hotswap:test`, the dev apps) did not run there.
+  Until PR #57, `main` was red on two desktop render tests (630 tests, 2 failures in run
+  47177170251), so the steps after `:convey:desktopTest` had never run. Both were library bugs:
+  `ConveyMorphRenderTest.anExplicitContentColorStillWins` saw `rememberAnimatedMorphShape` animate a
+  shape into itself on first composition, drawing a rectangle through `lerpPaths`' 64-point
+  resample with its corners cut off; `ConveyRenderTest.bodyProseWrapsInsideItsWidthInsteadOfRunningOffTheEdge`
+  saw `ConveyBody` set wrapped prose about one pixel apart (rows only as tall as Azrienoch's
+  ascent plus descent), which it rightly could not read as separate lines. Fixing them exposed the
+  iOS metadata failure above. Run 47179267856 (PR #57, commit `5da3baee`, 2026-12-03) is the first
+  fully green run of the workflow: `:convey:desktopTest`, `:convey:build` with the wasmJs browser
+  tests, `:hotswap:test`, `:dev-app:compileKotlinJvm` and `:android-dev-app:assembleDebug`.
+  A failing test now prints its full assertion message in the Gradle log (`testLogging` in
+  `convey/build.gradle.kts`).
 - `:convey` depends on `conveyance-core` from HereLiesAz/Conveyance (the `Act` model), as an `api`
   dependency of `commonMain`, resolved from JitPack (`com.github.HereLiesAz.Conveyance:conveyance-core`,
-  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.4` tag, the
-  first carrying the Act API; moving to a later release is that one line).
+  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.5` tag, the
+  first released by HereLiesAz/workflows (core is unchanged from `0.5.4`, the first with the Act API); moving to a later release is that one line).
   `settings.gradle.kts` adds `maven("https://jitpack.io")` filtered to `com\.github\.HereLiesAz.*`.
   Both builds use Kotlin 2.4.21; a klib from a newer Kotlin than this one would not link on wasmJs
   or iOS, so keep the pins together. Core's JitPack build (Linux) has no iOS klibs, so the macOS
   `publish-packages.yml` cannot publish this library until a core release with iOS klibs exists
-  (`docs/RELEASING.md`, "The conveyance-core dependency"). Neither the JitPack coordinate nor a
-  Gradle build with it has been run where this was written (no access to JitPack or Google Maven);
-  CI is the first check.
+  (`docs/RELEASING.md`, "The conveyance-core dependency"). The JitPack coordinate resolves and
+  every Linux target compiles against it in CI (run 47179267856); it has not been resolved
+  locally where this was written (no access to JitPack or Google Maven).
 - The artifact version is read from `version.properties` by `convey/build.gradle.kts`
   (`-PconveyVersion=` overrides it for a release); `docs/RELEASING.md` has the process, the
   coordinates, and the licence packaging.
@@ -103,8 +116,8 @@ map and public-API-level detail):
   `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
   vocabulary elements render (caller-owned state, never a hidden one) and
   `foundation/ConveyStateMotion` its engine. Both are covered by `commonTest`'s `ConveyStateTest`,
-  which CI's `:convey:desktopTest` step runs; it passed in run 47016746117 (commit `2728d634`,
-  2026-12-03), where that step's only failures were the two render checks named under "Building".
+  which CI's `:convey:desktopTest` step runs; it passed in run 47179267856 (commit `5da3baee`,
+  2026-12-03), where every desktop test passed.
 - `ConveyAct` — the Act-first bridge to conveyance-core (`com.hereliesaz.conveyance`). Core owns
   the Act and everything it derives (verb, signature, inertia weight, reversibility, gates, reversal
   window); this file only maps where this library already had a name: `ActEmphasis.toConveyWeight()`/
@@ -300,8 +313,8 @@ elements have pure-logic tests but no Compose UI semantics tests (of the evolved
 has only `ConveyResolvedEmphasisTest`'s resolved-weight check, `ConveyListItem` and `ConveyAvatar`
 have none); the evolved
 elements do not yet declare `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
-`dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy has
-not been compiled.
+`dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy
+compiles (CI's `:android-dev-app:assembleDebug`) but has not been run on a device.
 `ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/
 phase state, onClick label, live region, keyboard focus and activation) — covered by Compose UI
 tests in `convey/src/desktopTest/` (`runComposeUiTest`, desktop target only: the compose-ui-test

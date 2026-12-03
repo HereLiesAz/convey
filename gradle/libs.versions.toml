@@ -15,8 +15,9 @@ coreKtx = "1.19.1"
 androidxCollection = "1.7.0"
 androidxGraphicsShapes = "1.1.0"
 # HereLiesAz/Conveyance's conveyance-core (the Act model), through JitPack. 0.5.4 is the first tag
-# carrying the Act API this library uses; moving to a later release is this one line.
-conveyanceCore = "0.5.4"
+# carrying the Act API this library uses; 0.5.5 is the first released by HereLiesAz/workflows
+# (conveyance-core is unchanged from 0.5.4). Moving to a later release is this one line.
+conveyanceCore = "0.5.5"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
