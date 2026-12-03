@@ -82,6 +82,26 @@ lower; when the contender leaves it is the declaration again. The library draws 
 `ConveyListItem` and `ConveyTopBar` (`titleWeight`) still take and claim a weight for
 compatibility; they are not Acts, and they present the resolved level the same way.
 
+An Act declared in conveyance-core's model carries its emphasis itself: `ConveyOffer(act = ...)`
+claims `act.emphasis.toConveyWeight()` (core's `ActEmphasis` and `ConveyWeight` are the same five
+rungs), so there is no `weight` parameter on that overload. Core's default emphasis is
+`Supporting`, not the `Secondary` the `weight` parameter defaults to.
+
+~~~kotlin
+val send = Act.send(
+    id = "invoice.send",
+    subject = SubjectId("invoice.41"),
+    to = ElementId("client.avatar"),
+    requires = listOf(Gate(id = "recipient.chosen", livesAt = ElementId("recipient")) { recipient != null }),
+    emphasis = ActEmphasis.Primary,
+)
+
+OutlinedTextField(recipient.orEmpty(), { recipient = it }, Modifier.conveyGateLocation(ElementId("recipient")))
+ConveyOffer(act = send, purpose = "Send the invoice", phase = phase, onInvoke = { act -> startSending(act) }) {
+    Text("Send")
+}
+~~~
+
 A finding goes to `ConveySystem(onViolation = ...)` if you supplied one, otherwise to the platform log; it never throws unless you pass `ConveySystem(strict = true)`, which throws `ConveyViolationException` after reporting. Nothing is inferred from the build type. Only elements that are on screen count, each `ConveySystem` has its own registry, and a contest must outlast about a second (a screen transition overlaps two Heroics briefly) before it is reported.
 
 **4. Every element must declare its purpose.**
@@ -177,6 +197,14 @@ compose.conveyance
 │                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`. A `Rest`
 │                            motion policy reduces the provided grammar as reduce-motion does.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
+├── ConveyAct              — The Act-first bridge to conveyance-core (com.hereliesaz.conveyance,
+│                            an `api` dependency): mapping functions only, no copies of core's
+│                            types. ActEmphasis <-> ConveyWeight (toConveyWeight/toActEmphasis),
+│                            Verb.conveyMeaning / Act.conveyMeaning (reveal -> "reveal",
+│                            enter/return -> "navigate", refuse -> "refuse", yield -> "yield",
+│                            create/destroy/alter/send -> null), Gate.conveyEscortIdentity
+│                            (its livesAt value) and Gate.toConveyGate(). ConveyOffer(act = ...)
+│                            and ConveyReversal(act = ...) take a core Act.
 ├── ConveyWeight           — The five-level emphasis outline (Heroic/Primary/Secondary/Tertiary/
 │                            Supporting). Only Heroic is limited, to one visible element; a
 │                            contest demotes the outline one rung and is reported once.
@@ -258,12 +286,16 @@ compose.conveyance
 │   ├── ConveyEscort       — Replaces disabled controls: a ConveyGate knows where its blocking
 │   │                        condition lives, and a blocked ConveyEscorted performs a Refuse
 │   │                        shake then carries the surface to that location instead of doing
-│   │                        nothing or greying out.
+│   │                        nothing or greying out. Modifier.conveyGateLocation(ElementId)
+│   │                        marks the element a core Gate livesAt.
 │   ├── ConveyReversal     — Replaces confirm dialogs/undo snackbars: a destroyed item collapses
 │   │                        in place into a reversible residue for a window, instead of a modal
 │   │                        or a bottom-of-screen undo bar. (Not ConveyGhost -- "Ghost" is
 │   │                        this concept's name in the manifesto (`behavior.ghost`), kept off the
 │   │                        type because the deprecated ConveyWeight.Ghost alias still exists.)
+│   │                        ConveyReversal(item, state, act = ...) takes a core Act.destroy
+│   │                        and defaults its window to core's Reversal.windowMillis(act)
+│   │                        (4/10/30/60 s by scope); an irreversible act is refused.
 │   ├── ConveyYield        — Replaces spinners/progress bars/skeletons: the engaged element
 │   │                        deforms (fills + compresses) proportionally or rhythmically in
 │   │                        place via Modifier.conveyYield, rather than a separate progress
@@ -290,6 +322,12 @@ compose.conveyance
 │   │                        succeeded / failed / interrupted) and a polite live region. Never
 │   │                        marked disabled: a gated act still escorts, a settled one no-ops.
 │   │                        Optional `contentDescription` names an icon-only act.
+│   │                        ConveyOffer(act = ..., purpose, phase, onInvoke = { act -> })
+│   │                        builds the same offer from a core Act: its emphasis is the
+│   │                        declared weight, its requires gate the press and a refused press
+│   │                        escorts to the first unmet gate's livesAt, onInvoke receives the
+│   │                        act. A reversible destroy offered outside a ConveyReversal (or in
+│   │                        another act's) is reported through the system's handler.
 │   ├── ConveyMigration    — Replaces empty-state illustrations and their explanatory paragraphs:
 │   │                        an empty collection's creation control sits full-size, centered, in
 │   │                        the space the collection will occupy; on first use it relocates to

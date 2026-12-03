@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -21,13 +22,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.Consequence
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyResolvedWeight
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.LocalConveyViolationHandler
+import compose.conveyance.conveyEscortIdentity
 import compose.conveyance.presentedConveyWeight
+import compose.conveyance.toConveyWeight
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.launch
@@ -254,6 +260,66 @@ fun ConveyOffer(
     onRefuse: (() -> Unit)? = null,
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
 ) {
+    ConveyOfferHost(
+        purpose = purpose,
+        phase = phase,
+        onInvoke = onInvoke,
+        weight = weight,
+        outcome = outcome,
+        gating = { OfferGating(satisfied = gate?.isSatisfied?.invoke() ?: true, escortTo = gate?.identity) },
+        onInterrupt = onInterrupt,
+        escortRegistry = escortRegistry,
+        targetShape = targetShape,
+        targetColor = targetColor,
+        targetContentColor = targetContentColor,
+        targetWidth = targetWidth,
+        targetHeight = targetHeight,
+        grammar = grammar,
+        modifier = modifier,
+        onClickLabel = onClickLabel,
+        contentDescription = contentDescription,
+        phaseDescription = phaseDescription,
+        state = state,
+        labels = labels,
+        style = style,
+        onRefuse = onRefuse,
+        content = content,
+    )
+}
+
+/**
+ * Whether an offer's gate lets a press through, and where a refused press escorts: a
+ * [ConveyEscortRegistry] identity, or null for no escort (and no shake).
+ */
+internal class OfferGating(val satisfied: Boolean, val escortTo: String?)
+
+/** The one implementation behind both [ConveyOffer] overloads. [gating] is read at press time. */
+@Composable
+private fun ConveyOfferHost(
+    purpose: String,
+    phase: ConveyOfferPhase,
+    onInvoke: () -> Unit,
+    weight: ConveyWeight,
+    outcome: ConveyOutcome,
+    gating: () -> OfferGating,
+    onInterrupt: (() -> Unit)?,
+    escortRegistry: ConveyEscortRegistry,
+    targetShape: Shape,
+    targetColor: Color,
+    targetContentColor: Color,
+    targetWidth: Dp?,
+    targetHeight: Dp?,
+    grammar: ConveyGrammar,
+    modifier: Modifier,
+    onClickLabel: String?,
+    contentDescription: String?,
+    phaseDescription: (ConveyOfferPhase) -> String,
+    state: ConveyState,
+    labels: ConveyLabels,
+    style: ConveyStyle,
+    onRefuse: (() -> Unit)?,
+    content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
+) {
     ConveyConstruct(purpose = purpose, weight = weight, produces = outcome) {
         // Emphasis belongs to the Act: claim it here and present only the resolved level.
         val emphasis = presentedConveyWeight(weight)
@@ -261,19 +327,20 @@ fun ConveyOffer(
         val shake = remember { Animatable(0f) }
 
         val onClick: () -> Unit = click@{
-            val satisfied = gate?.isSatisfied?.invoke() ?: true
-            when (offerPress(phase, state, canInterrupt = onInterrupt != null, gateSatisfied = satisfied)) {
+            val gate = gating()
+            when (offerPress(phase, state, canInterrupt = onInterrupt != null, gateSatisfied = gate.satisfied)) {
                 OfferPress.Ignore -> return@click
                 OfferPress.Interrupt -> onInterrupt?.invoke()
                 OfferPress.Invoke -> onInvoke()
                 OfferPress.Refuse -> {
                     onRefuse?.invoke()
-                    if (gate != null) {
+                    val escortTo = gate.escortTo
+                    if (escortTo != null) {
                         scope.launch {
                             shake.animateTo(-6f, tween(40))
                             shake.animateTo(6f, tween(60))
                             shake.animateTo(0f, tween(60))
-                            escortRegistry.escortTo(gate.identity)
+                            escortRegistry.escortTo(escortTo)
                         }
                     }
                 }
@@ -335,4 +402,131 @@ fun ConveyOffer(
             }
         }
     }
+}
+
+/**
+ * [ConveyOffer] for an act declared in conveyance-core's model: the [Act] supplies what the
+ * other overload takes as separate parameters, and nothing about the act is restated here.
+ *
+ * - **Emphasis.** [Act.emphasis] is the declared weight ([toConveyWeight]), claimed and presented
+ *   resolved exactly as the other overload's `weight` is: [content] reads the resolved level from
+ *   [compose.conveyance.LocalConveyResolvedWeight].
+ * - **Gates.** [Act.requires] gate the press. While [Act.blockingGate] names an unmet gate, a press
+ *   never calls [onInvoke]: it calls [onRefuse], shakes, and escorts to that gate's `livesAt`
+ *   element, which a composable marks with `Modifier.conveyGateLocation(gate.livesAt)` (the same
+ *   [ConveyEscortRegistry] mechanism as [ConveyEscort]). A gate whose condition throws is unmet, as
+ *   core defines it. A [ConveyState.Blocked] offer whose gates are all met still refuses, and
+ *   escorts to its first gate, as the other overload does with its one gate.
+ * - **Invocation.** [onInvoke] receives the act. The offer does not run the act's work
+ *   (`Act.engage`) and does not move [phase]: both stay the caller's, as in the other overload.
+ * - **Reversal.** A reversible destruction (`Act.destroy`, which always has an inverse) must be
+ *   offered from inside a [ConveyReversal], whose residue is where the inverse is rendered; pass
+ *   the same act to `ConveyReversal(act = ...)` and its window defaults to core's window for the
+ *   act's scope (`Reversal.windowMillis`). Offered outside any reversal, or inside the reversal of
+ *   a different act, the offer reports the finding through the surrounding
+ *   [compose.conveyance.ConveySystem]'s handler (which throws only when the system is `strict`).
+ *   `Act.destroyIrreversibly` has nothing to restore and needs no reversal. A destruction with no
+ *   inverse cannot be built through `Act.destroy` at all: core refuses it.
+ *
+ * The act's grammar meaning, where this library has one, is [compose.conveyance.conveyMeaning].
+ *
+ * @param act The act being offered. Its id is stable; give a new [Act] only when the act changed.
+ * @param purpose What the act does, in words: the act's accessible name and its audit entry (see
+ *   [ConveyConstruct]). Core's `Act` carries no prose, so this is still yours to say.
+ * @param onInvoke Called with [act] when it is pressed during [ConveyOfferPhase.Invite] or
+ *   [ConveyOfferPhase.Failure] with every gate met.
+ *
+ * Every other parameter is the same as the other overload's.
+ */
+@Composable
+fun ConveyOffer(
+    act: Act,
+    purpose: String,
+    phase: ConveyOfferPhase,
+    onInvoke: (Act) -> Unit,
+    outcome: ConveyOutcome = ConveyOutcome.Unspecified,
+    onInterrupt: (() -> Unit)? = null,
+    escortRegistry: ConveyEscortRegistry = LocalConveyEscortRegistry.current,
+    targetShape: Shape = ConveyShape.Medium,
+    targetColor: Color = Color.Unspecified,
+    targetContentColor: Color = Color.Unspecified,
+    targetWidth: Dp? = null,
+    targetHeight: Dp? = null,
+    grammar: ConveyGrammar = LocalConveyGrammar.current,
+    modifier: Modifier = Modifier,
+    onClickLabel: String? = null,
+    contentDescription: String? = null,
+    phaseDescription: (ConveyOfferPhase) -> String = ::defaultConveyOfferPhaseDescription,
+    state: ConveyState = ConveyState.Rest,
+    labels: ConveyLabels = ConveyLabels(),
+    style: ConveyStyle = LocalConveyStyle.current,
+    onRefuse: (() -> Unit)? = null,
+    content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
+) {
+    val reversal = LocalConveyReversalContext.current
+    val report = LocalConveyViolationHandler.current
+    val finding = actOfferReversalFinding(act, reversal)
+    LaunchedEffect(act, finding) {
+        if (finding != null) report(finding)
+    }
+
+    ConveyOfferHost(
+        purpose = purpose,
+        phase = phase,
+        onInvoke = { onInvoke(act) },
+        weight = act.emphasis.toConveyWeight(),
+        outcome = outcome,
+        gating = { actOfferGating(act) },
+        onInterrupt = onInterrupt,
+        escortRegistry = escortRegistry,
+        targetShape = targetShape,
+        targetColor = targetColor,
+        targetContentColor = targetContentColor,
+        targetWidth = targetWidth,
+        targetHeight = targetHeight,
+        grammar = grammar,
+        modifier = modifier,
+        onClickLabel = onClickLabel,
+        contentDescription = contentDescription,
+        phaseDescription = phaseDescription,
+        state = state,
+        labels = labels,
+        style = style,
+        onRefuse = onRefuse,
+        content = content,
+    )
+}
+
+/**
+ * How [act]'s gates decide a press: met when [Act.blockingGate] is null; a refused press escorts
+ * to the blocking gate's `livesAt`, or, when none blocks (a [ConveyState.Blocked] offer), to the
+ * first gate's, and nowhere when the act has no gates.
+ */
+internal fun actOfferGating(act: Act): OfferGating {
+    val blocking = act.blockingGate()
+    return OfferGating(
+        satisfied = blocking == null,
+        escortTo = (blocking ?: act.requires.firstOrNull())?.conveyEscortIdentity,
+    )
+}
+
+/**
+ * The finding for offering [act] where it stands, or null when there is none: a reversible
+ * destruction belongs inside a [ConveyReversal], and not inside the reversal of another act.
+ */
+internal fun actOfferReversalFinding(act: Act, reversal: ConveyReversalContext?): String? {
+    if (act.consequence !is Consequence.Destroy || act.inverse == null) return null
+    if (reversal == null) {
+        return "CONVEY REVERSAL VIOLATION: ConveyOffer offers \"${act.id}\", a reversible destruction, " +
+            "outside any ConveyReversal.\n" +
+            "Its inverse is rendered by a residue in place, not by a confirmation or a snackbar. Offer it " +
+            "from inside ConveyReversal(item, state, act = ...) for the item it destroys."
+    }
+    val other = reversal.act
+    if (other != null && other.id != act.id) {
+        return "CONVEY REVERSAL VIOLATION: ConveyOffer offers \"${act.id}\" inside the ConveyReversal of " +
+            "\"${other.id}\".\nA residue restores what its own act destroyed; give the reversal the act " +
+            "this offer offers."
+    }
+    return null
 }

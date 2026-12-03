@@ -67,8 +67,11 @@ Three repositories, versioned independently:
   (`Act`/`Gate`/`Place` rather than `ConveyGrammar`/`ConveyWeight`/`ConveyOffer`).
 - **Convey** (this repository) is a separate, independently developed reading of the same
   Manifesto in Compose Multiplatform, with its own codebase, history and decisions. It is not a
-  submodule of Conveyance or the other way round. Convey depends on none of Conveyance's code;
-  Conveyance's demo app consumes Convey.
+  submodule of Conveyance or the other way round. Convey depends on one Conveyance artifact,
+  `conveyance-core` (the `Act` model, an `api` dependency resolved from JitPack): `ConveyOffer`
+  and `ConveyReversal` accept a core `Act`, and `ConveyAct.kt` maps core's `ActEmphasis`, `Gate`
+  and `Verb` onto this library's `ConveyWeight`, escort and grammar. Nothing else of Conveyance's
+  code is used; Conveyance's demo app consumes Convey.
 - **[convey-web](https://github.com/HereLiesAz/convey-web)** is the web-native counterpart,
   written as custom elements. It ports this library's vocabulary, and its `AGENTS.md` says where
   the two differ.
