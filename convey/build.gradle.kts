@@ -295,3 +295,13 @@ publishing {
         }
     }
 }
+
+// A failing test's own message (the measured value an assertion printed) belongs in the CI log:
+// the default short format prints only the exception class and line, and the uploaded reports
+// are an artifact that is not always reachable.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
