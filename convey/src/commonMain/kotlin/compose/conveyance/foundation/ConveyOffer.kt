@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -24,7 +25,9 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyResolvedWeight
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.presentedConveyWeight
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.launch
@@ -121,6 +124,14 @@ internal fun offerPress(
  *   counted toward `employment.four-jobs`): a way to stop it while it is in [ConveyOfferPhase.Progress].
  * - [ConveyOfferPhase.Invite]/`.Progress`/`.Success`/`.Failure`/`.Interrupted` render from the
  *   same pixels via [ConveyStateHost], which this builds on directly.
+ * - [weight] is the act's emphasis, and the offer claims it in the surrounding
+ *   [compose.conveyance.ConveySystem] (it counts while the act is on screen). What the offer
+ *   presents is the *resolved* level, never the declaration (`emphasis.declared-vs-resolved`):
+ *   [content] reads it from [compose.conveyance.LocalConveyResolvedWeight] and the act publishes
+ *   it as [compose.conveyance.ConveyResolvedWeightKey]. While a second Heroic element is on
+ *   screen it is one rung lower; when that one leaves, it is the declaration again. The offer
+ *   draws nothing from it itself (emphasis is not colour or size; a product decides how a level
+ *   looks). Do not also put `Modifier.conveyWeight` on it: the act would be counted twice.
  *
  * **Semantics.** The act publishes `Role.Button`; an `onClick` action labelled with [purpose]
  * (or [onClickLabel] when given) that runs exactly the same code as a tap, so TalkBack, switch
@@ -193,7 +204,9 @@ internal fun offerPress(
  *   it, it does not drive it, since only the caller's own work knows when it settles.
  * @param onInvoke Called when the act is pressed during [ConveyOfferPhase.Invite] or
  *   [ConveyOfferPhase.Failure], with [gate] (if any) satisfied.
- * @param weight See [ConveyConstruct]/[compose.conveyance.ConveyWeight].
+ * @param weight The act's declared emphasis. Claimed in the surrounding system and presented
+ *   resolved; see above and [compose.conveyance.ConveyWeight]. Also recorded, as declared, in
+ *   [ConveyConstruct]'s audit.
  * @param outcome See [ConveyConstruct]/[compose.conveyance.foundation.ConveyOutcome].
  * @param gate If set, blocks [onInvoke] until satisfied — see [ConveyEscort].
  * @param onInterrupt If set, pressing during [ConveyOfferPhase.Progress] calls this instead of
@@ -242,6 +255,8 @@ fun ConveyOffer(
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
 ) {
     ConveyConstruct(purpose = purpose, weight = weight, produces = outcome) {
+        // Emphasis belongs to the Act: claim it here and present only the resolved level.
+        val emphasis = presentedConveyWeight(weight)
         val scope = rememberCoroutineScope()
         val shake = remember { Animatable(0f) }
 
@@ -287,6 +302,7 @@ fun ConveyOffer(
             targetHeight = evolvedControlHeight(style, targetHeight),
             grammar = grammar,
             modifier = modifier
+                .then(emphasis.modifier)
                 // The engine moves the act through the caller-owned [state]. Its own yield fill is
                 // not shape-aware, so the fill is drawn inside the host, where the clip applies.
                 .conveyStateMotion(state = state, lean = 14.dp, yieldFill = Color.Transparent, grammar = grammar)
@@ -303,17 +319,19 @@ fun ConveyOffer(
                     if (contentDescription != null) this.contentDescription = contentDescription
                 },
         ) { p ->
-            if (state == ConveyState.Yielding) {
-                Box(contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .evolvedYieldFill(active = true, color = (if (onFill == Color.Unspecified) Color.White else onFill).copy(alpha = 0.24f), grammar = grammar),
-                    )
+            CompositionLocalProvider(LocalConveyResolvedWeight provides emphasis.resolved) {
+                if (state == ConveyState.Yielding) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .evolvedYieldFill(active = true, color = (if (onFill == Color.Unspecified) Color.White else onFill).copy(alpha = 0.24f), grammar = grammar),
+                        )
+                        content(p)
+                    }
+                } else {
                     content(p)
                 }
-            } else {
-                content(p)
             }
         }
     }

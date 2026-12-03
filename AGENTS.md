@@ -97,8 +97,15 @@ map and public-API-level detail):
   (`emphasis.hero-of-the-hill`, floored at `Supporting`). Declarations are never rewritten:
   `ConveyWeightRegistry.declaredWeight` is what was said and `resolvedWeight` what the outline can
   present (`emphasis.declared-vs-resolved`), also on `ConveyWeightClaim.resolved` from
-  `rememberConveyWeightClaim`. The registry counts only elements that are placed on screen with a
-  non-empty area (`Modifier.conveyWeight` reports that), and each `ConveySystem` has its own
+  `rememberConveyWeightClaim`. Emphasis belongs to Acts: `ConveyOffer` claims its own `weight` and
+  presents only the resolved level (to its content as `LocalConveyResolvedWeight`, in semantics as
+  `ConveyResolvedWeightKey`), demoted while a second Heroic is on screen and restored when it
+  leaves; `ConveyCard`/`ConveyListItem`/`ConveyTopBar` keep their weight claims for compatibility
+  and present resolved the same way. No component draws anything from the level (emphasis is not
+  colour or size); the expressive badges/tile and `ConveyExpressiveOffer`'s default colours still
+  map the *declared* weight to colour (`ConveyColor.containerFor`), a known gap
+  (`ConveyResolvedEmphasisTest` covers Offer and Card). The registry counts only elements that are
+  placed on screen with a non-empty area (`Modifier.conveyWeight` reports that), and each `ConveySystem` has its own
   registry; outside a system nothing is tracked. A contest is reported once, after it has outlasted
   `ConveyWeightRegistry.SETTLE_MILLIS` (a screen transition overlaps two Heroics for a moment).
   **Findings never throw by default**: they go to `ConveySystem(onViolation = ...)` or, when none is
@@ -255,8 +262,9 @@ indeterminate Yielding loop still runs when the `yield` meaning is a snap under 
 `ConveySheet` has no Residue; `ConveyRail` does not scroll; `ConveyHold`'s screen-reader long-click
 action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; the twelve new
 elements have pure-logic tests but no Compose UI semantics tests (of the evolved ones, `ConveyOffer`,
-`ConveyChip`, `ConveySwitch`, `ConveySegmentedControl` and `ConveyBadge` have them; `ConveyCard`,
-`ConveyListItem` and `ConveyAvatar` do not); the evolved
+`ConveyChip`, `ConveySwitch`, `ConveySegmentedControl` and `ConveyBadge` have them; `ConveyCard`
+has only `ConveyResolvedEmphasisTest`'s resolved-weight check, `ConveyListItem` and `ConveyAvatar`
+have none); the evolved
 elements do not yet declare `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
 `dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy has
 not been compiled.

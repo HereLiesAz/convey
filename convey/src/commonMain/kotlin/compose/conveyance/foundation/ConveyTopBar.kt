@@ -16,7 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import compose.conveyance.ConveyWeight
-import compose.conveyance.conveyWeight
+import compose.conveyance.LocalConveyResolvedWeight
+import compose.conveyance.presentedConveyWeight
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 
@@ -35,8 +36,12 @@ import compose.conveyance.tokens.ConveySize
  * )
  * ```
  *
- * @param titleWeight The title's position in the visual hierarchy. Defaults to
- *   [compose.conveyance.ConveyWeight.Primary] — a screen's title is rarely its Heroic element.
+ * @param titleWeight The title's declared emphasis, kept for compatibility. Defaults to
+ *   [compose.conveyance.ConveyWeight.Primary]. Emphasis belongs to Acts ([ConveyOffer]), not to a
+ *   title region; the bar still claims it in the surrounding system, and what it presents is the
+ *   resolved level: [title] reads it from [compose.conveyance.LocalConveyResolvedWeight] and the
+ *   title region publishes it as [compose.conveyance.ConveyResolvedWeightKey]. The bar draws
+ *   nothing from it.
  */
 @Composable
 fun ConveyTopBar(
@@ -49,6 +54,8 @@ fun ConveyTopBar(
     contentColor: Color = ConveyColor.OnSurface,
     titleWeight: ConveyWeight = ConveyWeight.Primary,
 ) {
+    // A compatibility claim: present only the resolved level, never the declaration.
+    val emphasis = presentedConveyWeight(titleWeight)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -64,9 +71,9 @@ fun ConveyTopBar(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = ConveySize.Small)
-                    .conveyWeight(titleWeight),
+                    .then(emphasis.modifier),
             ) {
-                title()
+                CompositionLocalProvider(LocalConveyResolvedWeight provides emphasis.resolved) { title() }
             }
 
             Row(

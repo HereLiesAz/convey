@@ -73,6 +73,15 @@ There is no quota on the other levels. A contest resolves through the demotion l
 (`Heroic -> Primary -> Secondary -> Tertiary -> Supporting`): `resolvedWeight(id)` is what the
 outline can present, `declaredWeight(id)` is what you said, and nothing is rewritten.
 
+Emphasis belongs to Acts, so `ConveyOffer` claims its own `weight` and presents only the resolved
+level: its content reads it from `LocalConveyResolvedWeight`, and the act publishes it as the
+`ConveyResolvedWeightKey` semantics property. While a second Heroic is on screen that is one rung
+lower; when the contender leaves it is the declaration again. The library draws nothing from it
+(emphasis is not colour or size; how a level looks is the product's call). Do not also put
+`Modifier.conveyWeight` on a `ConveyOffer`, or the one Act is counted twice. `ConveyCard`,
+`ConveyListItem` and `ConveyTopBar` (`titleWeight`) still take and claim a weight for
+compatibility; they are not Acts, and they present the resolved level the same way.
+
 A finding goes to `ConveySystem(onViolation = ...)` if you supplied one, otherwise to the platform log; it never throws unless you pass `ConveySystem(strict = true)`, which throws `ConveyViolationException` after reporting. Nothing is inferred from the build type. Only elements that are on screen count, each `ConveySystem` has its own registry, and a contest must outlast about a second (a screen transition overlaps two Heroics briefly) before it is reported.
 
 **4. Every element must declare its purpose.**
@@ -267,7 +276,9 @@ compose.conveyance
 │   │                        appearing via cross-fade or teleport. Not visually verified against
 │   │                        a real display -- see the doc comment.
 │   ├── ConveyOffer        — The framework's Act, offered: composes ConveyConstruct (purpose/
-│   │                        weight/outcome) + ConveyEscort (gate) + ConveyStateHost
+│   │                        weight/outcome) + ConveyEscort (gate) + ConveyStateHost, and claims
+│   │                        its weight (emphasis is the Act's), presenting the resolved level
+│   │                        through LocalConveyResolvedWeight and ConveyResolvedWeightKey
 │   │                        (Invite/Progress/Success/Failure/Interrupted, all one element) into
 │   │                        the single declaration the framework's Act model calls for. A
 │   │                        destructive act's inverse is ConveyReversal wrapping this, not a
@@ -309,9 +320,11 @@ compose.conveyance
 │   ├── ConveyTopographicalLayout — Static (non-animated) procedural layout (staircase, spiral,
 │   │                        ring...) that picks its own shape from a sentence's own verb via
 │   │                        ConveyVerbLexicon.topographicalCategory.
-│   ├── ConveyListItem     — A row: leading/trailing slots, title/subtitle, weight-aware,
+│   ├── ConveyListItem     — A row: leading/trailing slots, title/subtitle, a weight claim kept
+│   │                        for compatibility (presented resolved; emphasis is an Act property),
 │   │                        ripple + press feedback when clickable. The most common visual object.
-│   ├── ConveyCard         — A weight-aware surface. Elevation follows the channel table's
+│   ├── ConveyCard         — A surface. Its weight claim is kept for compatibility and presented
+│   │                        resolved (emphasis is an Act property). Elevation follows the channel table's
 │   │                        meaning (reversibility), not decoration -- see the doc comment.
 │   ├── ConveyAvatar       — Circular identity representation: caller-supplied content (typically
 │   │                        an image), falling back to a name's initials when there's none yet.
@@ -331,7 +344,8 @@ compose.conveyance
 │   │                        color between states, never swapped for a different drawable.
 │   ├── ConveySegmentedControl — Selection among fixed equal-width options via one persistent
 │   │                        sliding indicator, not separate per-option highlighting.
-│   ├── ConveyTopBar       — Structural chrome: leading slot, weight-declared title, action row.
+│   ├── ConveyTopBar       — Structural chrome: leading slot, title, action row. `titleWeight` is
+│   │                        a compatibility claim, presented resolved to the title.
 │   ├── ConveyNavigationBar — Bottom/rail navigation with the same sliding-indicator principle as
 │   │                        ConveySegmentedControl: a pill moves to sit behind the selected
 │   │                        destination's icon, rather than recoloring each in place.
