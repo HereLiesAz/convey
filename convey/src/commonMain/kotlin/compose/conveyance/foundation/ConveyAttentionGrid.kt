@@ -20,15 +20,15 @@ import compose.conveyance.tokens.*
 /**
  * A grid where attention IS Primary status — temporarily, structurally, and honestly.
  *
- * [ConveyWeight] says exactly one element is Hero and only a handful are Primary at a time.
- * A staggered grid of many equally-important-looking tiles violates that on its face — until
- * you notice that on a real surface, the user's cursor or focus already tells you which tile
- * is "primary" right now. [ConveyAttentionGrid] makes that structural: the item under the
- * pointer promotes itself, everything else demotes, and the promotion is undone the instant
- * attention moves on. No tile owns Primary permanently. That is the point — Primary was never
- * supposed to be a fixed label, only a fixed COUNT at any one instant.
+ * [ConveyWeight] allows at most one visible Heroic element and puts no quota on Primary
+ * (`emphasis.no-quota`), but a staggered grid of many equally-important-looking tiles still says
+ * nothing about which one matters — until you notice that on a real surface, the user's cursor or
+ * focus already tells you which tile is "primary" right now. [ConveyAttentionGrid] makes that
+ * structural: the item under the pointer promotes itself, everything else demotes, and the
+ * promotion is undone the instant attention moves on. No tile owns Primary permanently. The grid
+ * registers no weight itself; [content] declares it, as in the example below.
  *
- * Selecting a tile escalates it past Primary to Hero — not by opening a dialog over the grid,
+ * Selecting a tile escalates it past Primary to the expanded surface — not by opening a dialog over the grid,
  * but by growing the tile itself, from exactly where it sat, until it fills the surface. The
  * Manifesto's core claim about morphing applies here at the layout level, not just to shape and
  * color: the grid item and the fullscreen detail view are the same element, continuous through
@@ -53,9 +53,9 @@ import compose.conveyance.tokens.*
  *   error.
  * @param columns Fixed column count for the underlying grid.
  * @param spanFor Optional per-item row span. Defaults to 1 (uniform). Vary it to stagger.
- * @param expandedPadding Inset of the expanded (Hero) surface from the screen edges.
+ * @param expandedPadding Inset of the expanded surface from the screen edges.
  * @param content Rendered per tile, given the item, whether it currently holds attention, and
- *   a callback that escalates it to the expanded Hero surface.
+ *   a callback that escalates it to the expanded surface.
  * @param expandedContent Rendered for whichever item is currently expanded, at full surface
  *   size. Receives the same item and a callback to collapse back into the grid.
  */

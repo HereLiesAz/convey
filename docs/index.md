@@ -11,7 +11,7 @@ A Compose Multiplatform design system built on the
   what ships in the artifacts and under which licences, and the compatibility statement.
 - [Continuous integration](CI.md): which workflows exist, what each one does, and which ones were
   removed and why.
-- [Assets](ASSETS.md): the Azrienoch font builds across the three repositories.
+- [Assets](ASSETS.md): the Azrienoch font builds vendored here and in convey-web.
 
 ## The family
 
@@ -21,7 +21,10 @@ A Compose Multiplatform design system built on the
 
 ## Status
 
-Pre-1.0. The compatibility statement is in [Releasing and versions](RELEASING.md). Accessibility is
-not yet a delivered property of the components: per-component status is in
+Pre-1.0. The compatibility statement is in [Releasing and versions](RELEASING.md); which tags of
+the three repositories pair with which is in the canon's
+[`docs/COMPATIBILITY.md`](https://github.com/HereLiesAz/Conveyance/blob/main/docs/COMPATIBILITY.md).
+Accessibility is only partly delivered (semantics are tested for a few components, headless, on
+desktop only): per-component status is in
 [LIBRARY.md](../convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md), which is the
 authority; this page does not repeat it.

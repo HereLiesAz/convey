@@ -95,7 +95,7 @@ enum class ConveyTellGesture {
  * the pure logic (see `ConveyTellTest`); the pulse was not looked at on a display.
  *
  * @param practiceKey Identifies this gesture in [registry]. Two wrappers with the same key share one count.
- * @param modifier Applied to the wrapper. It declares the Law 4 jobs Invite, Locate, Confirm and Report.
+ * @param modifier Applied to the wrapper. It declares the jobs (`employment.jobs`) Invite, Locate, Confirm and Report.
  * @param state The state to render; see above.
  * @param labels The hint (`rest`) and the reasons (`blocked`, `refused`) published to semantics.
  * @param style Tone only: the ghost finger is drawn in `style.tone.accent`.

@@ -30,8 +30,10 @@ minor release with a `@Deprecated` replacement.
 
 The three repositories are versioned independently. `convey-web` ports this library's vocabulary
 (motion tokens, the 22-case verb classification, the registry shapes) and states where the ports
-differ; `AGENTS.md` here and there carry the parity notes. No compatibility matrix across the three
-is published, so pin all three by tag when you depend on more than one.
+differ; `AGENTS.md` here and there carry the parity notes. Which tags pair with which, and how the
+vocabularies line up where the names differ, is recorded (as dated observations, not a promise) in
+the canon's [`docs/COMPATIBILITY.md`](https://github.com/HereLiesAz/Conveyance/blob/main/docs/COMPATIBILITY.md).
+Pin each repository by tag when you depend on more than one.
 
 ## Coordinates, and why the package stays `compose.conveyance`
 

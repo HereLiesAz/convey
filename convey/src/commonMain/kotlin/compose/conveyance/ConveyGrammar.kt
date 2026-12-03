@@ -43,8 +43,11 @@ import androidx.compose.runtime.*
  * ConveySystem(grammar = grammar) { ... }
  * ```
  *
- * The library's own modifiers look up `confirm`, `reveal`, `dismiss`, `morph`, `navigate` and
- * `delight`, so a custom grammar that omits one of them fails the first time a modifier needs it.
+ * The library's own modifiers and elements look up `navigate`, `reveal`, `confirm`, `dismiss`,
+ * `morph`, `delight`, `refuse`, `yield` and `tell`, so a custom grammar that omits one of them fails
+ * the first time something needs it. [Default] also declares `load` and `error`, which nothing in
+ * the library requests. To change only a few motions, start from [Default] with `extend` (which
+ * adds meanings; it refuses to redeclare one) or declare all nine yourself.
  */
 @Stable
 class ConveyGrammar private constructor(
