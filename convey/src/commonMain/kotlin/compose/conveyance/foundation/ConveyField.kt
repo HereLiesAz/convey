@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -173,12 +172,12 @@ internal fun rememberInputYieldPulse(active: Boolean, grammar: ConveyGrammar): S
     val pulse = remember { Animatable(1f) }
     LaunchedEffect(active, grammar) {
         val spec = grammar["yield"]
-        if (!active || spec is SnapSpec) {
+        if (!active || spec is SnapSpec<*>) {
             pulse.snapTo(1f)
             return@LaunchedEffect
         }
         val half = (grammar.yieldPeriodMillis() / 2).toInt().coerceAtLeast(1)
-        val easing = (spec as? TweenSpec)?.easing ?: FastOutSlowInEasing
+        val easing = (spec as? TweenSpec<*>)?.easing ?: FastOutSlowInEasing
         while (true) {
             pulse.animateTo(0.45f, tween(half, easing = easing))
             pulse.animateTo(1f, tween(half, easing = easing))

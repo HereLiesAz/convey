@@ -419,7 +419,7 @@ fun ConveySlider(
     val nudge = remember { Animatable(0f) }
     LaunchedEffect(tellPlays, grammar, practiceCount) {
         val spec = grammar["tell"]
-        if (!tellPlays || spec is SnapSpec) return@LaunchedEffect
+        if (!tellPlays || spec is SnapSpec<*>) return@LaunchedEffect
         val leg = spec.decayed(conveyPracticeDecay(practiceCount) * 0.5f)
         delay(500)
         repeat(2) {
