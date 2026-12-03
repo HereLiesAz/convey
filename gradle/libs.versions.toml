@@ -14,10 +14,9 @@ activityCompose = "1.13.0"
 coreKtx = "1.19.1"
 androidxCollection = "1.7.0"
 androidxGraphicsShapes = "1.1.0"
-# HereLiesAz/Conveyance's conveyance-core (the Act model), through JitPack. Pinned to a commit on
-# Conveyance main until a tag carrying the Act API exists; when 0.5.3 is tagged this line becomes
-# conveyanceCore = "0.5.3" and nothing else changes. JitPack accepts a commit hash as a version.
-conveyanceCore = "11a1adaf8f"
+# HereLiesAz/Conveyance's conveyance-core (the Act model), through JitPack. 0.5.4 is the first tag
+# carrying the Act API this library uses; moving to a later release is this one line.
+conveyanceCore = "0.5.4"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

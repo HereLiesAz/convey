@@ -63,7 +63,7 @@ it appears in this library's published metadata and a consumer compiles against 
 |---|---|
 | Coordinate | `com.github.HereLiesAz.Conveyance:conveyance-core` (JitPack's spelling for a module of a multi-module repository) |
 | Version | `conveyanceCore` in `gradle/libs.versions.toml`, the one place it is written |
-| Pinned to | `11a1adaf8f`, a commit on Conveyance `main`: no tag carries the Act API yet. When `0.5.3` (or later) is tagged, change that line to the tag and nothing else |
+| Pinned to | `0.5.4`, the first Conveyance tag carrying the Act API. Moving to a later release is that line and nothing else |
 | Repository | `maven("https://jitpack.io")` in `settings.gradle.kts`, filtered to groups matching `com\.github\.HereLiesAz.*` so nothing else is looked up there |
 
 Both libraries are built by Kotlin 2.4.21, which matters for the klib targets (wasmJs, iOS): a klib
