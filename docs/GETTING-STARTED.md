@@ -1,7 +1,7 @@
 ## Getting started
 
-A working screen in about ten minutes, using several real composables together, plus one law
-violated on purpose so you can see the enforcement actually fire. If you want the philosophy
+A working screen in about ten minutes, using several real composables together, plus one rule
+(`emphasis.hero-of-the-hill`) broken on purpose so you can see the enforcement actually fire. If you want the philosophy
 first, read [the manifesto](https://github.com/HereLiesAz/Conveyance) or
 [LIBRARY.md](../convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md) — this page assumes
 you already want to see it work.
@@ -10,20 +10,25 @@ you already want to see it work.
 
 This isn't on Maven Central yet. Right now, the fastest path is building against source:
 
-```kotlin
+~~~kotlin
 // settings.gradle.kts, in the app that wants to use it
 includeBuild("../convey")
-```
+
+// your app's build.gradle.kts: Gradle substitutes the included build for these coordinates
+dependencies {
+    implementation("compose.conveyance:convey:0.0.0-SNAPSHOT")
+}
+~~~
 
 or, to depend on it like a normal published library from your local machine:
 
-```bash
+~~~bash
 git clone https://github.com/HereLiesAz/convey
 cd convey
 ./gradlew publishToMavenLocal
-```
+~~~
 
-```kotlin
+~~~kotlin
 // your app's settings.gradle.kts
 dependencyResolutionManagement {
     repositories {
@@ -32,18 +37,23 @@ dependencyResolutionManagement {
         google()
     }
 }
-```
+~~~
 
-```kotlin
+~~~kotlin
 // your app's build.gradle.kts
 dependencies {
-    implementation("compose.conveyance:convey:1.0.0")
+    implementation("compose.conveyance:convey:0.0.0-SNAPSHOT")
 }
-```
+~~~
+
+The group is `compose.conveyance` and the artifact `convey`. A local build's version is the one in
+[`version.properties`](../version.properties) (`versionMajor.versionMinor.versionPatch`, currently
+`0.0.0`) with `-SNAPSHOT` appended; only a release build overrides it with `-PconveyVersion`. See
+[RELEASING.md](RELEASING.md).
 
 or from [JitPack](https://jitpack.io/#HereLiesAz/convey), with no clone at all:
 
-```kotlin
+~~~kotlin
 // your app's settings.gradle.kts
 dependencyResolutionManagement {
     repositories {
@@ -57,7 +67,7 @@ dependencyResolutionManagement {
 dependencies {
     implementation("com.github.HereLiesAz.convey:convey:<tag>") // or main-SNAPSHOT
 }
-```
+~~~
 
 JitPack serves Android and desktop fully. A wasmJs consumer resolving from JitPack does not
 receive the library's bundled Compose resources (JitPack rewrites that artifact's metadata URL);
@@ -69,26 +79,27 @@ Every Convey surface starts here. Without it, composables still render — they 
 [`ConveyGrammar.Default`](../convey/src/commonMain/kotlin/compose/conveyance/ConveyGrammar.kt)
 and skip enforcement. With it, the contract is live: findings are reported to your `onViolation` (or the platform log), and thrown only if you pass `strict = true`.
 
-```kotlin
+~~~kotlin
 @Composable
 fun App() {
     ConveySystem {
         // your screen
     }
 }
-```
+~~~
 
-`ConveyGrammar.Default` already gives you eight meanings — `navigate`, `reveal`, `confirm`,
-`dismiss`, `morph`, `load`, `error`, `delight` — which is not a coincidence: LIBRARY.md's own
-compliance checklist caps a grammar at eight. Everything below uses the default; defining your
-own grammar is one call away (see [the end of this page](#your-own-grammar)) and does not
-require touching anything else.
+`ConveyGrammar.Default` already gives you eleven meanings — `navigate`, `reveal`, `confirm`,
+`dismiss`, `morph`, `load`, `error`, `delight`, `refuse`, `yield` and `tell` — and
+`ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11: `audit()` warns past it, and LIBRARY.md's compliance
+checklist asks for 11 or fewer. Everything below uses the default; defining your own grammar is one
+call away (see [the end of this page](#your-own-grammar)) and does not require touching anything
+else.
 
 ## A first screen
 
 Three real composables, wired together: a top bar, a card containing a list, and an offered act.
 
-```kotlin
+~~~kotlin
 ConveySystem {
     Column(Modifier.fillMaxSize()) {
         ConveyTopBar(
@@ -114,6 +125,8 @@ ConveySystem {
             purpose = "Send the selected invoices",
             weight = ConveyWeight.Primary,
             phase = phase,
+            // In progress, the button itself fills and compresses in place: no spinner beside it.
+            state = if (phase == ConveyOfferPhase.Progress) ConveyState.Yielding else ConveyState.Rest,
             onInvoke = {
                 scope.launch {
                     phase = ConveyOfferPhase.Progress
@@ -124,48 +137,54 @@ ConveySystem {
         ) { p ->
             when (p) {
                 ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> Text("Send")
-                ConveyOfferPhase.Progress -> CircularProgressIndicator(Modifier.size(20.dp))
+                ConveyOfferPhase.Progress -> Text("Sending")
                 ConveyOfferPhase.Success -> Icon(Icons.Default.Check, contentDescription = null)
                 ConveyOfferPhase.Interrupted -> Text("Cancelled")
             }
         }
     }
 }
-```
+~~~
 
 Run it. The send button is one element through invite, progress, and success — not three. That's
 [`ConveyStateHost`](../convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyStateHost.kt)
 underneath, which [`ConveyOffer`](../convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyOffer.kt)
-renders through directly.
+renders through directly. The work in flight is
+[`ConveyState.Yielding`](../convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyState.kt),
+the same in-place deformation [`Modifier.conveyYield`](../convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyYield.kt)
+gives any other element; `ConveyOffer` does not map `phase` onto `state` for you.
 
 ## Watch it catch a second Heroic
 
 Add a second `ConveyWeight.Heroic` anywhere on the same surface — say, on the "Send" button above:
 
-```kotlin
+~~~kotlin
 ConveyOffer(
     weight = ConveyWeight.Heroic, // <- was Primary
     // ...
 )
-```
+~~~
 
 If both stay visible for about a second, `ConveySystem` reports it once to `onViolation` (or the
 platform log). It does not throw, so a design finding cannot crash a shipped app; pass
 `strict = true` in debug builds if you want it to:
 
-```
+~~~
 CONVEY HIERARCHY VIOLATION (HeroOfTheHill): 2 Heroic elements are on screen together.
 A surface with two titles has no title. The outline now resolves one rung lower
 (Heroic -> Primary -> Secondary -> Tertiary -> Supporting) until one of them stops
 claiming it. Declare the level that actually describes each element.
 Heroic answers: 'What is the single most important thing here?'
-```
+~~~
 
-Until you fix it, both elements render one rung lower (`ConveyWeightClaim.resolved`), so the
-surface shows what the outline can actually present. That's
+Until you fix it, both elements resolve one rung lower (`ConveyWeightClaim.resolved`), and that
+resolved level is what components hand on: `ConveyOffer` (and, for compatibility, `ConveyCard`,
+`ConveyListItem` and `ConveyTopBar`'s title) give it to their content as
+`LocalConveyResolvedWeight` and publish it as `ConveyResolvedWeightKey`, never the declaration.
+The library draws nothing from it; how a level looks is yours. That's
 [`ConveyWeightRegistry`](../convey/src/commonMain/kotlin/compose/conveyance/ConveyWeight.kt)
-— every `Modifier.conveyWeight()` call (including the one `ConveyTopBar`'s `titleWeight` and
-every other weight-aware component in this library makes internally) registers into the ambient
+— every weight claim (`Modifier.conveyWeight()`, and the one `ConveyOffer`'s `weight` and the
+compatibility weights of `ConveyCard`, `ConveyListItem` and `ConveyTopBar` make internally) registers into the ambient
 registry `ConveySystem` provides, and counts only while it is on screen. There is no separate audit
 step to remember to run. Put the weight back and it's gone.
 `ConveyEmployment`'s Job-enum minimum (see LIBRARY.md) is checked the same way, on a different axis.
@@ -174,13 +193,23 @@ step to remember to run. Put the weight back and it's gone.
 
 The default grammar is a reasonable starting point, not a mandate. Define your own and every
 composable that reads `LocalConveyGrammar.current` — which is all of them — picks it up
-automatically:
+automatically.
 
-```kotlin
+A grammar you write from scratch has to declare every meaning the library itself asks for:
+`navigate`, `reveal`, `confirm`, `dismiss`, `morph`, `delight`, `refuse`, `yield` and `tell`.
+Looking up a meaning the grammar lacks throws (`ConveyGrammar.get` calls `error(...)` on every
+platform and build type), so a grammar without, say, `reveal` fails the first time an affordance
+or a transform plays. Each meaning must also move differently: the builder refuses two meanings
+with the same spec.
+
+~~~kotlin
 ConveySystem(
     grammar = rememberConveyGrammar {
         meaning("navigate", "User moved to a different place") {
             spring(stiffness = 400f, dampingRatio = 0.82f)
+        }
+        meaning("reveal", "Content came to the user") {
+            spring(stiffness = 220f, dampingRatio = 0.9f)
         }
         meaning("confirm", "System acknowledged user input") {
             spring(stiffness = 700f, dampingRatio = 0.68f)
@@ -191,6 +220,18 @@ ConveySystem(
         meaning("morph", "One element became another") {
             spring(stiffness = 300f, dampingRatio = 0.76f)
         }
+        meaning("delight", "A key achievement") {
+            spring(stiffness = 260f, dampingRatio = 0.4f)
+        }
+        meaning("refuse", "Not now, and here is where to fix it") {
+            tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
+        }
+        meaning("yield", "Busy, in place, for as long as it takes") {
+            tween(1000, easing = FastOutSlowInEasing)
+        }
+        meaning("tell", "You can do this: one pulse that teaches a gesture") {
+            tween(1300, easing = FastOutSlowInEasing)
+        }
         meaning("error", "Wrong. Stop. Attend to this.") {
             snap()
         }
@@ -198,7 +239,22 @@ ConveySystem(
 ) {
     // your screen
 }
-```
+~~~
+
+To keep the defaults and add product-specific meanings instead, extend the default grammar.
+`extend` only adds: redeclaring a meaning the grammar already has throws.
+
+~~~kotlin
+ConveySystem(
+    grammar = remember {
+        ConveyGrammar.Default.extend {
+            meaning("reorder", "Items swapped places") { spring(stiffness = 500f, dampingRatio = 0.85f) }
+        }
+    },
+) {
+    // your screen
+}
+~~~
 
 Read it out loud once you've written it. If it doesn't sound like a description of what the
 person using your product actually experiences, that's the signal to revise it — the grammar is

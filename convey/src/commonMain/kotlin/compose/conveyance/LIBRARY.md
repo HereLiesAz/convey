@@ -17,42 +17,43 @@ The constraints enforce what the Manifesto demands:
 
 **1. Motion carries meaning, or it carries nothing.**
 
-```kotlin
+~~~kotlin
 // Wrong — a raw spec that means nothing to anyone reading the code:
 animateFloatAsState(target, spring(stiffness = 380f, dampingRatio = 0.8f))
 
 // Right — a declared meaning that can be audited, changed in one place, and read:
 animateFloatAsState(target, grammar["navigate"])
-```
+~~~
 
 `ConveyGrammar` is the motion vocabulary for your surface. Every animation must use a declared meaning. Unknown meanings throw at the call site, immediately — unconditionally, on every platform and in every build type (`ConveyGrammar.get` calls Kotlin's own `error(...)`; there is no debug guard and no violation-handler indirection). Not at render time. Not silently.
 
 **2. One element is one thing across all its states.**
 
-```kotlin
+~~~kotlin
 // Wrong — three components for three states:
 if (loading) Spinner() else if (success) Checkmark() else SubmitButton()
 
-// Right — one element that becomes its states:
+// Right — one element that becomes its states, and works in place instead of spawning a spinner:
 ConveyStateHost(
     state = submitState,
-    targetShape = if (loading || success) ConveyShape.Circle else ConveyShape.Large,
-    targetWidth = if (loading || success) 52.dp else 160.dp,
+    targetShape = if (success) ConveyShape.Circle else ConveyShape.Large,
+    targetWidth = if (success) 52.dp else 160.dp,
     targetColor = when { success -> ConveyColor.Success; else -> ConveyColor.Primary },
+    modifier = Modifier.conveyYield(if (loading) ConveyYield.Indeterminate() else ConveyYield.Idle),
 ) { state ->
     when (state) {
         Idle -> Text("Submit")
-        Loading -> Spinner()
-        Success -> Checkmark()
+        Loading -> Text("Submitting")
+        Success -> Icon(Icons.Default.Check, contentDescription = null)
     }
 }
-```
+~~~
 
 The user never sees a new element appear. They see their action acknowledged by the same element they touched. That continuity is the information. The morph IS the message.
 
 **3. Hierarchy is enforced, not suggested.**
 
-```kotlin
+~~~kotlin
 // If a second Heroic element is visible on the same surface, the outline demotes one rung
 // and the contest is reported once:
 Modifier.conveyWeight(ConveyWeight.Heroic)
@@ -65,18 +66,47 @@ registry.snapshot()
 //   Secondary:  7
 //   Tertiary:   1
 //   Supporting: 3
-```
+~~~
 
 A title is only a title when it is singular, so only `Heroic` is limited, to one visible element.
 There is no quota on the other levels. A contest resolves through the demotion ladder
 (`Heroic -> Primary -> Secondary -> Tertiary -> Supporting`): `resolvedWeight(id)` is what the
 outline can present, `declaredWeight(id)` is what you said, and nothing is rewritten.
 
+Emphasis belongs to Acts, so `ConveyOffer` claims its own `weight` and presents only the resolved
+level: its content reads it from `LocalConveyResolvedWeight`, and the act publishes it as the
+`ConveyResolvedWeightKey` semantics property. While a second Heroic is on screen that is one rung
+lower; when the contender leaves it is the declaration again. The library draws nothing from it
+(emphasis is not colour or size; how a level looks is the product's call). Do not also put
+`Modifier.conveyWeight` on a `ConveyOffer`, or the one Act is counted twice. `ConveyCard`,
+`ConveyListItem` and `ConveyTopBar` (`titleWeight`) still take and claim a weight for
+compatibility; they are not Acts, and they present the resolved level the same way.
+
+An Act declared in conveyance-core's model carries its emphasis itself: `ConveyOffer(act = ...)`
+claims `act.emphasis.toConveyWeight()` (core's `ActEmphasis` and `ConveyWeight` are the same five
+rungs), so there is no `weight` parameter on that overload. Core's default emphasis is
+`Supporting`, not the `Secondary` the `weight` parameter defaults to.
+
+~~~kotlin
+val send = Act.send(
+    id = "invoice.send",
+    subject = SubjectId("invoice.41"),
+    to = ElementId("client.avatar"),
+    requires = listOf(Gate(id = "recipient.chosen", livesAt = ElementId("recipient")) { recipient != null }),
+    emphasis = ActEmphasis.Primary,
+)
+
+OutlinedTextField(recipient.orEmpty(), { recipient = it }, Modifier.conveyGateLocation(ElementId("recipient")))
+ConveyOffer(act = send, purpose = "Send the invoice", phase = phase, onInvoke = { act -> startSending(act) }) {
+    Text("Send")
+}
+~~~
+
 A finding goes to `ConveySystem(onViolation = ...)` if you supplied one, otherwise to the platform log; it never throws unless you pass `ConveySystem(strict = true)`, which throws `ConveyViolationException` after reporting. Nothing is inferred from the build type. Only elements that are on screen count, each `ConveySystem` has its own registry, and a contest must outlast about a second (a screen transition overlaps two Heroics briefly) before it is reported.
 
 **4. Every element must declare its purpose.**
 
-```kotlin
+~~~kotlin
 ConveyConstruct(
     purpose = "Advance the user to the next step in checkout",
     weight = ConveyWeight.Heroic,
@@ -84,19 +114,19 @@ ConveyConstruct(
 ) {
     Button(onClick = { goToPayment() }) { Text("Continue") }
 }
-```
+~~~
 
 `ConveyConstruct.audit()` produces a complete map of every declared element on the surface. If you cannot read that map and understand the screen, the screen is not finished.
 
 **5. Elements teach themselves, once.**
 
-```kotlin
+~~~kotlin
 FloatingActionButton(
     modifier = Modifier.conveyAffordance(
         ConveyAffordance.PressHint(delay = 800L)
     )
 )
-```
+~~~
 
 The FAB performs a subtle press animation 800ms after appearing. The user sees it move and understands: this can be pressed. Then it never does that again. One lesson. Trust.
 
@@ -104,12 +134,18 @@ The FAB performs a subtle press animation 800ms after appearing. The user sees i
 
 ## The grammar is the contract
 
-Before any other API, define your grammar:
+`ConveySystem` uses `ConveyGrammar.Default` unless you give it one. A grammar you write from
+scratch must declare every meaning the library's own elements look up — `navigate`, `reveal`,
+`confirm`, `dismiss`, `morph`, `delight`, `refuse`, `yield` and `tell` — or the first element that
+needs a missing one throws:
 
-```kotlin
+~~~kotlin
 val grammar = rememberConveyGrammar {
     meaning("navigate", "User moved to a different place") {
         spring(stiffness = 380f, dampingRatio = 0.82f)
+    }
+    meaning("reveal", "Content came to the user") {
+        spring(stiffness = 200f, dampingRatio = 0.9f)
     }
     meaning("confirm", "System acknowledged user input") {
         spring(stiffness = 620f, dampingRatio = 0.74f)
@@ -120,6 +156,18 @@ val grammar = rememberConveyGrammar {
     meaning("morph", "One element became another") {
         spring(stiffness = 280f, dampingRatio = 0.78f)
     }
+    meaning("delight", "A key achievement") {
+        spring(stiffness = 260f, dampingRatio = 0.4f)
+    }
+    meaning("refuse", "Not now, and here is where to fix it") {
+        tween(260, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
+    }
+    meaning("yield", "Busy, in place, for as long as it takes") {
+        tween(1100, easing = FastOutSlowInEasing)
+    }
+    meaning("tell", "One pulse that teaches a gesture") {
+        tween(1400, easing = FastOutSlowInEasing)
+    }
     meaning("error", "Wrong. Stop. Attend to this.") {
         snap() // errors do not animate — they interrupt
     }
@@ -128,9 +176,12 @@ val grammar = rememberConveyGrammar {
 ConveySystem(grammar = grammar) {
     // Your UI
 }
-```
+~~~
 
-The default grammar declares eleven meanings: `navigate`, `reveal`, `confirm`, `dismiss`, `morph`, `load`, `error`, `delight`, plus `refuse` (a short shake in place), `yield` (one period of an element working in place) and `tell` (the single pulse that teaches a gesture). `ConveyGrammar.scaled(speed)` multiplies every motion's pace and `ConveyGrammar.reduced()` collapses every motion to a snap; `ConveySystem(style = ...)` applies whichever its `ConveyStyle` asks for.
+To keep the defaults and only add meanings, use `ConveyGrammar.Default.extend { ... }`; it refuses
+to redeclare a meaning the grammar already has.
+
+The default grammar declares eleven meanings: `navigate`, `reveal`, `confirm`, `dismiss`, `morph`, `load`, `error`, `delight`, plus `refuse` (a short shake in place), `yield` (one period of an element working in place) and `tell` (the single pulse that teaches a gesture). Nothing in the library looks up `load` or `error`; they are there for your own motion. `ConveyGrammar.scaled(speed)` multiplies every motion's pace and `ConveyGrammar.reduced()` collapses every motion to a snap; `ConveySystem(style = ...)` applies whichever its `ConveyStyle` asks for.
 
 Read the grammar out loud. If it does not sound like a description of what the user experiences, revise it. The grammar is documentation that the compiler enforces.
 
@@ -138,13 +189,22 @@ Read the grammar out loud. If it does not sound like a description of what the u
 
 ## Package structure
 
-```
+~~~
 compose.conveyance
 ├── ConveyGrammar          — Motion vocabulary. The central contract.
 ├── ConveyStyle            — The customization levers as one value: tone (mono or accent), shape
 │                            family, density, motion speed, reduce-motion. Read from
-│                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`.
+│                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`. A `Rest`
+│                            motion policy reduces the provided grammar as reduce-motion does.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
+├── ConveyAct              — The Act-first bridge to conveyance-core (com.hereliesaz.conveyance,
+│                            an `api` dependency): mapping functions only, no copies of core's
+│                            types. ActEmphasis <-> ConveyWeight (toConveyWeight/toActEmphasis),
+│                            Verb.conveyMeaning / Act.conveyMeaning (reveal -> "reveal",
+│                            enter/return -> "navigate", refuse -> "refuse", yield -> "yield",
+│                            create/destroy/alter/send -> null), Gate.conveyEscortIdentity
+│                            (its livesAt value) and Gate.toConveyGate(). ConveyOffer(act = ...)
+│                            and ConveyReversal(act = ...) take a core Act.
 ├── ConveyWeight           — The five-level emphasis outline (Heroic/Primary/Secondary/Tertiary/
 │                            Supporting). Only Heroic is limited, to one visible element; a
 │                            contest demotes the outline one rung and is reported once.
@@ -197,14 +257,17 @@ compose.conveyance
 ├── AzrienochFont / AzrienochKineticText — azrienochFontFamily (variable-font axes as a FontFamily)
 │                            and AzrienochKineticText. Package compose.conveyance; they used to be
 │                            in a stray package. See CONVEY_KINETIC_SETUP.md.
-├── ConveyPractice         — Practice-decay (§6.3): ConveyPracticeRegistry counts an element's
+├── ConveyPractice         — Practice-decay (`practice.decay`): ConveyPracticeRegistry counts an element's
 │                            genuine operations; conveyPracticeDecay() turns that count into a
 │                            1f->floor multiplier; AnimationSpec.decayed() spends it shortening a
 │                            tween or stiffening a spring, and conveyPracticedAffordance() spends
 │                            it silencing a Tell after the first real operation. In-memory/
 │                            session-scoped by default, like every other registry here --
 │                            ConveyPracticeRegistry.seed() is the hook for your own persistence.
-├── ConveyProvider         — ConveySystem root. Activates all enforcement.
+├── ConveyProvider         — ConveySystem root. Activates all enforcement. Takes grammar,
+│                            enforceHierarchy, strict, onViolation, motionPolicy and style. A
+│                            deprecated overload still accepts maxPrimaryWeight and ignores it:
+│                            there is no Primary quota (`emphasis.no-quota`).
 │
 ├── foundation/
 │   ├── ConveyState        — The nine states every element speaks (Rest, Pressed, Focused,
@@ -213,31 +276,41 @@ compose.conveyance
 │   ├── ConveyStateMotion  — Modifier.conveyStateMotion / conveyFocusRing: the engine that moves an
 │   │                        element the way its state says, using only grammar meanings.
 │   ├── ConveyStateHost    — Single element across multiple states.
-│   ├── ConveyFab          — The morphing FAB. The canonical Conveyance hero.
+│   ├── ConveyFab          — The morphing FAB: grows to contain its actions instead of spawning a
+│   │                        sheet. The Manifesto's canonical one-element example.
 │   ├── ConveyConstruct    — Purpose declaration and surface auditing.
-│   ├── ConveyAttentionGrid — A grid where the attended tile IS Primary, and escalates to Hero.
+│   ├── ConveyAttentionGrid — A grid where the attended tile is Primary (the caller's content
+│   │                        declares the weight) and a selected tile grows in place to fill the
+│   │                        surface.
 │   ├── ConveyMorphControl — A control that becomes a structurally different control on demand.
 │   ├── ConveyEscort       — Replaces disabled controls: a ConveyGate knows where its blocking
 │   │                        condition lives, and a blocked ConveyEscorted performs a Refuse
 │   │                        shake then carries the surface to that location instead of doing
-│   │                        nothing or greying out.
+│   │                        nothing or greying out. Modifier.conveyGateLocation(ElementId)
+│   │                        marks the element a core Gate livesAt.
 │   ├── ConveyReversal     — Replaces confirm dialogs/undo snackbars: a destroyed item collapses
 │   │                        in place into a reversible residue for a window, instead of a modal
 │   │                        or a bottom-of-screen undo bar. (Not ConveyGhost -- "Ghost" is
-│   │                        this concept's name in the manifesto, kept off the type to avoid a clash.)
+│   │                        this concept's name in the manifesto (`behavior.ghost`), kept off the
+│   │                        type because the deprecated ConveyWeight.Ghost alias still exists.)
+│   │                        ConveyReversal(item, state, act = ...) takes a core Act.destroy
+│   │                        and defaults its window to core's Reversal.windowMillis(act)
+│   │                        (4/10/30/60 s by scope); an irreversible act is refused.
 │   ├── ConveyYield        — Replaces spinners/progress bars/skeletons: the engaged element
 │   │                        deforms (fills + compresses) proportionally or rhythmically in
 │   │                        place via Modifier.conveyYield, rather than a separate progress
 │   │                        object appearing beside it. The fill is anchored at the trailing
 │   │                        edge and recedes toward the leading edge (drawYieldFill): a
 │   │                        leading-edge fill that grows end-ward reads as a download.
-│   ├── ConveyEnter        — Law 2 (Continuity) for navigation: a destination grows from the
+│   ├── ConveyEnter        — `continuity.antecedent` for navigation: a destination grows from the
 │   │                        Modifier.conveyOrigin-marked element that led to it (a scale/
 │   │                        translate approximation of a shared-element transition) instead of
 │   │                        appearing via cross-fade or teleport. Not visually verified against
 │   │                        a real display -- see the doc comment.
 │   ├── ConveyOffer        — The framework's Act, offered: composes ConveyConstruct (purpose/
-│   │                        weight/outcome) + ConveyEscort (gate) + ConveyStateHost
+│   │                        weight/outcome) + ConveyEscort (gate) + ConveyStateHost, and claims
+│   │                        its weight (emphasis is the Act's), presenting the resolved level
+│   │                        through LocalConveyResolvedWeight and ConveyResolvedWeightKey
 │   │                        (Invite/Progress/Success/Failure/Interrupted, all one element) into
 │   │                        the single declaration the framework's Act model calls for. A
 │   │                        destructive act's inverse is ConveyReversal wrapping this, not a
@@ -249,6 +322,12 @@ compose.conveyance
 │   │                        succeeded / failed / interrupted) and a polite live region. Never
 │   │                        marked disabled: a gated act still escorts, a settled one no-ops.
 │   │                        Optional `contentDescription` names an icon-only act.
+│   │                        ConveyOffer(act = ..., purpose, phase, onInvoke = { act -> })
+│   │                        builds the same offer from a core Act: its emphasis is the
+│   │                        declared weight, its requires gate the press and a refused press
+│   │                        escorts to the first unmet gate's livesAt, onInvoke receives the
+│   │                        act. A reversible destroy offered outside a ConveyReversal (or in
+│   │                        another act's) is reported through the system's handler.
 │   ├── ConveyMigration    — Replaces empty-state illustrations and their explanatory paragraphs:
 │   │                        an empty collection's creation control sits full-size, centered, in
 │   │                        the space the collection will occupy; on first use it relocates to
@@ -279,9 +358,11 @@ compose.conveyance
 │   ├── ConveyTopographicalLayout — Static (non-animated) procedural layout (staircase, spiral,
 │   │                        ring...) that picks its own shape from a sentence's own verb via
 │   │                        ConveyVerbLexicon.topographicalCategory.
-│   ├── ConveyListItem     — A row: leading/trailing slots, title/subtitle, weight-aware,
+│   ├── ConveyListItem     — A row: leading/trailing slots, title/subtitle, a weight claim kept
+│   │                        for compatibility (presented resolved; emphasis is an Act property),
 │   │                        ripple + press feedback when clickable. The most common visual object.
-│   ├── ConveyCard         — A weight-aware surface. Elevation follows the channel table's
+│   ├── ConveyCard         — A surface. Its weight claim is kept for compatibility and presented
+│   │                        resolved (emphasis is an Act property). Elevation follows the channel table's
 │   │                        meaning (reversibility), not decoration -- see the doc comment.
 │   ├── ConveyAvatar       — Circular identity representation: caller-supplied content (typically
 │   │                        an image), falling back to a name's initials when there's none yet.
@@ -301,7 +382,8 @@ compose.conveyance
 │   │                        color between states, never swapped for a different drawable.
 │   ├── ConveySegmentedControl — Selection among fixed equal-width options via one persistent
 │   │                        sliding indicator, not separate per-option highlighting.
-│   ├── ConveyTopBar       — Structural chrome: leading slot, weight-declared title, action row.
+│   ├── ConveyTopBar       — Structural chrome: leading slot, title, action row. `titleWeight` is
+│   │                        a compatibility claim, presented resolved to the title.
 │   ├── ConveyNavigationBar — Bottom/rail navigation with the same sliding-indicator principle as
 │   │                        ConveySegmentedControl: a pill moves to sit behind the selected
 │   │                        destination's icon, rather than recoloring each in place.
@@ -369,8 +451,10 @@ compose.conveyance
 │   defaulted `state`, `labels` and `style` parameters (ConveyOffer already took `state`/`labels`)
 │   and render the nine states in place: a Blocked chip, switch, card or row leans toward its gate
 │   and says why, Yielding fills (chip, card, row) or stretches the thumb (switch), Refused
-│   shakes once. Per-element state logic lives in internal functions covered by commonTest;
-│   Compose UI semantics are covered by desktopTest.
+│   shakes once. Per-element state logic lives in internal functions covered by commonTest.
+│   desktopTest checks the Compose UI semantics of ConveyOffer, ConveyChip, ConveySwitch,
+│   ConveySegmentedControl and ConveyBadge; ConveyCard, ConveyListItem, ConveyAvatar and the
+│   twelve stateful elements above have none.
 │
 └── tokens/
     ├── ConveyMotion       — Spring presets named for what they communicate.
@@ -382,13 +466,15 @@ compose.conveyance
     │                        one axis point into a FontFamily. wght/wdth work everywhere; see the
     │                        file for the per-platform caveat on SERF/GRAD.
     └── ConveyExpressiveType — The M3 15-step type scale with named aliases.
-```
+~~~
 
 ---
 
 ## What this library will not do
 
-- Provide a pre-built color palette. Your brand colors are not ours to choose.
+- Choose your brand colors. `ConveyColor` ships a reference palette (the Material 3 baseline dark
+  scheme) as a vocabulary of roles, and components default to it; map your own palette onto those
+  roles.
 - Replace your typography system wholesale. Everything that draws text takes your own
   `TextStyle`, with two exceptions that do choose a face: `ConveyDesign`/`ConveyDesignPage` and
   `ConveyBody` render in Azrienoch (`ConveyType`), because their weight and condensation come
@@ -400,12 +486,17 @@ compose.conveyance
 
 ## Compliance
 
-A Convey surface is compliant with the Conveyance Manifesto when:
+A Convey surface is compliant with the Conveyance Manifesto when the list below holds. Convey
+implements its own vocabulary of the canon's ideas, not a binding of the canon's SDK; how the two
+line up where the names differ is in the canon's
+[`docs/COMPATIBILITY.md`](https://github.com/HereLiesAz/Conveyance/blob/main/docs/COMPATIBILITY.md),
+and the rules are cited by the ids in
+[`docs/SPEC-CLAUSES.md`](https://github.com/HereLiesAz/Conveyance/blob/main/docs/SPEC-CLAUSES.md).
 
 - [ ] Every animation uses a declared grammar meaning
 - [ ] At most one visible element carries `ConveyWeight.Heroic`
 - [ ] Every Primary and Heroic element has a declared `ConveyOutcome`
-- [ ] Every interactive element has either a `ConveyAffordance` or is declared ambient (`conveyInert()`)
+- [ ] Every element earns at least four `ConveyJob`s (`employment.four-jobs`) or is declared ambient (`conveyInert()`)
 - [ ] `ConveyConstruct.audit()` can be read and understood in under 60 seconds
 - [ ] The grammar has 11 or fewer meanings (`ConveyGrammar.MAX_RECOMMENDED_MEANINGS`; `audit()` warns past it)
 

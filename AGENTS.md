@@ -14,15 +14,16 @@ and the build files. An earlier React 19 + Vite + Tailwind scaffold ("figma-make
 Azrienoch UFO design masters (229 MB), and tool captures (`.figma/`, `.playwright-mcp/`) were
 removed from the tree; they were never part of the library. The masters live in
 [HereLiesAz/Azrienoch](https://github.com/HereLiesAz/Azrienoch); `fonts/README.md` says so, and
-`docs/ASSETS.md` records which compiled font builds exist across the three repositories.
+`docs/ASSETS.md` records the compiled font builds vendored in this repository and convey-web (the
+Conveyance repository vendors none).
 
 ## Building
 
 From the repo root:
 
-```
+~~~
 ./gradlew :convey:build --stacktrace
-```
+~~~
 
 - Requires JDK 21 and an Android SDK with `platforms;android-37.0` / `build-tools;36.0.0`
   installed (the `androidLibrary` target in `convey/build.gradle.kts` compiles against
@@ -55,6 +56,21 @@ From the repo root:
   none), `:hotswap:test`, and compiles both dev apps. Treat that workflow as the source of truth for
   what CI runs. `docs/CI.md` lists every workflow and why the removed ones were removed;
   `publish-docs.yml` is the one hand-off stub kept, and its job lives in another repository.
+  **`main` is red at the time of writing:** run 47016746117 (commit `2728d634`, 2026-12-03) ran 600
+  desktop tests with 2 failures, `ConveyMorphRenderTest.anExplicitContentColorStillWins` and
+  `ConveyRenderTest.bodyProseWrapsInsideItsWidthInsteadOfRunningOffTheEdge`, so the steps after
+  `:convey:desktopTest` (`:convey:build`, `:hotswap:test`, the dev apps) did not run there.
+- `:convey` depends on `conveyance-core` from HereLiesAz/Conveyance (the `Act` model), as an `api`
+  dependency of `commonMain`, resolved from JitPack (`com.github.HereLiesAz.Conveyance:conveyance-core`,
+  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.4` tag, the
+  first carrying the Act API; moving to a later release is that one line).
+  `settings.gradle.kts` adds `maven("https://jitpack.io")` filtered to `com\.github\.HereLiesAz.*`.
+  Both builds use Kotlin 2.4.21; a klib from a newer Kotlin than this one would not link on wasmJs
+  or iOS, so keep the pins together. Core's JitPack build (Linux) has no iOS klibs, so the macOS
+  `publish-packages.yml` cannot publish this library until a core release with iOS klibs exists
+  (`docs/RELEASING.md`, "The conveyance-core dependency"). Neither the JitPack coordinate nor a
+  Gradle build with it has been run where this was written (no access to JitPack or Google Maven);
+  CI is the first check.
 - The artifact version is read from `version.properties` by `convey/build.gradle.kts`
   (`-PconveyVersion=` overrides it for a release); `docs/RELEASING.md` has the process, the
   coordinates, and the licence packaging.
@@ -75,21 +91,43 @@ map and public-API-level detail):
 - `ConveyStyle` — the five customization levers (tone, shape family, density, motion speed,
   reduce-motion) as one value, provided via `ConveySystem(style = ...)` and read from
   `LocalConveyStyle`. `ConveySystem` hands elements a grammar already resolved through it
-  (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The default
+  (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The grammar
+  is also reduced when the effective `ConveyMotionPolicy` is `Rest` (the system's `motionPolicy`
+  argument, else the enclosing provider's, else the platform's reduced-motion setting), so the OS
+  setting reaches every meaning and not only idle/kinetic motion. `ConveyGrammar.extend` works on a
+  reduced grammar (existing entries are adopted, not re-declared). The default
   grammar declares eleven meanings (the original eight plus `refuse`, `yield`, `tell`);
   `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
   vocabulary elements render (caller-owned state, never a hidden one) and
-  `foundation/ConveyStateMotion` its engine. Both have unit tests, but at the time they were
-  written no Gradle build had been run against them (the sandbox could not resolve dependencies);
-  treat them as unverified until a desktop `:convey:desktopTest` run passes.
+  `foundation/ConveyStateMotion` its engine. Both are covered by `commonTest`'s `ConveyStateTest`,
+  which CI's `:convey:desktopTest` step runs; it passed in run 47016746117 (commit `2728d634`,
+  2026-12-03), where that step's only failures were the two render checks named under "Building".
+- `ConveyAct` — the Act-first bridge to conveyance-core (`com.hereliesaz.conveyance`). Core owns
+  the Act and everything it derives (verb, signature, inertia weight, reversibility, gates, reversal
+  window); this file only maps where this library already had a name: `ActEmphasis.toConveyWeight()`/
+  `ConveyWeight.toActEmphasis()`, `Verb.conveyMeaning`/`Act.conveyMeaning` (a grammar meaning only
+  where one already says the verb: reveal -> `reveal`, enter/return -> `navigate`, refuse -> `refuse`,
+  yield -> `yield`; create/destroy/alter/send -> null), `Gate.conveyEscortIdentity` (the `livesAt`
+  element's value, the identity `ConveyEscortRegistry` escorts to) and `Gate.toConveyGate()`. The
+  composables that take an Act are `ConveyOffer(act = ...)`, `ConveyReversal(act = ...)` and
+  `Modifier.conveyGateLocation(ElementId)` (see `foundation/` below). `commonTest`'s `ConveyActTest`
+  and `foundation/ConveyActOfferLogicTest` cover the mappings and the offer's gate and reversal
+  decisions; `desktopTest`'s `ConveyActOfferTest` covers the composables.
 - `ConveyWeight` — the canon's five-level emphasis outline (`Heroic`/`Primary`/`Secondary`/`Tertiary`/
   `Supporting`), matching convey-web's `weight.ts`: there is **no quota on any level but `Heroic`**
   (`emphasis.no-quota`), and a second visible `Heroic` demotes the whole outline one rung
   (`emphasis.hero-of-the-hill`, floored at `Supporting`). Declarations are never rewritten:
   `ConveyWeightRegistry.declaredWeight` is what was said and `resolvedWeight` what the outline can
   present (`emphasis.declared-vs-resolved`), also on `ConveyWeightClaim.resolved` from
-  `rememberConveyWeightClaim`. The registry counts only elements that are placed on screen with a
-  non-empty area (`Modifier.conveyWeight` reports that), and each `ConveySystem` has its own
+  `rememberConveyWeightClaim`. Emphasis belongs to Acts: `ConveyOffer` claims its own `weight` and
+  presents only the resolved level (to its content as `LocalConveyResolvedWeight`, in semantics as
+  `ConveyResolvedWeightKey`), demoted while a second Heroic is on screen and restored when it
+  leaves; `ConveyCard`/`ConveyListItem`/`ConveyTopBar` keep their weight claims for compatibility
+  and present resolved the same way. No component draws anything from the level (emphasis is not
+  colour or size); the expressive badges/tile and `ConveyExpressiveOffer`'s default colours still
+  map the *declared* weight to colour (`ConveyColor.containerFor`), a known gap
+  (`ConveyResolvedEmphasisTest` covers Offer and Card). The registry counts only elements that are
+  placed on screen with a non-empty area (`Modifier.conveyWeight` reports that), and each `ConveySystem` has its own
   registry; outside a system nothing is tracked. A contest is reported once, after it has outlasted
   `ConveyWeightRegistry.SETTLE_MILLIS` (a screen transition overlaps two Heroics for a moment).
   **Findings never throw by default**: they go to `ConveySystem(onViolation = ...)` or, when none is
@@ -106,7 +144,7 @@ map and public-API-level detail):
   them through `conveyEmploymentOf(declared, derived, ambient)`. An ambient element that also
   declares jobs or offers an Act is reported as `AmbientThatWorks`. The per-surface ambient budget is
   gone (canon retired it). The registry is per `ConveySystem`; reporting goes through the same handler.
-- `ConveyPractice` — practice-decay (§6.3): `ConveyPracticeRegistry` counts an element's genuine
+- `ConveyPractice` — practice-decay (`practice.decay`): `ConveyPracticeRegistry` counts an element's genuine
   operations and remembers which Tells were taught; `conveyPracticeDecay()` turns a count into a
   `1f->floor` multiplier spent two ways — `AnimationSpec.decayed()` shortens a tween/stiffens a
   spring, `conveyPracticedAffordance()` plays a Tell at most once per registry and silences it once
@@ -118,7 +156,9 @@ map and public-API-level detail):
 - `ConveyInteraction` — ripple, press, long-press, swipe, grammar-driven. They observe the pointer
   without consuming it (`observePresses`, initial pass), so ripple, press and a click can share one
   element. `conveyPress(onClick = ...)` publishes a button role, focus and keyboard activation;
-  `conveyLongPress` times from the press on the frame clock; `conveySwipe` shows an offset that is a
+  `conveyLongPress` times from the press on the frame clock, and once it fires it consumes that
+  press's release (initial pass) so a `clickable` on the same element does not also click;
+  `conveySwipe` shows an offset that is a
   function of finger travel (`ConveySwipeMath`), works on either axis, and a cancelled drag never fires.
   Pointer hit areas are extended to Compose's 48dp minimum touch target, not by layout.
 - `ConveyTransform` — scale/lift/rotate/slide transforms, grammar-driven; dp offsets are converted to
@@ -179,7 +219,16 @@ an empty collection's creation control sits full-size and centered, then relocat
 permanent corner and shrinks on first use), `ConveyOffer` (the framework's Act, offered —
 composes `ConveyConstruct`+`ConveyEscort`+`ConveyStateHost` into one declaration with a gate, an
 interrupt, and Invite/Progress/Success/Failure/Interrupted states; a destructive act's inverse is
-`ConveyReversal` wrapping it, not a parameter on it), `ConveyEnter` (Law 2 continuity for
+`ConveyReversal` wrapping it, not a parameter on it. A second overload,
+`ConveyOffer(act: Act, purpose, phase, onInvoke: (Act) -> Unit, ...)`, builds the same offer from a
+conveyance-core `Act`: the act's emphasis is the declared weight, its `requires` gate the press and a
+refused press escorts to the first unmet gate's `livesAt` (marked with
+`Modifier.conveyGateLocation(ElementId)`), `onInvoke` receives the act, and a reversible destroy offered
+outside a `ConveyReversal`, or inside another act's, is reported through the system's handler.
+`ConveyReversal(item, state, act = ...)` defaults its window to core's `Reversal.windowMillis(act)`
+(4/10/30/60 s by scope) and refuses an act that is not a reversible destruction. Every existing
+`ConveyOffer`/`ConveyReversal` call site compiles unchanged; both overloads share one implementation),
+`ConveyEnter` (`continuity.antecedent` for
 navigation — a destination grows from the `Modifier.conveyOrigin`-marked element that led to it,
 a scale/translate approximation of a shared-element transition, not yet visually verified against
 a real display), `ConveyDesign`/`ConveyDesignPage` ("The Design Block" of the Manifesto's
@@ -243,14 +292,20 @@ parameters without breaking any existing call site. See LIBRARY.md for each. Kno
 indeterminate Yielding loop still runs when the `yield` meaning is a snap under reduced motion;
 `ConveySheet` has no Residue; `ConveyRail` does not scroll; `ConveyHold`'s screen-reader long-click
 action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; the twelve new
-elements have pure-logic tests but no Compose UI semantics tests (the evolved ones do); the evolved
+elements have pure-logic tests but no Compose UI semantics tests (of the evolved ones, `ConveyOffer`,
+`ConveyChip`, `ConveySwitch`, `ConveySegmentedControl` and `ConveyBadge` have them; `ConveyCard`
+has only `ConveyResolvedEmphasisTest`'s resolved-weight check, `ConveyListItem` and `ConveyAvatar`
+have none); the evolved
 elements do not yet declare `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
 `dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy has
 not been compiled.
 `ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/
 phase state, onClick label, live region, keyboard focus and activation) — covered by Compose UI
 tests in `convey/src/desktopTest/` (`runComposeUiTest`, desktop target only: the compose-ui-test
-host isn't wired for the Android host test or wasmJs here). Verified under headless desktop
+host isn't wired for the Android host test or wasmJs here). The same kind of test covers
+`ConveySwitch`, `ConveySegmentedControl`, `ConveyBadge` and a blocked or removed chip
+(`ConveyEvolvedSemanticsTest`), `ConveyFab`'s actions (`ConveyFabTest`) and
+`conveyPress`/`conveyLongPress` (`ConveyInteractionDesktopTest`). Verified under headless desktop
 semantics, not against a real TalkBack/VoiceOver session.
 `tokens/` holds `ConveyMotion`/`ConveyShape`/`ConveyColor`/`ConveySize`/`ConveyType`. `ConveyColor`'s
 reference palette is the real Material Design 3 baseline dark color scheme (seed `#6750A4`), not

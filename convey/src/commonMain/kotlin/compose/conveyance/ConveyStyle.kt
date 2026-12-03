@@ -41,6 +41,14 @@ data class ConveyStyle(
     /** [grammar] with this style's speed and reduce-motion applied. A default style returns [grammar] itself. */
     fun resolve(grammar: ConveyGrammar): ConveyGrammar =
         if (reduceMotion) grammar.reduced() else grammar.scaled(motionSpeed)
+
+    /**
+     * [grammar] as [ConveySystem] provides it under [policy]: reduced to snaps when this style asks
+     * for it or [policy] is [ConveyMotionPolicy.Rest] (the person's reduced-motion setting, or a
+     * surface's own ceiling), otherwise scaled by [motionSpeed].
+     */
+    internal fun resolve(grammar: ConveyGrammar, policy: ConveyMotionPolicy): ConveyGrammar =
+        if (policy == ConveyMotionPolicy.Rest) grammar.reduced() else resolve(grammar)
 }
 
 /**

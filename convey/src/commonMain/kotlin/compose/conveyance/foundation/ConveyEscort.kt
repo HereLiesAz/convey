@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.hereliesaz.conveyance.ElementId
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
 import kotlinx.coroutines.launch
@@ -134,6 +135,17 @@ fun Modifier.conveyGateLocation(
         .focusRequester(focusRequester)
         .focusable()
 }
+
+/**
+ * Marks this composable as the element conveyance-core names [element]: the place a core `Gate`
+ * whose `livesAt` is [element] can be satisfied. An act offered through `ConveyOffer(act = ...)`
+ * that is refused by such a gate escorts here (the escort identity is [ElementId.value]; see
+ * [compose.conveyance.conveyEscortIdentity]). Several gates may live at one element.
+ */
+fun Modifier.conveyGateLocation(
+    element: ElementId,
+    registry: ConveyEscortRegistry? = null,
+): Modifier = conveyGateLocation(ConveyGate(identity = element.value, isSatisfied = { true }), registry)
 
 /**
  * Wraps an act's control with [gate]. While [ConveyGate.isSatisfied] is false, pressing

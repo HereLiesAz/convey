@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -30,9 +29,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangedIgnoreConsumed
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -80,12 +83,33 @@ internal suspend fun PointerInputScope.observePresses(
         onPress(down.position)
         var completed = false
         try {
-            // The wait runs in the final pass, after children have had the chance to consume a
-            // move (a scroll), which is what cancels the press for display.
-            completed = waitForUpOrCancellation(PointerEventPass.Final) != null
+            completed = awaitReleaseObserved()
         } finally {
             onEnd(completed)
         }
+    }
+}
+
+/**
+ * Waits for the press that just went down to end, without consuming anything, and says whether it
+ * ended in a release (true) or was taken away (false).
+ *
+ * It reads the final pass, after children have had the chance to consume a move (a scroll), which
+ * is what cancels the press for display; a pointer that leaves the element cancels it too. It does
+ * not use `waitForUpOrCancellation`, which treats any consumed change as a cancellation: its first
+ * event is the down itself, and a `clickable` inside or below this element consumes that down in
+ * the main pass, so the press read as cancelled the moment it began (a long press never fired, and
+ * a tap never completed).
+ */
+private suspend fun AwaitPointerEventScope.awaitReleaseObserved(): Boolean {
+    while (true) {
+        val event = awaitPointerEvent(PointerEventPass.Final)
+        if (event.changes.all { it.changedToUpIgnoreConsumed() }) return true
+        val taken = event.changes.any { change ->
+            change.isOutOfBounds(size, extendedTouchPadding) ||
+                (change.isConsumed && change.positionChangedIgnoreConsumed() && change.previousPressed && change.pressed)
+        }
+        if (taken) return false
     }
 }
 
@@ -264,6 +288,10 @@ fun Modifier.conveyPress(
  * [initiationDelay] has passed, so the first moments read as an ordinary tap. The element is also
  * exposed to accessibility services as having a long-click action that calls [onLongPress].
  *
+ * The press is observed, not consumed, until [onLongPress] fires. The release after it is then
+ * consumed, so a `clickable` on the same element (or around it) does not also click: a hold is one
+ * act, not two. A release before [durationMs] is left alone and clicks as usual.
+ *
  * @param durationMs How long the user must hold before [onLongPress] fires. Must be positive.
  * @param initiationDelay How long before the progress arc appears. Prevents flicker on taps.
  * @param progressColor Color of the progress arc.
@@ -281,6 +309,7 @@ fun Modifier.conveyLongPress(
         val latest = rememberUpdatedState(onLongPress)
         // Milliseconds since the press began, or -1 while nothing is held.
         var elapsed by remember { mutableLongStateOf(-1L) }
+        val release = remember { LongPressRelease() }
 
         Modifier
             .drawWithContent {
@@ -297,18 +326,33 @@ fun Modifier.conveyLongPress(
                 }
             }
             .semantics { onLongClick(label = null) { latest.value(); true } }
+            .pointerInput(Unit) {
+                // Initial pass, so the release is consumed before a click on this element or a
+                // parent sees it in the main pass.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (release.fired) {
+                            event.changes.forEach { if (it.changedToUpIgnoreConsumed()) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
             .pointerInput(durationMs, initiationDelay) {
                 coroutineScope {
                     var timer: Job? = null
                     observePresses(
                         onPress = {
                             timer?.cancel()
+                            release.fired = false
                             timer = launch {
                                 val start = androidx.compose.runtime.withFrameMillis { it }
                                 while (true) {
                                     val now = androidx.compose.runtime.withFrameMillis { it } - start
                                     if (ConveyLongPressMath.fires(now, durationMs)) {
                                         elapsed = -1L
+                                        release.fired = true
                                         latest.value()
                                         break
                                     }
@@ -325,6 +369,11 @@ fun Modifier.conveyLongPress(
                 }
             }
     }
+}
+
+/** Whether the current press already fired its long press, so its release must not also click. */
+private class LongPressRelease {
+    var fired: Boolean = false
 }
 
 // ── Swipe resistance ──────────────────────────────────────────────────────────

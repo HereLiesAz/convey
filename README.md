@@ -4,26 +4,35 @@ A Compose Multiplatform design system built on the [Conveyance Manifesto](https:
 
 Not a component kit. A philosophy, encoded as a type system.
 
-```kotlin
+~~~kotlin
 ConveySystem {
     ConveyOffer(
         purpose = "Send the invoice to the client",
         weight = ConveyWeight.Primary,
         phase = phase,
-        onInvoke = { scope.launch { send() } },
+        // While the send is in flight the button itself fills and compresses in place.
+        state = if (phase == ConveyOfferPhase.Progress) ConveyState.Yielding else ConveyState.Rest,
+        onInvoke = {
+            scope.launch {
+                phase = ConveyOfferPhase.Progress
+                phase = if (send()) ConveyOfferPhase.Success else ConveyOfferPhase.Failure
+            }
+        },
     ) { p ->
         when (p) {
             ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> Text("Send")
-            ConveyOfferPhase.Progress -> CircularProgressIndicator()
+            ConveyOfferPhase.Progress -> Text("Sending")
             ConveyOfferPhase.Success -> Icon(Icons.Default.Check, contentDescription = null)
             ConveyOfferPhase.Interrupted -> Text("Cancelled")
         }
     }
 }
-```
+~~~
 
-One element. Four states. No spinner spawned beside it, no separate success toast — the button
-*becomes* its own progress, then its own result.
+One element through all five phases. No spinner spawned beside it, no separate success toast —
+the button *becomes* its own progress ([`ConveyState.Yielding`](convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyState.kt):
+the in-place compress-and-fill that [`Modifier.conveyYield`](convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyYield.kt)
+gives any element), then its own result.
 
 ## Why this exists
 
@@ -58,31 +67,54 @@ Three repositories, versioned independently:
   (`Act`/`Gate`/`Place` rather than `ConveyGrammar`/`ConveyWeight`/`ConveyOffer`).
 - **Convey** (this repository) is a separate, independently developed reading of the same
   Manifesto in Compose Multiplatform, with its own codebase, history and decisions. It is not a
-  submodule of Conveyance or the other way round. Convey depends on none of Conveyance's code;
-  Conveyance's demo app consumes Convey.
+  submodule of Conveyance or the other way round. Convey depends on one Conveyance artifact,
+  `conveyance-core` (the `Act` model, an `api` dependency resolved from JitPack): `ConveyOffer`
+  and `ConveyReversal` accept a core `Act`, and `ConveyAct.kt` maps core's `ActEmphasis`, `Gate`
+  and `Verb` onto this library's `ConveyWeight`, escort and grammar. Nothing else of Conveyance's
+  code is used; Conveyance's demo app consumes Convey.
 - **[convey-web](https://github.com/HereLiesAz/convey-web)** is the web-native counterpart,
   written as custom elements. It ports this library's vocabulary, and its `AGENTS.md` says where
   the two differ.
 
 Where this library and the Manifesto's reference SDK disagree, the Manifesto
 (`docs/CONVEYANCE-FRAMEWORK.md` in the Conveyance repository) is the authority on intent and this
-repository's `AGENTS.md` is the authority on what this code does.
+repository's `AGENTS.md` is the authority on what this code does. Rules are cited here by the
+stable clause ids in the canon's
+[`docs/SPEC-CLAUSES.md`](https://github.com/HereLiesAz/Conveyance/blob/main/docs/SPEC-CLAUSES.md)
+(`employment.four-jobs`, `emphasis.hero-of-the-hill`, ...), not by the old Law/Part/section
+numbers.
 
 ## Versions and compatibility
 
 Pre-1.0 (`0.x`): a minor release may change public API and says so in its release notes; a patch
 release does not. The version is written once, in `version.properties`. The release process, the
 coordinates, why the package is `compose.conveyance`, and the licences that ship in the artifacts
-are in [docs/RELEASING.md](docs/RELEASING.md). There is no cross-repository compatibility matrix,
-so pin Convey, convey-web and Conveyance by tag when you use more than one.
+are in [docs/RELEASING.md](docs/RELEASING.md). Which tags of Convey, convey-web and Conveyance
+pair with each other, and how their vocabularies line up, is recorded in the canon's
+[`docs/COMPATIBILITY.md`](https://github.com/HereLiesAz/Conveyance/blob/main/docs/COMPATIBILITY.md);
+pin each by tag when you use more than one.
 
 ## Accessibility
 
-Not yet a delivered property. At the time of writing the visual components set no accessibility
-semantics (role, selected or checked state, labels) and some touch targets are below 48dp, so do
-not assume a screen built from them is usable with a screen reader. Per-component status is in
-[LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md); this section is
-updated when that changes.
+Partly delivered, and only checked in headless desktop UI tests, never against a real TalkBack or
+VoiceOver session. Compose UI tests in `convey/src/desktopTest/` (`runComposeUiTest`, desktop only)
+check the semantics these publish:
+
+- `ConveyOffer`: button role, an `onClick` action labelled with its purpose, the phase as state
+  description, a polite live region, Enter to activate (`ConveyOfferSemanticsTest`).
+- An interactive `ConveyChip`: checkbox, radio-button or button role with its selected/on-off state,
+  Enter/Space to activate, Delete and a custom action to remove, a 48dp minimum touch target
+  (`ConveyChipSemanticsTest`).
+- `ConveySwitch` (switch role and toggle state), `ConveySegmentedControl` (radio buttons, a locked
+  option's reason as its state), `ConveyBadge` (a labelled count) and a blocked or removed chip
+  (`ConveyEvolvedSemanticsTest`); `ConveyFab`'s actions as buttons (`ConveyFabTest`);
+  `Modifier.conveyPress`/`conveyLongPress` as a button with click and long-click actions
+  (`ConveyInteractionDesktopTest`).
+
+Everything else (the twelve stateful elements such as `ConveyField` and `ConveySlider`, and
+`ConveyCard`, `ConveyListItem`, `ConveyAvatar`, `ConveyTopBar`, `ConveyNavigationBar`) has no
+semantics test, so do not assume a screen built from it is usable with a screen reader.
+Per-component status is in [LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md).
 
 ## Getting started
 
@@ -107,8 +139,12 @@ verb/noun-aware physics from real sentence input, unique to this implementation.
 
 **Tested:** the enforcement registries, the lexicons and design solvers, and the other pure logic
 have unit tests, run by `.github/workflows/build.yml` on every pull request (see
-[docs/CI.md](docs/CI.md)). How the visual components render is checked by hand against a real
-display where each one's doc comment says so, not by automated UI tests.
+[docs/CI.md](docs/CI.md)). On desktop, Compose UI tests cover the semantics listed under
+Accessibility above and `ConveySystem`'s enforcement, and headless pixel checks
+(`ImageComposeScene`) cover `ConveyDesign` line placement, `ConveyBody` wrapping, `ConveySvoScene`
+and `ConveyMorph`'s content colour. Two of those pixel checks fail on `main` at the time of writing
+(see [AGENTS.md](AGENTS.md)). How the other visual components look is checked by hand against a
+real display where each one's doc comment says so, not by automated tests.
 
 **Not yet done, and said so where it matters:** the visual components haven't all been checked
 against a real display; no Maven Central coordinates yet; iOS and wasmJs targets build but aren't
@@ -116,9 +152,9 @@ broadly exercised the way the Android/desktop paths are.
 
 ## Building
 
-```
+~~~
 ./gradlew :convey:build --stacktrace
-```
+~~~
 
 See [AGENTS.md](AGENTS.md) for SDK requirements, target-by-target caveats, and the dev-loop
 modules (`dev-app`, `android-dev-app`, `hotswap`). `build.yml` runs this on every pull request.

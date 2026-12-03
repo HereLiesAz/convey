@@ -3,6 +3,7 @@ package compose.conveyance.foundation
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -13,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -21,6 +23,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.Consequence
+import com.hereliesaz.conveyance.Reversal
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.tokens.ConveyShape
@@ -245,6 +250,12 @@ fun <T : Any> rememberConveyReversalState(
  * @param windowMillis How long the residue stays reversible when this composable has to time the
  *   window itself (a [state] with no scope); null uses the state's own length. A state that times
  *   itself uses the length given to its constructor or to [ConveyReversalState.destroy].
+ * @param windowMillis How long the residue stays reversible. The framework's guidance is that
+ *   this should scale with the weight of what was destroyed — a single message is quick to
+ *   reconsider, a whole conversation deserves longer — so callers of this composable choose it
+ *   per call rather than this defaulting to one fixed value everywhere. For a destruction declared
+ *   as a conveyance-core `Act`, the overload taking `act` defaults this to core's window for the
+ *   act's scope instead.
  * @param residueHeight The collapsed height while showing [residueContent].
  * @param residueShape The collapsed shape while showing [residueContent].
  * @param undoLabel The action label of the residue and the text of the default residue. Reword
@@ -261,6 +272,81 @@ fun <T> ConveyReversal(
     modifier: Modifier = Modifier,
     undoLabel: String = "Undo",
     residueContent: @Composable () -> Unit = { androidx.compose.material3.Text(undoLabel) },
+    content: @Composable () -> Unit,
+) {
+    ConveyReversalHost(
+        item, state, windowMillis, residueHeight, residueShape, grammar, modifier,
+        context = ConveyReversalContext(act = null),
+        residueContent = residueContent,
+        content = content,
+    )
+}
+
+/**
+ * [ConveyReversal] for a destruction declared as a conveyance-core [Act]: the residue that
+ * renders [act]'s inverse, held for core's recovery window for the act's scope
+ * ([Reversal.windowMillis]: 4 s for a detail, 10 s for an item, 30 s for a collection, 60 s for
+ * everything) unless [windowMillis] says otherwise.
+ *
+ * [act] must be a reversible destruction, made by `Act.destroy` (which always carries an
+ * inverse). An irreversible one (`Act.destroyIrreversibly`) has nothing to restore and no
+ * window, so it is refused here with an [IllegalArgumentException]; offer it without a reversal.
+ * Offer the act itself from [content] with `ConveyOffer(act = act, ...)`, whose `onInvoke` calls
+ * [ConveyReversalState.destroy]:
+ *
+ * ```kotlin
+ * ConveyReversal(item = message, state = reversalState, act = deleteMessage) {
+ *     ConveyOffer(
+ *         act = deleteMessage,
+ *         purpose = "Delete this message",
+ *         phase = ConveyOfferPhase.Invite,
+ *         onInvoke = { reversalState.destroy(message) },
+ *     ) { Text("Delete") }
+ * }
+ * ```
+ */
+@Composable
+fun <T> ConveyReversal(
+    item: T,
+    state: ConveyReversalState<T>,
+    act: Act,
+    windowMillis: Long = Reversal.windowMillis(act),
+    residueHeight: Dp = 40.dp,
+    residueShape: Shape = ConveyShape.Small,
+    grammar: ConveyGrammar = LocalConveyGrammar.current,
+    modifier: Modifier = Modifier,
+    residueContent: @Composable () -> Unit = { ConveyReversalDefaultResidue() },
+    content: @Composable () -> Unit,
+) {
+    require(act.consequence is Consequence.Destroy && act.inverse != null) {
+        "ConveyReversal(act = ${act.id}): only a reversible destruction (Act.destroy) leaves a residue; " +
+            "${act.id} is a ${act.verb}${if (act.inverse == null) " with no inverse" else ""}."
+    }
+    ConveyReversalHost(
+        item, state, windowMillis, residueHeight, residueShape, grammar, modifier,
+        context = ConveyReversalContext(act = act),
+        residueContent = residueContent,
+        content = content,
+    )
+}
+
+/** What a [ConveyReversal] tells the content it wraps: that it is inside one, and for which act, if any. */
+internal class ConveyReversalContext(val act: Act?)
+
+/** The nearest enclosing [ConveyReversal]'s context, or null outside one. Read by `ConveyOffer(act = ...)`. */
+internal val LocalConveyReversalContext = staticCompositionLocalOf<ConveyReversalContext?> { null }
+
+@Composable
+private fun <T> ConveyReversalHost(
+    item: T,
+    state: ConveyReversalState<T>,
+    windowMillis: Long,
+    residueHeight: Dp,
+    residueShape: Shape,
+    grammar: ConveyGrammar,
+    modifier: Modifier,
+    context: ConveyReversalContext,
+    residueContent: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val isPending = state.pending == item
@@ -290,6 +376,10 @@ fun <T> ConveyReversal(
             Modifier
         },
     ) { pending ->
-        if (pending) residueContent() else content()
+        if (pending) {
+            residueContent()
+        } else {
+            CompositionLocalProvider(LocalConveyReversalContext provides context) { content() }
+        }
     }
 }

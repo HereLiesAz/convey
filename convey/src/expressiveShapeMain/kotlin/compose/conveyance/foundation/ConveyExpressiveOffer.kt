@@ -36,6 +36,12 @@ import compose.conveyance.tokens.ConveyPolygonShape
  * [targetColor]/[targetContentColor] default to [weight]'s own [ConveyColor.containerFor]/
  * [ConveyColor.contentFor] rather than [ConveyOffer]'s own `Color.Unspecified` default -- a
  * morphing outline with no fill has nothing for the morph to visibly read against.
+ *
+ * Known gap: [ConveyOffer] claims [weight] and presents the resolved level, but these two colour
+ * defaults are computed from the *declared* [weight] before the claim exists, so they do not follow
+ * a hero-of-the-hill demotion, and colour is the only channel they put emphasis on (canon retired
+ * hue as rank, `channels.hue-rank`). Content can read the resolved level from
+ * [compose.conveyance.LocalConveyResolvedWeight].
  */
 @Composable
 fun ConveyExpressiveOffer(

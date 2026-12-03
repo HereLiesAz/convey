@@ -42,19 +42,24 @@ import compose.conveyance.tokens.*
  *
  * ConveyStateHost(
  *     state = submitState,
+ *     targetShape = if (submitState == SubmitState.Idle) ConveyShape.Large else ConveyShape.Circle,
  *     grammar = grammar,
- * ) { state, scope ->
+ *     modifier = Modifier.conveyYield(
+ *         if (submitState == SubmitState.Loading) ConveyYield.Indeterminate() else ConveyYield.Idle,
+ *     ),
+ * ) { state ->
  *     when (state) {
- *         SubmitState.Idle -> scope.IdleButton(onClick = { submit() })
- *         SubmitState.Loading -> scope.Spinner()
- *         SubmitState.Success -> scope.Checkmark()
- *         SubmitState.Error -> scope.ErrorPulse()
+ *         SubmitState.Idle -> Text("Submit")
+ *         SubmitState.Loading -> Text("Submitting")
+ *         SubmitState.Success -> Icon(Icons.Default.Check, contentDescription = null)
+ *         SubmitState.Error -> Text("Try again")
  *     }
  * }
  * ```
  *
- * The button does not disappear when loading starts. THE BUTTON BECOMES THE SPINNER.
- * The spinner does not disappear when success happens. THE SPINNER BECOMES THE CHECKMARK.
+ * The button does not disappear when loading starts: it fills and compresses in place
+ * ([conveyYield]) instead of being swapped for a spinner. It does not disappear when success
+ * happens either: THE BUTTON BECOMES THE CHECKMARK.
  * The user's eye follows a single object through its journey. That is Conveyance.
  *
  * @param state The current state. Changes trigger morphs.

@@ -157,7 +157,7 @@ data class ConveyTabItem(
  * @param tabs The tabs, in order. An empty list renders nothing.
  * @param selectedIndex The selected tab; clamped into range.
  * @param onSelect Called with the index of an available tab that was pressed and is not already selected.
- * @param modifier Applied to the outer column. It declares the Law 4 jobs Locate, Navigate, Group,
+ * @param modifier Applied to the outer column. It declares the jobs (`employment.jobs`) Locate, Navigate, Group,
  *   Invite and Report.
  * @param state The state to render: [ConveyState.Blocked] leans toward the blocked target,
  *   [ConveyState.Refused] shakes the view and shows why. Every other state renders at rest.

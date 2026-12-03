@@ -5,16 +5,20 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.*
 import compose.conveyance.*
 import compose.conveyance.tokens.*
 
 /**
- * The morphing FAB — the canonical Conveyance hero element.
+ * The morphing FAB — the Manifesto's canonical example of one element across states. It declares
+ * no [compose.conveyance.ConveyWeight] of its own.
  *
  * The Manifesto's central example: "A FAB expanding into a menu doesn't just look alive —
  * it shows you what just happened and where to go next."
@@ -30,7 +34,11 @@ import compose.conveyance.tokens.*
  *
  * Implementation:
  * - Collapsed: Circle, [collapsedSize], shows [collapsedIcon]
- * - Expanded: [expandedShape], [expandedWidth] × [expandedHeight], shows [actions]
+ * - Expanded: [expandedShape], [expandedWidth] × [expandedHeight], shows [actions]. When
+ *   [expandedHeight] is [Dp.Unspecified] (the default) the expanded height is the actions' own
+ *   height (never less than [collapsedSize]), so no action is clipped; that height is not animated.
+ * - Each action is a row with its icon and its [ConveyFabAction.label], one button each for
+ *   accessibility services, labelled with that label
  * - Morphs use the "morph" grammar meaning between these two states
  * - Icon rotates to signal state (+ → × or custom)
  *
@@ -75,10 +83,16 @@ fun ConveyFab(
     )
 
     val animatedHeight by animateFloatAsState(
-        targetValue = collapsedSize.value,
+        targetValue = if (expanded && expandedHeight.isSpecified) expandedHeight.value else collapsedSize.value,
         animationSpec = morphSpec,
         label = "ConveyFab.height",
     )
+    // An unspecified expanded height sizes the surface to its actions instead of clipping them.
+    val sized = if (expanded && !expandedHeight.isSpecified) {
+        Modifier.width(animatedWidth.dp).heightIn(min = collapsedSize)
+    } else {
+        Modifier.size(width = animatedWidth.dp, height = animatedHeight.dp)
+    }
 
     val morphShape = rememberAnimatedMorphShape(
         targetShape = if (expanded) expandedShape else collapsedShape,
@@ -108,7 +122,7 @@ fun ConveyFab(
 
     Box(
         modifier = modifier
-            .size(width = animatedWidth.dp, height = animatedHeight.dp)
+            .then(sized)
             .clip(morphShape)
             .drawBehind { drawRect(animatedColor) }
             .clickable(onClick = onToggle),
@@ -117,7 +131,7 @@ fun ConveyFab(
         if (expanded) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .alpha(actionsAlpha),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.Start,
@@ -128,7 +142,10 @@ fun ConveyFab(
                         contentColor = contentColor,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { action.onClick(); onToggle() }
+                            .clickable(onClickLabel = action.label, role = Role.Button) {
+                                action.onClick()
+                                onToggle()
+                            }
                             .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small),
                     )
                     if (index < actions.lastIndex) {
@@ -173,6 +190,7 @@ private fun FabActionRow(
                     contentAlignment = Alignment.Center,
                 ) { icon() }
             }
+            Text(action.label)
         }
     }
 }
@@ -189,8 +207,3 @@ data class ConveyFabAction(
     val icon: (@Composable () -> Unit)? = null,
     val onClick: () -> Unit,
 )
-
-// ── Utility ───────────────────────────────────────────────────────────────────
-
-private fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifier =
-    this.then(Modifier.graphicsLayer(block))

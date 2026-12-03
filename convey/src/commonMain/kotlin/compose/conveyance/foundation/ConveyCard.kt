@@ -53,7 +53,8 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
 import compose.conveyance.conveyRipple
-import compose.conveyance.conveyWeight
+import compose.conveyance.LocalConveyResolvedWeight
+import compose.conveyance.presentedConveyWeight
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
@@ -65,8 +66,8 @@ internal fun cardGateText(state: ConveyState, labels: ConveyLabels): String? =
 /**
  * A weight-aware container surface.
  *
- * Per the channel table (Part IV of the framework spec), elevation is not a taste choice here —
- * it carries a specific meaning: "things that float can be dismissed; things that are flush
+ * Per `channels.elevation-reversibility` (the canon's `docs/SPEC-CLAUSES.md`), elevation is not a
+ * taste choice here — it carries a specific meaning: "things that float can be dismissed; things that are flush
  * cannot." [elevation] should say something true about this card, not just look nice: a card the
  * person can swipe away or that sits above a modal-free flow floats; a card that's a fixed,
  * permanent part of the layout (a settings section, a form group) sits flush at
@@ -107,7 +108,11 @@ internal fun cardGateText(state: ConveyState, labels: ConveyLabels): String? =
  * [ConveyState.Selected], and the state's reason as `stateDescription`. A static card publishes
  * nothing except such a reason.
  *
- * @param weight This card's position in the visual hierarchy. See [ConveyWeight].
+ * @param weight The card's declared emphasis, kept for compatibility. Emphasis belongs to Acts
+ *   ([ConveyOffer]), not to a surface; the card still claims it in the surrounding system, and
+ *   what it presents is the resolved level: its content reads it from
+ *   [compose.conveyance.LocalConveyResolvedWeight] and the card publishes it as
+ *   [compose.conveyance.ConveyResolvedWeightKey]. The card draws nothing from it. See [ConveyWeight].
  * @param elevation Shadow depth — see the doc above for what it actually communicates. Use
  *   [compose.conveyance.tokens.ConveySize.Elevation]'s tokens, not an arbitrary value. A
  *   [ConveyState.Residue] card is flat.
@@ -147,6 +152,8 @@ fun ConveyCard(
     undoLabel: String = DefaultUndoLabel,
     content: @Composable () -> Unit,
 ) {
+    // A compatibility claim: present only the resolved level, never the declaration.
+    val emphasis = presentedConveyWeight(weight)
     val residue = state == ConveyState.Residue
     val selected = state == ConveyState.Selected
     val cardShape = resolveShape(shape, ConveyShape.Medium, style) { it.surface }
@@ -228,7 +235,7 @@ fun ConveyCard(
         modifier = modifier
             .conveyStateMotion(state = state, lean = 10.dp, yieldFill = Color.Transparent, grammar = grammar)
             .defaultMinSize(minHeight = minHeight * (1f - collapse))
-            .conveyWeight(weight)
+            .then(emphasis.modifier)
             .shadow(elevation = elevation * (1f - collapse), shape = cardShape)
             .clip(cardShape)
             .background(background)
@@ -241,7 +248,10 @@ fun ConveyCard(
             .then(interactionModifier)
             .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Medium - 10.dp * collapse),
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
+        CompositionLocalProvider(
+            LocalContentColor provides contentColor,
+            LocalConveyResolvedWeight provides emphasis.resolved,
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(ConveySize.Small)) {
                 Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = false)) { content() }
                 if (gate > 0.01f && gateShown != null) {

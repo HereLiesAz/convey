@@ -30,8 +30,10 @@ minor release with a `@Deprecated` replacement.
 
 The three repositories are versioned independently. `convey-web` ports this library's vocabulary
 (motion tokens, the 22-case verb classification, the registry shapes) and states where the ports
-differ; `AGENTS.md` here and there carry the parity notes. No compatibility matrix across the three
-is published, so pin all three by tag when you depend on more than one.
+differ; `AGENTS.md` here and there carry the parity notes. Which tags pair with which, and how the
+vocabularies line up where the names differ, is recorded (as dated observations, not a promise) in
+the canon's [`docs/COMPATIBILITY.md`](https://github.com/HereLiesAz/Conveyance/blob/main/docs/COMPATIBILITY.md).
+Pin each repository by tag when you depend on more than one.
 
 ## Coordinates, and why the package stays `compose.conveyance`
 
@@ -50,6 +52,43 @@ The root artifact is `compose.conveyance:convey`; each target publishes `convey-
 `convey-iossimulatorarm64`). Published from a Linux host the iOS targets are absent, which is why
 `publish-packages.yml` runs on macOS.
 
+## The conveyance-core dependency
+
+Convey depends on one artifact of the canon repository: `conveyance-core` (package
+`com.hereliesaz.conveyance`), the `Act` model that `ConveyOffer(act = ...)`,
+`ConveyReversal(act = ...)` and `ConveyAct.kt` use. It is an `api` dependency of `commonMain`, so
+it appears in this library's published metadata and a consumer compiles against its types.
+
+| | |
+|---|---|
+| Coordinate | `com.github.HereLiesAz.Conveyance:conveyance-core` (JitPack's spelling for a module of a multi-module repository) |
+| Version | `conveyanceCore` in `gradle/libs.versions.toml`, the one place it is written |
+| Pinned to | `0.5.4`, the first Conveyance tag carrying the Act API. Moving to a later release is that line and nothing else |
+| Repository | `maven("https://jitpack.io")` in `settings.gradle.kts`, filtered to groups matching `com\.github\.HereLiesAz.*` so nothing else is looked up there |
+
+Both libraries are built by Kotlin 2.4.21, which matters for the klib targets (wasmJs, iOS): a klib
+compiled by a newer Kotlin than the consumer's does not link. Keep the two Kotlin pins equal, or
+this one newer, when moving either.
+
+Consumers need JitPack too. A build that resolves Convey (from JitPack or GitHub Packages) has to
+be able to resolve `conveyance-core` from JitPack, so it declares `maven("https://jitpack.io")`
+as well.
+
+**iOS.** Core's JitPack build runs on Linux and carries no iOS klibs (Conveyance's
+`conveyance-core/README.md` says so); only its GitHub Packages release, built on macOS, does.
+This repository's Linux CI and its JitPack build skip iOS (`kotlin.native.ignoreDisabledTargets`),
+so they are unaffected, but `publish-packages.yml` runs on macOS and compiles the iOS targets: it
+cannot publish until it resolves a `conveyance-core` that has iOS variants. That needs a core
+release with iOS klibs (a tag published from macOS) and, if it is on GitHub Packages rather than
+JitPack, that repository and a `read:packages` token in this build.
+
+**Not verified here.** The environment this was written in could not reach JitPack or Google's
+Maven repository, so the coordinate above was not seen resolving and no Gradle build ran with it.
+Conveyance's `docs/PUBLISHING.md` also records a resolution problem with its split-module
+(`-android`/`-desktop`) JitPack layout for consumers with several Kotlin targets, seen with the
+composable sets; whether `conveyance-core` hits it from this build is shown by CI's first run, and
+the per-target exclude that document gives is the fix if it does.
+
 ## What ships, and the licences that go with it
 
 | Content | Licence | Where the text travels |
@@ -58,6 +97,7 @@ The root artifact is `compose.conveyance:convey`; each target publishes `convey-
 | WordNet-derived verb and noun lexicon data (`internal/ConveyVerbData.kt`, `ConveyNounData.kt`) | Princeton WordNet 3.0 licence, whose notice must appear on all copies | `docs/THIRD_PARTY_NOTICES.md`; POM `licenses` |
 | VerbNet 3.3 | Not redistributed: only a computed byproduct of it is embedded, as `THIRD_PARTY_NOTICES.md` explains | `docs/THIRD_PARTY_NOTICES.md` |
 | The Azrienoch typeface (a Modified Version of Roboto Flex) | SIL OFL 1.1 | `docs/Azrienoch-OFL.txt`; POM `licenses` |
+| `conveyance-core` | Apache 2.0, the same owner | Not bundled: a separate artifact with its own POM, resolved as a dependency |
 
 The build's `prepareLicenseResources` task copies `LICENSE`, `THIRD_PARTY_NOTICES.md` and
 `Azrienoch-OFL.txt` into two places:
