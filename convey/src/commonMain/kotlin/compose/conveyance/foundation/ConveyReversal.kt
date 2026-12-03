@@ -249,13 +249,9 @@ fun <T : Any> rememberConveyReversalState(
  *
  * @param windowMillis How long the residue stays reversible when this composable has to time the
  *   window itself (a [state] with no scope); null uses the state's own length. A state that times
- *   itself uses the length given to its constructor or to [ConveyReversalState.destroy].
- * @param windowMillis How long the residue stays reversible. The framework's guidance is that
- *   this should scale with the weight of what was destroyed — a single message is quick to
- *   reconsider, a whole conversation deserves longer — so callers of this composable choose it
- *   per call rather than this defaulting to one fixed value everywhere. For a destruction declared
- *   as a conveyance-core `Act`, the overload taking `act` defaults this to core's window for the
- *   act's scope instead.
+ *   itself uses the length given to its constructor or to [ConveyReversalState.destroy]. For a
+ *   destruction declared as a conveyance-core `Act`, the overload taking `act` defaults this to
+ *   core's window for the act's scope instead.
  * @param residueHeight The collapsed height while showing [residueContent].
  * @param residueShape The collapsed shape while showing [residueContent].
  * @param undoLabel The action label of the residue and the text of the default residue. Reword
@@ -277,6 +273,7 @@ fun <T> ConveyReversal(
     ConveyReversalHost(
         item, state, windowMillis, residueHeight, residueShape, grammar, modifier,
         context = ConveyReversalContext(act = null),
+        undoLabel = undoLabel,
         residueContent = residueContent,
         content = content,
     )
@@ -315,7 +312,8 @@ fun <T> ConveyReversal(
     residueShape: Shape = ConveyShape.Small,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     modifier: Modifier = Modifier,
-    residueContent: @Composable () -> Unit = { ConveyReversalDefaultResidue() },
+    undoLabel: String = "Undo",
+    residueContent: @Composable () -> Unit = { androidx.compose.material3.Text(undoLabel) },
     content: @Composable () -> Unit,
 ) {
     require(act.consequence is Consequence.Destroy && act.inverse != null) {
@@ -325,6 +323,7 @@ fun <T> ConveyReversal(
     ConveyReversalHost(
         item, state, windowMillis, residueHeight, residueShape, grammar, modifier,
         context = ConveyReversalContext(act = act),
+        undoLabel = undoLabel,
         residueContent = residueContent,
         content = content,
     )
@@ -340,12 +339,13 @@ internal val LocalConveyReversalContext = staticCompositionLocalOf<ConveyReversa
 private fun <T> ConveyReversalHost(
     item: T,
     state: ConveyReversalState<T>,
-    windowMillis: Long,
+    windowMillis: Long?,
     residueHeight: Dp,
     residueShape: Shape,
     grammar: ConveyGrammar,
     modifier: Modifier,
     context: ConveyReversalContext,
+    undoLabel: String,
     residueContent: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
