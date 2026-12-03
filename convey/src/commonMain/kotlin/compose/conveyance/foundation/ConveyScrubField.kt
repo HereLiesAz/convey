@@ -51,6 +51,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -367,7 +370,8 @@ internal fun conveyScrubOutlineShape(shape: ConveyScrubShape, diameter: Dp): Sha
  *   one way, and typed numbers that would move it the other way are refused.
  * - The dot sits under the finger along the axes the field may move on: with one axis it stays on
  *   the field's centre line, with a single direction it stops at the field's centre rather than
- *   cross to the forbidden side.
+ *   cross to the forbidden side. It is placed from the field's centre as laid out now, so a
+ *   longer number that widens the field does not move it off the finger.
  * - Tap (or Enter, or the accessibility click) to type a number. Enter or Done, or moving focus
  *   away, commits it; Escape cancels. Text that is not a number, or that the direction forbids,
  *   is refused in place (one shake, `refuse`) and the number is restored.
@@ -472,6 +476,13 @@ fun ConveyScrubField(
     var springing by remember { mutableStateOf(false) }
     var springGeneration by remember { mutableIntStateOf(0) }
     var editHadFocus by remember { mutableStateOf(false) }
+    // While a drag is live: where it went down, in window coordinates, and the drag as the field
+    // takes it. The dot is drawn from these against the field's centre as laid out now, so a
+    // longer number that widens the field does not pull the dot out from under the finger.
+    var dragDownWindow by remember { mutableStateOf<Offset?>(null) }
+    var dragConstrained by remember { mutableStateOf(Offset.Zero) }
+    val outerCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val fieldCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val fieldFocus = remember { FocusRequester() }
     val editFocus = remember { FocusRequester() }
 
@@ -547,6 +558,14 @@ fun ConveyScrubField(
         }
     }
 
+    // The live dot, from the outer box's centre, or null when no drag is live.
+    fun liveDot(): Offset? {
+        val down = dragDownWindow ?: return null
+        val outer = outerCoords[0]?.takeIf { it.isAttached } ?: return dragConstrained
+        val centre = Offset(outer.size.width / 2f, outer.size.height / 2f)
+        return conveyScrubProject(outer.windowToLocal(down) - centre, axis) + dragConstrained
+    }
+
     val keyDelta = if (step > 0f) step else (valueRange.endInclusive - valueRange.start) / 100f
     val lineColor = colors.tether
     val active = dragging || springing
@@ -563,9 +582,10 @@ fun ConveyScrubField(
                 state = if (refusing) ConveyState.Refused else ConveyState.Rest,
                 grammar = grammar,
             )
+            .onGloballyPositioned { outerCoords[0] = it }
             .drawWithContent {
                 val centre = Offset(this.size.width / 2f, this.size.height / 2f)
-                val dot = centre + Offset(dotX.value, dotY.value)
+                val dot = centre + (liveDot() ?: Offset(dotX.value, dotY.value))
                 if ((dot - centre).getDistance() > 0.5f) {
                     drawLine(
                         color = lineColor,
@@ -616,15 +636,16 @@ fun ConveyScrubField(
                     change(conveyScrubResolve(latestValue + steps * keyDelta, valueRange, step))
                     true
                 }
+                .onGloballyPositioned { fieldCoords[0] = it }
                 .pointerInput(axis, direction, valueRange, step, valuePerDp, metrics) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         if (editing) return@awaitEachGesture
-                        val centre = Offset(this.size.width / 2f, this.size.height / 2f)
                         val slop = viewConfiguration.touchSlop
+                        val downWindow = fieldCoords[0]?.takeIf { it.isAttached }?.localToWindow(down.position)
                         var dragged = false
                         var start = latestValue
-                        val base = conveyScrubProject(down.position - centre, axis)
+                        var total = Offset.Zero
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Main)
                             val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -632,29 +653,34 @@ fun ConveyScrubField(
                                 pointer.consume()
                                 break
                             }
-                            val delta = pointer.position - down.position
-                            if (!dragged && delta.getDistance() > slop) {
+                            total += pointer.positionChangeIgnoreConsumed()
+                            if (!dragged && total.getDistance() > slop) {
                                 dragged = true
                                 dragging = true
                                 returning?.cancel()
                                 start = latestValue
+                                dragDownWindow = downWindow ?: Offset.Zero
                                 fieldFocus.requestFocus()
                             }
                             if (dragged) {
                                 pointer.consume()
-                                val constrained = conveyScrubConstrain(delta, axis, direction)
-                                val dot = base + constrained
-                                scope.launch {
-                                    dotX.snapTo(dot.x)
-                                    dotY.snapTo(dot.y)
-                                }
+                                val constrained = conveyScrubConstrain(total, axis, direction)
+                                dragConstrained = constrained
                                 val dp = Offset(constrained.x / density.density, constrained.y / density.density)
                                 change(conveyScrubValueFor(start, dp, valuePerDp, valueRange, step))
                             }
                         }
                         if (dragged) {
                             dragging = false
-                            release()
+                            val last = liveDot() ?: Offset.Zero
+                            scope.launch {
+                                // Hand the dot from the live drag to the spring without a frame at home.
+                                dotX.snapTo(last.x)
+                                dotY.snapTo(last.y)
+                                dragDownWindow = null
+                                dragConstrained = Offset.Zero
+                                release()
+                            }
                             latestOnFinished?.invoke()
                         } else {
                             startEditing()
