@@ -64,7 +64,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
@@ -196,7 +196,11 @@ fun ConveyRail(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .conveyEmployment(ConveyJob.Locate, ConveyJob.Progress, ConveyJob.Report, ConveyJob.Navigate)
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Progress, ConveyJob.Report, ConveyJob.Navigate),
+                derived = setOf(ConveyJob.Locate),
+                ambient = false,
+            )
             .semantics {
                 stateDescription = railSummary(currentIndex, steps.map { it.label })
                 liveRegion = LiveRegionMode.Polite

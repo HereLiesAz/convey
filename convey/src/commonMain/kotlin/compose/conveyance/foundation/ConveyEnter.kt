@@ -56,8 +56,8 @@ import compose.conveyance.LocalConveyGrammar
  *
  * @param key Identifies which origin to grow from. Must match the key passed to
  *   [Modifier.conveyOrigin] on the element that led here.
- * @param registry Where origins are recorded. Defaults to the ambient one; only override this
- *   if [Modifier.conveyOrigin] elsewhere is also using a non-default registry.
+ * @param registry Where origins are recorded. Defaults to the nearest [compose.conveyance.ConveySystem]'s;
+ *   only override this if [Modifier.conveyOrigin] elsewhere is also using a non-default registry.
  * @param grammar Motion vocabulary. Uses the "navigate" meaning — this literally is one.
  * @param content The destination's content. Composed once and grown into; it does not receive
  *   the animation progress, since [ConveyEnter] applies it to the whole box, not per-element.
@@ -135,6 +135,13 @@ class ConveyOriginRegistry {
     fun boundsFor(key: Any): Rect? = bounds[key]
 }
 
+/**
+ * The [ConveyOriginRegistry] of the nearest [compose.conveyance.ConveySystem], so two windows or
+ * screens can each have an origin keyed `"message-1"` without growing from each other's rows.
+ *
+ * Outside any system this is one registry shared by everything in the process; wrap a surface in
+ * [compose.conveyance.ConveySystem] (or provide your own registry here) before keys could collide.
+ */
 val LocalConveyOriginRegistry = staticCompositionLocalOf { ConveyOriginRegistry() }
 
 private fun lerp(start: Float, stop: Float, fraction: Float): Float = start + (stop - start) * fraction

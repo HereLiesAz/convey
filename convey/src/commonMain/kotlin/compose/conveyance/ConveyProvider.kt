@@ -9,6 +9,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
+import compose.conveyance.foundation.ConveyEscortRegistry
+import compose.conveyance.foundation.ConveyOriginRegistry
+import compose.conveyance.foundation.LocalConveyEscortRegistry
+import compose.conveyance.foundation.LocalConveyOriginRegistry
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -21,7 +25,9 @@ import kotlinx.coroutines.flow.collectLatest
  * Without [ConveySystem], Convey composables still render: they use [ConveyGrammar.Default]
  * and skip enforcement. With it, the contract is active, and each surface gets its own
  * registries ([LocalConveyWeightRegistry], [LocalConveyEmploymentRegistry],
- * [LocalConveyPracticeRegistry]), so two windows or two screens never count against each other.
+ * [LocalConveyPracticeRegistry], [compose.conveyance.foundation.LocalConveyEscortRegistry],
+ * [compose.conveyance.foundation.LocalConveyOriginRegistry]), so two windows or two screens never
+ * count against, or escort to, each other.
  *
  * A violation is reported to [onViolation], or to the platform log when that is not supplied.
  * It never throws unless you pass `strict = true`, so a design finding cannot crash a shipped app.
@@ -77,6 +83,8 @@ fun ConveySystem(
     val weights = remember { ConveyWeightRegistry() }
     val employment = remember { ConveyEmploymentRegistry() }
     val practice = remember { ConveyPracticeRegistry() }
+    val escorts = remember { ConveyEscortRegistry() }
+    val origins = remember { ConveyOriginRegistry() }
     // Assigned during composition, not in a SideEffect: a child's DisposableEffect runs before the
     // parent's SideEffect on the first pass, and its first finding must already use these.
     weights.enforce = enforceHierarchy
@@ -101,6 +109,8 @@ fun ConveySystem(
         LocalConveyWeightRegistry provides weights,
         LocalConveyEmploymentRegistry provides employment,
         LocalConveyPracticeRegistry provides practice,
+        LocalConveyEscortRegistry provides escorts,
+        LocalConveyOriginRegistry provides origins,
         LocalConveyViolationHandler provides handler,
     ) {
         if (motionPolicy != null) {

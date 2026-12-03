@@ -55,7 +55,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlinx.coroutines.delay
@@ -272,11 +272,10 @@ fun ConveyChoice(
 
     Column(
         modifier = modifier
-            .conveyEmployment(
-                ConveyJob.Invite,
-                ConveyJob.Group,
-                ConveyJob.Report,
-                ConveyJob.Warn,
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Group, ConveyJob.Report, ConveyJob.Warn),
+                derived = setOf(ConveyJob.Invite),
+                ambient = false,
             )
             .conveyStateMotion(
                 state = groupMotion,

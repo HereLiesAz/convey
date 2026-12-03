@@ -3,6 +3,7 @@ package compose.conveyance.foundation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -11,8 +12,17 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 
 /**
@@ -56,15 +66,27 @@ sealed interface ConveyYield {
 
 /**
  * Applies [yield]'s deformation directly to this element: a proportional or rhythmic fill drawn
- * behind [Modifier]'s content, plus a slight compression while engaged — the same channel
- * (deformation), the same element, for every kind of load. See [ConveyYield] for the states.
+ * over the element's content as a translucent wash, plus a slight compression while engaged: the
+ * same channel (deformation), the same element, for every kind of load. See [ConveyYield] for the
+ * states.
  *
- * @param fillColor The deformation's fill color. Defaults to a low-alpha overlay so it reads
- *   against any content color without callers needing to match their own palette.
+ * While engaged the element also publishes a progress range to assistive technology: the
+ * fraction for [ConveyYield.Determinate], and an indeterminate range for
+ * [ConveyYield.Indeterminate], so the work is not visible only to people who can see the fill.
+ *
+ * @param fillColor The deformation's fill color. Unspecified (the default) is the ambient
+ *   [LocalContentColor] at a low alpha: always a different colour from the element's own
+ *   background, on a light surface and on a dark one.
+ * @param shape The element's shape. The fill is clipped to it, so a round or polygonal element
+ *   is not washed by a rectangle. Defaults to the full rectangle.
+ * @param announce Whether to publish the progress range. Components that already publish their
+ *   own state pass false so two descriptions do not compete on one node.
  */
 fun Modifier.conveyYield(
     yield: ConveyYield,
     fillColor: Color = Color.Unspecified,
+    shape: Shape = RectangleShape,
+    announce: Boolean = true,
 ): Modifier = this.composed {
     val fraction = remember { Animatable(0f) }
     val scale = remember { Animatable(1f) }
@@ -90,16 +112,44 @@ fun Modifier.conveyYield(
         }
     }
 
-    val resolvedFill = if (fillColor == Color.Unspecified) Color.Black.copy(alpha = 0.12f) else fillColor
+    val resolvedFill = yieldFillColor(fillColor, LocalContentColor.current)
+    val range = if (announce) yieldRangeInfo(yield) else null
 
     this
+        .then(if (range != null) Modifier.semantics { progressBarRangeInfo = range } else Modifier)
         .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
         .drawWithContent {
             drawContent()
             if (fraction.value > 0f) {
-                drawYieldFill(resolvedFill, fraction.value)
+                clipToShape(shape) { drawYieldFill(resolvedFill, fraction.value) }
             }
         }
+}
+
+/**
+ * The fill [conveyYield] draws: [requested], or the ambient content colour washed to a quarter
+ * of its strength when none was given. A fixed black wash at 12% was about 1.04:1 against the
+ * library's own dark surface; the content colour contrasts with whatever surface it sits on.
+ */
+internal fun yieldFillColor(requested: Color, ambientContent: Color): Color =
+    if (requested.isSpecified) requested else ambientContent.copy(alpha = ambientContent.alpha * YIELD_WASH_ALPHA)
+
+private const val YIELD_WASH_ALPHA = 0.25f
+
+/** The progress range [conveyYield] announces for [yield], or null while idle. */
+internal fun yieldRangeInfo(yield: ConveyYield): ProgressBarRangeInfo? = when (yield) {
+    ConveyYield.Idle -> null
+    is ConveyYield.Determinate -> ProgressBarRangeInfo(yield.progress.coerceIn(0f, 1f), 0f..1f)
+    is ConveyYield.Indeterminate -> ProgressBarRangeInfo.Indeterminate
+}
+
+/** Runs [block] with drawing clipped to [shape]'s outline in the current size. */
+private fun DrawScope.clipToShape(shape: Shape, block: DrawScope.() -> Unit) {
+    when (val outline = shape.createOutline(size, layoutDirection, this)) {
+        is Outline.Rectangle -> block()
+        is Outline.Rounded -> clipPath(Path().apply { addRoundRect(outline.roundRect) }) { block() }
+        is Outline.Generic -> clipPath(outline.path) { block() }
+    }
 }
 
 /**
