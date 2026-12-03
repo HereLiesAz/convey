@@ -82,30 +82,49 @@ map and public-API-level detail):
   `foundation/ConveyStateMotion` its engine. Both have unit tests, but at the time they were
   written no Gradle build had been run against them (the sandbox could not resolve dependencies);
   treat them as unverified until a desktop `:convey:desktopTest` run passes.
-- `ConveyWeight` — visual-hierarchy enforcement (Hero/Primary/Secondary/Ghost) with a registry
-  that reports a violated constraint (e.g. two Heroes) through `ConveySystem(onViolation = ...)`,
-  or, when none is supplied, through `defaultViolationHandler()`. That default is deliberately
-  **asymmetric across targets**, because the targets are: Android has a runtime debug/release signal
-  (the host app's `FLAG_DEBUGGABLE`, read once at process start by `ConveyInitProvider` — the
-  AGP 9 library plugin generates no `BuildConfig`) and throws `ConveyViolationException` in debug while logging in release;
-  JVM desktop, wasmJs and iOS have no equivalent reliable release-mode flag and therefore always
-  throw. Passing an `onViolation` is the supported way to get logging on those targets. Note also
-  that `ConveyGrammar`'s own fail-fast on an undeclared meaning is a plain unconditional
-  `error(...)` — it throws everywhere, in every build type, and does not route through the
-  violation handler at all. `ConveyWeight.Ghost` is a decorative/inert hierarchy tier and is
-  unrelated to the manifesto's own "Ghost" undo-residue idea (implemented here as
-  `ConveyReversal`); see that enum entry's own doc comment.
-- `ConveyEmployment` — Law 4 enforcement: every element declares at least 4 of the 11 `ConveyJob`s
-  or is explicitly `ambient` (budgeted per surface), via the same registry pattern as `ConveyWeight`.
+- `ConveyWeight` — the canon's five-level emphasis outline (`Heroic`/`Primary`/`Secondary`/`Tertiary`/
+  `Supporting`), matching convey-web's `weight.ts`: there is **no quota on any level but `Heroic`**
+  (`emphasis.no-quota`), and a second visible `Heroic` demotes the whole outline one rung
+  (`emphasis.hero-of-the-hill`, floored at `Supporting`). Declarations are never rewritten:
+  `ConveyWeightRegistry.declaredWeight` is what was said and `resolvedWeight` what the outline can
+  present (`emphasis.declared-vs-resolved`), also on `ConveyWeightClaim.resolved` from
+  `rememberConveyWeightClaim`. The registry counts only elements that are placed on screen with a
+  non-empty area (`Modifier.conveyWeight` reports that), and each `ConveySystem` has its own
+  registry; outside a system nothing is tracked. A contest is reported once, after it has outlasted
+  `ConveyWeightRegistry.SETTLE_MILLIS` (a screen transition overlaps two Heroics for a moment).
+  **Findings never throw by default**: they go to `ConveySystem(onViolation = ...)` or, when none is
+  supplied, to the platform log (`defaultViolationHandler()`), identically on every target — there is
+  no debug/release inference (the old `ConveyInitProvider` and `FLAG_DEBUGGABLE` read are gone).
+  Throwing is opt-in: `ConveySystem(strict = true)` throws `ConveyViolationException` after
+  reporting. `ConveyGrammar`'s own fail-fast on an undeclared meaning is separate: a plain
+  unconditional `error(...)` that throws everywhere and does not route through the handler. `Ghost`
+  is no longer a weight (a deprecated `ConveyWeight.Ghost` alias maps to `Supporting`); "Ghost" now
+  means only the manifesto's undo-residue idea, implemented as `ConveyReversal`.
+- `ConveyEmployment` — `employment.four-jobs`: an element earns at least 4 distinct jobs or declares
+  itself `ambient`. Twelve `ConveyJob`s; `Invite`/`Locate`/`Identify`/`Receive` are *derived* and
+  cannot be declared by hand (declaring one credits nothing and is reported); a component credits
+  them through `conveyEmploymentOf(declared, derived, ambient)`. An ambient element that also
+  declares jobs or offers an Act is reported as `AmbientThatWorks`. The per-surface ambient budget is
+  gone (canon retired it). The registry is per `ConveySystem`; reporting goes through the same handler.
 - `ConveyPractice` — practice-decay (§6.3): `ConveyPracticeRegistry` counts an element's genuine
-  operations; `conveyPracticeDecay()` turns that into a `1f->floor` multiplier spent two ways —
-  `AnimationSpec.decayed()` shortens a tween/stiffens a spring, `conveyPracticedAffordance()`
-  silences a Tell after the first real operation. In-memory/session-scoped by default; `seed()`
-  is the hook for an app's own persistence.
-- `ConveyAffordance` — self-revealing interactivity (teaches a gesture once, then stops).
-- `ConveyInteraction` — ripple, press, long-press, swipe, grammar-driven.
-- `ConveyTransform` — scale/lift/rotate/slide transforms, grammar-driven.
-- `ConveyMorph` — persistent-identity morphing between shapes and colors.
+  operations and remembers which Tells were taught; `conveyPracticeDecay()` turns a count into a
+  `1f->floor` multiplier spent two ways — `AnimationSpec.decayed()` shortens a tween/stiffens a
+  spring, `conveyPracticedAffordance()` plays a Tell at most once per registry and silences it once
+  the key has operated. In-memory, per `ConveySystem`; `seed()`/`markTaught()` are the hooks for an
+  app's own persistence.
+- `ConveyAffordance` — self-revealing interactivity: a hint plays once per composition and `key`
+  (use `conveyPracticedAffordance` for once per session), through a grammar meaning, and not at all
+  under `ConveyMotionPolicy.Rest`; a `DragHint` loops only under `Full`.
+- `ConveyInteraction` — ripple, press, long-press, swipe, grammar-driven. They observe the pointer
+  without consuming it (`observePresses`, initial pass), so ripple, press and a click can share one
+  element. `conveyPress(onClick = ...)` publishes a button role, focus and keyboard activation;
+  `conveyLongPress` times from the press on the frame clock; `conveySwipe` shows an offset that is a
+  function of finger travel (`ConveySwipeMath`), works on either axis, and a cancelled drag never fires.
+  Pointer hit areas are extended to Compose's 48dp minimum touch target, not by layout.
+- `ConveyTransform` — scale/lift/rotate/slide transforms, grammar-driven; dp offsets are converted to
+  pixels in the graphics layer.
+- `ConveyMorph` — persistent-identity morphing between shapes and colors; `contentColor` defaults to
+  the better of black or white on the container.
 - `ConveyLife` — continuous idle motion for chrome that should read as "alive."
 - `ConveyKineticText` — per-glyph kinetic text; also `ConveyKineticSentence`, which drives
   per-word motion from `ConveyVerb`'s classification of each word.
@@ -150,7 +169,7 @@ map and public-API-level detail):
 `ConveyEscort` (replaces disabled controls — a blocked act shakes and travels to its gate's
 location instead of greying out), `ConveyReversal` (replaces confirm dialogs/undo snackbars —
 a destroyed item collapses to a reversible residue in place; not `ConveyGhost`, since
-`ConveyWeight.Ghost` already names a different, unrelated concept), `ConveyYield` (replaces
+the old `ConveyWeight.Ghost` tier is gone, and "Ghost" now means only this), `ConveyYield` (replaces
 spinners/progress bars — the engaged element fills and compresses in place instead of a separate
 progress object appearing beside it), `ConveyMigration` (replaces empty-state illustrations —
 an empty collection's creation control sits full-size and centered, then relocates to its
@@ -223,8 +242,8 @@ an invented hue set — deliberate parity with the wider Conveyance ecosystem's 
 [`conveyance-expressive`](https://github.com/HereLiesAz/conveyance-expressive) composable-set
 library's `ExpressiveRole` container colors, one of that ecosystem's five real, physically/
 spec-grounded style systems (`-h2g2`, `-expressive`, `-liquid`, `-bacterium`, `-space`).
-`SurfaceContainer*` are computed by alpha-blending `Primary` over `Surface` at M3's own
-per-elevation overlay opacities rather than hand-picked hex literals. `ConveyExpressiveShape`
+`Surface` and `SurfaceContainer*` are the published M3 dark tokens (Neutral 6/10/12/17/22), checked
+against androidx's `ColorDarkTokens`; `Warning`/`Success` are hand-picked, since M3 has neither role. `ConveyExpressiveShape`
 (also in `tokens/`) is the real M3 Expressive 35-polygon `MaterialShapes` vocabulary, ported
 directly from Google's own AOSP `MaterialShapes.kt` source (Apache 2.0, see
 `docs/THIRD_PARTY_NOTICES.md`) rather than depended on through the `androidx.compose.material3`

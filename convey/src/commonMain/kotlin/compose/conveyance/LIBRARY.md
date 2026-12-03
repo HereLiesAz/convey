@@ -53,28 +53,33 @@ The user never sees a new element appear. They see their action acknowledged by 
 **3. Hierarchy is enforced, not suggested.**
 
 ```kotlin
-// This reports a violation if another Hero exists on the same surface:
-Modifier.conveyWeight(ConveyWeight.Hero)
+// If a second Heroic element is visible on the same surface, the outline demotes one rung
+// and the contest is reported once:
+Modifier.conveyWeight(ConveyWeight.Heroic)
 
 // The registry tracks everything. The audit tells you what you have:
 registry.snapshot()
 // ConveyWeight Snapshot:
-//   Hero:      1  (max 1)
-//   Primary:   2  (max 3)
-//   Secondary: 7
-//   Ghost:     3
+//   Heroic:     1  (at most 1)
+//   Primary:    2
+//   Secondary:  7
+//   Tertiary:   1
+//   Supporting: 3
 ```
 
-"When everything is primary, nothing is primary." `ConveyWeightRegistry` makes this structural.
+A title is only a title when it is singular, so only `Heroic` is limited, to one visible element.
+There is no quota on the other levels. A contest resolves through the demotion ladder
+(`Heroic -> Primary -> Secondary -> Tertiary -> Supporting`): `resolvedWeight(id)` is what the
+outline can present, `declaredWeight(id)` is what you said, and nothing is rewritten.
 
-A violation goes to `ConveySystem(onViolation = ...)` if you supplied one; otherwise to the platform default, which is **deliberately asymmetric**: Android has a runtime debug/release signal (the host app's `FLAG_DEBUGGABLE`, read at process start by `ConveyInitProvider`) and so throws `ConveyViolationException` in debug and logs in release, while JVM desktop, wasmJs and iOS have no equivalent flag and therefore always throw. If you want the logging behaviour on those targets, pass your own `onViolation`.
+A finding goes to `ConveySystem(onViolation = ...)` if you supplied one, otherwise to the platform log; it never throws unless you pass `ConveySystem(strict = true)`, which throws `ConveyViolationException` after reporting. Nothing is inferred from the build type. Only elements that are on screen count, each `ConveySystem` has its own registry, and a contest must outlast about a second (a screen transition overlaps two Heroics briefly) before it is reported.
 
 **4. Every element must declare its purpose.**
 
 ```kotlin
 ConveyConstruct(
     purpose = "Advance the user to the next step in checkout",
-    weight = ConveyWeight.Hero,
+    weight = ConveyWeight.Heroic,
     produces = ConveyOutcome.Navigate("checkout/payment"),
 ) {
     Button(onClick = { goToPayment() }) { Text("Continue") }
@@ -140,14 +145,13 @@ compose.conveyance
 │                            family, density, motion speed, reduce-motion. Read from
 │                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
-├── ConveyWeight           — Visual hierarchy enforcement (Hero/Primary/Secondary/Ghost).
-│                          (`ConveyWeight.Ghost` is a decorative/inert hierarchy tier -- NOT
-│                          the manifesto's "Ghost" undo-residue concept, which this library
-│                          implements separately as ConveyReversal.)
-├── ConveyEmployment       — Law 4 enforcement: every element declares >=4 of the 11 ConveyJobs
-│                            (Invite/Locate/Progress/Report/Identify/Group/Separate/Warn/Confirm/
-│                            Navigate/Interrupt) or is explicitly ambient, budgeted per surface.
-│                            Same registry pattern as ConveyWeight.
+├── ConveyWeight           — The five-level emphasis outline (Heroic/Primary/Secondary/Tertiary/
+│                            Supporting). Only Heroic is limited, to one visible element; a
+│                            contest demotes the outline one rung and is reported once.
+│                            ("Ghost" now means only the undo-residue concept, ConveyReversal.)
+├── ConveyEmployment       — `employment.four-jobs`: every element earns >=4 of the 12 ConveyJobs
+│                            or is explicitly ambient (no budget). Invite/Locate/Identify/Receive are
+│                            derived by components and cannot be declared by hand. Per ConveySystem.
 ├── ConveyAffordance       — Self-revealing interactivity. Teaches once, then trusts.
 ├── ConveyInteraction      — Ripple, press, long-press, swipe.
 ├── ConveyTransform        — Scale, lift, rotate, slide — with grammar-driven specs.
@@ -219,8 +223,8 @@ compose.conveyance
 │   │                        nothing or greying out.
 │   ├── ConveyReversal     — Replaces confirm dialogs/undo snackbars: a destroyed item collapses
 │   │                        in place into a reversible residue for a window, instead of a modal
-│   │                        or a bottom-of-screen undo bar. (Not ConveyGhost -- that name is
-│   │                        already ConveyWeight.Ghost, a different, unrelated concept.)
+│   │                        or a bottom-of-screen undo bar. (Not ConveyGhost -- "Ghost" is
+│   │                        this concept's name in the manifesto, kept off the type to avoid a clash.)
 │   ├── ConveyYield        — Replaces spinners/progress bars/skeletons: the engaged element
 │   │                        deforms (fills + compresses) proportionally or rhythmically in
 │   │                        place via Modifier.conveyYield, rather than a separate progress
@@ -331,10 +335,9 @@ compose.conveyance
 A Convey surface is compliant with the Conveyance Manifesto when:
 
 - [ ] Every animation uses a declared grammar meaning
-- [ ] Exactly one element carries `ConveyWeight.Hero`
-- [ ] No more than `maxPrimary` elements carry `ConveyWeight.Primary`
-- [ ] Every Primary and Hero element has a declared `ConveyOutcome`
-- [ ] Every interactive element has either a `ConveyAffordance` or `conveyInert()`
+- [ ] At most one visible element carries `ConveyWeight.Heroic`
+- [ ] Every Primary and Heroic element has a declared `ConveyOutcome`
+- [ ] Every interactive element has either a `ConveyAffordance` or is declared ambient (`conveyInert()`)
 - [ ] `ConveyConstruct.audit()` can be read and understood in under 60 seconds
 - [ ] The grammar has 11 or fewer meanings (`ConveyGrammar.MAX_RECOMMENDED_MEANINGS`; `audit()` warns past it)
 

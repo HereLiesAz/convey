@@ -32,10 +32,11 @@ reads. Convey gives you the rules as compiler constraints instead:
 
 - **Motion means something, or it doesn't exist.** Every animation runs through a declared
   [`ConveyGrammar`](convey/src/commonMain/kotlin/compose/conveyance/ConveyGrammar.kt) meaning.
-  An undeclared meaning throws at the call site in debug builds — not at review time, not never.
-- **Hierarchy is enforced, not suggested.** `Modifier.conveyWeight(ConveyWeight.Hero)` throws if
-  a second Hero already exists on the surface. A screen with two heroes has no hero, and the
-  system tells you that immediately instead of letting it ship.
+  An undeclared meaning throws at the call site on every build type — not at review time, not never.
+- **Hierarchy is enforced, not suggested.** `Modifier.conveyWeight(ConveyWeight.Heroic)` is
+  reported if a second visible Heroic exists on the surface, and the outline demotes a rung until
+  one gives up the claim. A screen with two heroes has no hero, and the system tells you instead of
+  letting it ship; it throws only if you ask for `ConveySystem(strict = true)`.
 - **Disabled controls, confirmation dialogs, and spinners don't exist here** — not omitted by
   accident, replaced on purpose by mechanisms that treat the person on the other end of the
   screen with more respect: a blocked action [escorts](convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyEscort.kt)

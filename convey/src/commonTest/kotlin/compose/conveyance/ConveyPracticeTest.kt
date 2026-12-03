@@ -95,4 +95,25 @@ class ConveyPracticeTest {
 
         assertEquals(42, registry.operationCount("a"))
     }
+
+    @Test
+    fun decayedRejectsADecayOutsideZeroToOne() {
+        assertFailsWith<IllegalArgumentException> { tween<Float>(300).decayed(decay = 1.5f) }
+        assertFailsWith<IllegalArgumentException> { tween<Float>(300).decayed(decay = -0.1f) }
+    }
+
+    @Test
+    fun decayedAtZeroGivesTheStiffestSpringTheBoundAllows() {
+        val result = spring<Float>(stiffness = 400f, dampingRatio = 0.8f).decayed(decay = 0f, maxStiffness = 5000f) as SpringSpec<Float>
+
+        assertEquals(5000f, result.stiffness)
+        assertEquals(0.8f, result.dampingRatio)
+    }
+
+    @Test
+    fun decayedAtZeroGivesTheShortestTween() {
+        val result = tween<Float>(300).decayed(decay = 0f, minDurationMillis = 80) as TweenSpec<Float>
+
+        assertEquals(80, result.durationMillis)
+    }
 }
