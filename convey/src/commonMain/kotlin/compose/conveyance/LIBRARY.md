@@ -125,6 +125,8 @@ ConveySystem(grammar = grammar) {
 }
 ```
 
+The default grammar declares eleven meanings: `navigate`, `reveal`, `confirm`, `dismiss`, `morph`, `load`, `error`, `delight`, plus `refuse` (a short shake in place), `yield` (one period of an element working in place) and `tell` (the single pulse that teaches a gesture). `ConveyGrammar.scaled(speed)` multiplies every motion's pace and `ConveyGrammar.reduced()` collapses every motion to a snap; `ConveySystem(style = ...)` applies whichever its `ConveyStyle` asks for.
+
 Read the grammar out loud. If it does not sound like a description of what the user experiences, revise it. The grammar is documentation that the compiler enforces.
 
 ---
@@ -134,6 +136,9 @@ Read the grammar out loud. If it does not sound like a description of what the u
 ```
 compose.conveyance
 ├── ConveyGrammar          — Motion vocabulary. The central contract.
+├── ConveyStyle            — The customization levers as one value: tone (mono or accent), shape
+│                            family, density, motion speed, reduce-motion. Read from
+│                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
 ├── ConveyWeight           — Visual hierarchy enforcement (Hero/Primary/Secondary/Ghost).
 │                          (`ConveyWeight.Ghost` is a decorative/inert hierarchy tier -- NOT
@@ -198,6 +203,11 @@ compose.conveyance
 ├── ConveyProvider         — ConveySystem root. Activates all enforcement.
 │
 ├── foundation/
+│   ├── ConveyState        — The nine states every element speaks (Rest, Pressed, Focused,
+│   │                        Selected, Blocked, Yielding, Settled, Refused, Residue), ConveyLabels
+│   │                        (words per state) and ConveyStateController (drives the transient ones).
+│   ├── ConveyStateMotion  — Modifier.conveyStateMotion / conveyFocusRing: the engine that moves an
+│   │                        element the way its state says, using only grammar meanings.
 │   ├── ConveyStateHost    — Single element across multiple states.
 │   ├── ConveyFab          — The morphing FAB. The canonical Conveyance hero.
 │   ├── ConveyConstruct    — Purpose declaration and surface auditing.
@@ -226,6 +236,13 @@ compose.conveyance
 │   │                        the single declaration the framework's Act model calls for. A
 │   │                        destructive act's inverse is ConveyReversal wrapping this, not a
 │   │                        parameter on it -- see the doc comment's two worked examples.
+│   │                        Publishes Role.Button, an onClick action labelled with the purpose
+│   │                        (`onClickLabel` overrides), the phase as stateDescription via the
+│   │                        overridable `phaseDescription` (default tokens from
+│   │                        `defaultConveyOfferPhaseDescription`: ready / in progress /
+│   │                        succeeded / failed / interrupted) and a polite live region. Never
+│   │                        marked disabled: a gated act still escorts, a settled one no-ops.
+│   │                        Optional `contentDescription` names an icon-only act.
 │   ├── ConveyMigration    — Replaces empty-state illustrations and their explanatory paragraphs:
 │   │                        an empty collection's creation control sits full-size, centered, in
 │   │                        the space the collection will occupy; on first use it relocates to
@@ -267,6 +284,13 @@ compose.conveyance
 │   ├── ConveyChip         — A compact selectable tag. Selected/unselected is a color morph, not
 │   │                        a swapped background. Removal is a plain callback -- compose inside
 │   │                        ConveyReversal yourself if a given chip's removal should be undoable.
+│   │                        An interactive chip (onClick/onRemove set) is one merged, focusable
+│   │                        node: `role` (default Role.Checkbox with On/Off from `selected`;
+│   │                        Role.RadioButton exposes `selected`; Role.Button has no state), a
+│   │                        2dp on-surface focus ring, Enter/Space to activate, Delete/Backspace
+│   │                        and a `removeLabel` custom action to remove, and `minTouchTarget`
+│   │                        (default 48dp, Dp.Unspecified opts out). A chip with no callbacks is
+│   │                        decorative and publishes no semantics.
 │   ├── ConveySwitch       — A toggle whose thumb is one persistent element that slides and morphs
 │   │                        color between states, never swapped for a different drawable.
 │   ├── ConveySegmentedControl — Selection among fixed equal-width options via one persistent
@@ -312,6 +336,6 @@ A Convey surface is compliant with the Conveyance Manifesto when:
 - [ ] Every Primary and Hero element has a declared `ConveyOutcome`
 - [ ] Every interactive element has either a `ConveyAffordance` or `conveyInert()`
 - [ ] `ConveyConstruct.audit()` can be read and understood in under 60 seconds
-- [ ] The grammar has 8 or fewer meanings
+- [ ] The grammar has 11 or fewer meanings (`ConveyGrammar.MAX_RECOMMENDED_MEANINGS`; `audit()` warns past it)
 
 If any of these are false, the surface is not finished.

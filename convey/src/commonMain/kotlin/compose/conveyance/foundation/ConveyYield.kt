@@ -8,9 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * The framework's replacement for spinners, progress bars, loading skeletons, and "please wait."
@@ -94,10 +97,24 @@ fun Modifier.conveyYield(
         .drawWithContent {
             drawContent()
             if (fraction.value > 0f) {
-                drawRect(
-                    color = resolvedFill,
-                    size = Size(size.width * fraction.value, size.height),
-                )
+                drawYieldFill(resolvedFill, fraction.value)
             }
         }
+}
+
+/**
+ * Draws a yield fill covering [fraction] of the width, anchored at the trailing edge and
+ * receding toward the leading one (right to left in a left-to-right layout). Filling from the
+ * leading edge toward the trailing one is the universal shape of a download or a load bar; a
+ * yield is an element working in place, not a transfer, so it moves the other way.
+ */
+internal fun DrawScope.drawYieldFill(
+    color: Color,
+    fraction: Float,
+    top: Float = 0f,
+    height: Float = size.height,
+) {
+    val w = size.width * fraction.coerceIn(0f, 1f)
+    val x = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width - w
+    drawRect(color = color, topLeft = Offset(x, top), size = Size(w, height))
 }

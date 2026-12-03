@@ -72,6 +72,16 @@ map and public-API-level detail):
 
 - `ConveyGrammar` — the motion vocabulary contract (`ConveyMeaning` → `AnimationSpec`); every
   other composable's motion is driven through this, not a raw spec.
+- `ConveyStyle` — the five customization levers (tone, shape family, density, motion speed,
+  reduce-motion) as one value, provided via `ConveySystem(style = ...)` and read from
+  `LocalConveyStyle`. `ConveySystem` hands elements a grammar already resolved through it
+  (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The default
+  grammar declares eleven meanings (the original eight plus `refuse`, `yield`, `tell`);
+  `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
+  vocabulary elements render (caller-owned state, never a hidden one) and
+  `foundation/ConveyStateMotion` its engine. Both have unit tests, but at the time they were
+  written no Gradle build had been run against them (the sandbox could not resolve dependencies);
+  treat them as unverified until a desktop `:convey:desktopTest` run passes.
 - `ConveyWeight` — visual-hierarchy enforcement (Hero/Primary/Secondary/Ghost) with a registry
   that reports a violated constraint (e.g. two Heroes) through `ConveySystem(onViolation = ...)`,
   or, when none is supplied, through `defaultViolationHandler()`. That default is deliberately
@@ -202,6 +212,11 @@ rewrite of `ConveyBody`, `ConveyScrollParallax` and the lexicon loading, and has
 repeated since), and a first batch of concrete visual components:
 `ConveyListItem`, `ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyChip`, `ConveySwitch`,
 `ConveySegmentedControl`, `ConveyTopBar`, and `ConveyNavigationBar` (see LIBRARY.md for each).
+`ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/
+phase state, onClick label, live region, keyboard focus and activation) — covered by Compose UI
+tests in `convey/src/desktopTest/` (`runComposeUiTest`, desktop target only: the compose-ui-test
+host isn't wired for the Android host test or wasmJs here). Verified under headless desktop
+semantics, not against a real TalkBack/VoiceOver session.
 `tokens/` holds `ConveyMotion`/`ConveyShape`/`ConveyColor`/`ConveySize`/`ConveyType`. `ConveyColor`'s
 reference palette is the real Material Design 3 baseline dark color scheme (seed `#6750A4`), not
 an invented hue set — deliberate parity with the wider Conveyance ecosystem's own
@@ -264,7 +279,9 @@ composables are wired into both dev galleries and visually verified the same way
 `ConveyType` is this library's official typeface — [Azrienoch](https://github.com/HereLiesAz/Azrienoch),
 a multiplex variable font (SIL OFL 1.1) exposing `wght`/`wdth`/`SERF`/`GRAD` as one family
 instead of a family per weight or style; the compiled font ships as a Compose resource
-(`src/commonMain/composeResources/font/azrienoch_vf.ttf`). Compose's `TextStyle` has no live
+(`src/commonMain/composeResources/font/azrienoch_vf.ttf`). It must stay the *only* file with that stem in `font/`: Compose Resources keys by stem, and a
+second file (a `.woff2` was briefly shipped alongside) makes `Res.font.azrienoch_vf` ambiguous so
+`conveyTypeFontFamily` throws on every target (`ConveyTypeFontFamilyTest` composes it for real). Compose's `TextStyle` has no live
 `fontVariationSettings` field (confirmed against the actual class this project's pinned Compose
 Multiplatform version compiles against), so `conveyTypeFontFamily(variation)` bakes a
 `ConveyTypeVariation` (a fixed axis point — see `ConveyTypePreset` for named ones) into its own

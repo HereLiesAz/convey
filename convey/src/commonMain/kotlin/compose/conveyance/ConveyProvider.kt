@@ -55,6 +55,10 @@ import kotlinx.coroutines.flow.collectLatest
  *   lambda on a later recomposition takes effect immediately.
  * @param motionPolicy The ceiling on unprompted motion for everything inside, or null to leave
  *   the decision to the enclosing provider or the platform's reduced-motion setting.
+ * @param style The tone, shape, density and motion levers every element inside reads (see
+ *   [ConveyStyle]). Its speed and reduce-motion are applied to [grammar] before it is provided,
+ *   so [LocalConveyGrammar] inside is already the grammar the user will see. The default
+ *   [ConveyStyle] leaves [grammar] untouched.
  */
 @Composable
 fun ConveySystem(
@@ -63,8 +67,10 @@ fun ConveySystem(
     strict: Boolean = false,
     onViolation: ((String) -> Unit)? = null,
     motionPolicy: ConveyMotionPolicy? = null,
+    style: ConveyStyle = ConveyStyle(),
     content: @Composable () -> Unit,
 ) {
+    val resolvedGrammar = remember(grammar, style) { style.resolve(grammar) }
     val latestSink = rememberUpdatedState(onViolation)
     val handler = remember(strict) { conveyViolationHandler({ latestSink.value }, strict) }
 
@@ -90,7 +96,8 @@ fun ConveySystem(
     }
 
     CompositionLocalProvider(
-        LocalConveyGrammar provides grammar,
+        LocalConveyGrammar provides resolvedGrammar,
+        LocalConveyStyle provides style,
         LocalConveyWeightRegistry provides weights,
         LocalConveyEmploymentRegistry provides employment,
         LocalConveyPracticeRegistry provides practice,
