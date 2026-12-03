@@ -3,6 +3,7 @@ package compose.conveyance
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -12,6 +13,7 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.unit.*
+import compose.conveyance.tokens.ConveyColor
 import kotlin.math.*
 
 /**
@@ -19,7 +21,7 @@ import kotlin.math.*
  *
  * The core difference from AnimatedContent: there is no "old" content and "new" content.
  * There is ONE element that IS different things at different times. The transformation between
- * states is not decorative — it IS the communication. The user sees the same thing becoming
+ * states is not decorative; it IS the communication. The user sees the same thing becoming
  * something else, which tells them those things are related.
  *
  * A FAB expanding into a sheet is not a FAB disappearing and a sheet appearing.
@@ -29,9 +31,8 @@ import kotlin.math.*
  * var expanded by remember { mutableStateOf(false) }
  *
  * ConveyMorph(
- *     state = if (expanded) MorphState.Expanded else MorphState.Collapsed,
- *     color = ConveyColor.Primary,
  *     shape = if (expanded) ConveyShape.ExtraLarge else ConveyShape.Circle,
+ *     color = ConveyColor.Primary,
  *     modifier = Modifier
  *         .size(if (expanded) 320.dp else 56.dp)
  *         .clickable { expanded = !expanded }
@@ -40,27 +41,30 @@ import kotlin.math.*
  * }
  * ```
  *
- * The meaning passed to the grammar MUST be "morph" or a declared alias. The system
- * refuses to animate a morph with a "navigate" spec — they mean different things.
+ * Shape and color animate whenever the values passed in change; there is no separate trigger.
+ * Both animations use the grammar's [meaning] (a spring becomes a color spring, a tween a color
+ * tween). The grammar is not asked whether a morph is the right motion for a meaning: any declared
+ * meaning works, and an undeclared one fails fast.
  *
- * @param state Any value. When it changes, the morph triggers.
  * @param shape The current target shape. Interpolated from the previous shape.
  * @param color The current target container color. Interpolated from the previous color.
- * @param contentColor The current target content color.
+ * @param contentColor The current target content color. When unspecified it is black or white,
+ *   whichever has the better contrast with [color], so content never vanishes into its own
+ *   container.
  * @param meaning Which grammar entry drives this morph. Defaults to "morph".
+ * @param grammar The vocabulary for [meaning], or null for [LocalConveyGrammar].
  */
 @Composable
 fun ConveyMorph(
-    state: Any,
     shape: Shape,
     color: Color,
+    modifier: Modifier = Modifier,
     contentColor: Color = Color.Unspecified,
     meaning: String = "morph",
-    modifier: Modifier = Modifier,
-    grammar: ConveyGrammar = LocalConveyGrammar.current,
+    grammar: ConveyGrammar? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val spec = grammar[meaning]
+    val spec = (grammar ?: LocalConveyGrammar.current)[meaning]
 
     val animatedColor by animateColorAsState(
         targetValue = color,
@@ -69,13 +73,14 @@ fun ConveyMorph(
     )
 
     val animatedContentColor by animateColorAsState(
-        targetValue = if (contentColor == Color.Unspecified) color else contentColor,
+        // An unspecified color cannot be animated toward, so it is replaced by the contrast pick
+        // for the container's target color before it reaches the animation.
+        targetValue = if (contentColor.isSpecified) contentColor else ConveyColor.onColor(color),
         animationSpec = spec.toColorSpec(),
         label = "ConveyMorph.contentColor[$meaning]",
     )
 
     val morphShape = rememberAnimatedMorphShape(shape, spec)
-
     Box(
         modifier = modifier
             .clip(morphShape)
@@ -88,14 +93,33 @@ fun ConveyMorph(
     )
 }
 
+@Deprecated(
+    "`state` was never read: shape and color changes already animate. Drop it.",
+    ReplaceWith("ConveyMorph(shape, color, modifier, contentColor, meaning, grammar, content)"),
+)
+@Composable
+@Suppress("UNUSED_PARAMETER")
+fun ConveyMorph(
+    state: Any,
+    shape: Shape,
+    color: Color,
+    contentColor: Color = Color.Unspecified,
+    meaning: String = "morph",
+    modifier: Modifier = Modifier,
+    grammar: ConveyGrammar = LocalConveyGrammar.current,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    ConveyMorph(shape, color, modifier, contentColor, meaning, grammar, content)
+}
+
 /**
  * A shape that interpolates between two [Shape] instances via a progress float.
  *
- * This is the low-level primitive. [ConveyMorph] uses this internally.
- * Use directly when you need explicit control over morph progress — for instance,
- * when the morph is driven by a gesture rather than a state toggle.
+ * This is the low-level primitive [ConveyMorph] uses internally: it returns a shape that eases
+ * from the previous [targetShape] to the new one whenever [targetShape] changes.
  *
- * @param progress 0f = fully fromShape, 1f = fully toShape
+ * @param targetShape The shape to morph toward.
+ * @param spec The animation of the morph's 0f..1f progress.
  */
 @Composable
 fun rememberAnimatedMorphShape(
@@ -203,7 +227,3 @@ private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (thi
     is SnapSpec<Float> -> snap()
     else -> spring()
 }
-
-// ── Scope ────────────────────────────────────────────────────────────────────
-
-typealias BoxScope = androidx.compose.foundation.layout.BoxScope

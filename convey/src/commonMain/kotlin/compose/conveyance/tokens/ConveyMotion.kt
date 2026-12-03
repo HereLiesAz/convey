@@ -153,15 +153,15 @@ fun <T> SpringSpec<T>.withStiffness(stiffness: Float): SpringSpec<T> =
 val SpringSpec<*>.isElastic: Boolean
     get() = dampingRatio < 1f
 
-/** True if this spring is critically damped (no overshoot, fastest possible settling). */
+/** True if this spring does not overshoot: critically damped or overdamped (`dampingRatio >= 1`). */
 val SpringSpec<*>.isCriticallyDamped: Boolean
     get() = dampingRatio >= 1f
 
-/** Estimated time to settle within [tolerance] of the target, in milliseconds. */
-fun SpringSpec<Float>.estimatedDurationMs(tolerance: Float = 0.01f): Int {
-    if (dampingRatio >= 1f) return (3000f / stiffness).toInt()
-    val omega = kotlin.math.sqrt(stiffness.toDouble())
-    val decay = dampingRatio * omega
-    return if (decay == 0.0) Int.MAX_VALUE
-    else (-kotlin.math.ln(tolerance.toDouble()) / decay * 1000).toInt()
-}
+/**
+ * Time for this spring, released from rest, to stay within [tolerance] (a fraction of the initial
+ * displacement, `0.01f` = 1%) of its target, in milliseconds. Assumes Compose's unit mass. For an
+ * underdamped spring the result is when its decaying envelope crosses [tolerance], so the spring is
+ * settled by then and may have settled up to half an oscillation earlier. See [springSettleMillis].
+ */
+fun SpringSpec<Float>.estimatedDurationMs(tolerance: Float = 0.01f): Int =
+    springSettleMillis(stiffness, dampingRatio, tolerance)

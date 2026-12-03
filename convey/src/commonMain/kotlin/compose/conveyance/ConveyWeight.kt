@@ -1,184 +1,170 @@
 package compose.conveyance
 
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.platform.debugInspectorInfo
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateMapOf
 
 /**
- * Visual weight in the Conveyance hierarchy.
+ * How much a surface leans on an Act: the Conveyance framework's five-level emphasis outline
+ * (`emphasis.ladder`). The levels are functional, not visual: emphasis is not colour, size or an
+ * animation preset, and a product decides how a resolved level looks.
  *
- * The Manifesto says: "Dynamic color implicitly prioritizes." That's incomplete.
- * Color alone can't enforce hierarchy — a developer can paint everything Primary.
- * Weight makes the hierarchy structural.
+ * The one structural rule is that a screen presents at most one [Heroic] element, because a title
+ * is only a title when it is singular (`emphasis.hero-of-the-hill`). Nothing else is rationed:
+ * fifty [Primary] elements are a design smell, not something the library crashes on
+ * (`emphasis.no-quota`). When two visible elements declare [Heroic] the outline resolves one rung
+ * lower, every level at once, and the conflict is reported once through the surface's violation
+ * handler (see [ConveyWeightRegistry.resolvedWeight] and [ConveySystem]). What a developer declared is never
+ * rewritten: styling that follows emphasis should read the resolved level
+ * ([ConveyWeightClaim.resolved]).
  *
- * Rules enforced at runtime (see [defaultViolationHandler] for the per-platform behaviour:
- * Android differentiates debug from release via the host app's `FLAG_DEBUGGABLE` (see
- * `ConveyBuild`); every other target always
- * enforces, because none of them expose a reliable release-mode signal):
- *   - [Hero]: Only one per ConveySystem scope. This IS the product's defining moment.
- *             A screen with two heroes has no hero. The system will tell you.
- *   - [Primary]: Strongly interactive. Limited to [ConveySystem.maxPrimary] per scope.
- *             Defaults to 3. A screen with twelve primary actions has no primary action.
- *   - [Secondary]: Supporting. Unlimited. The system trusts you here.
- *   - [Ghost]: Present but inert. Marks decorative elements explicitly — they are not
- *             forgotten, they are acknowledged as intentionally passive.
- *
- * The most important weight is [Hero]. A product that cannot identify its hero moment
- * has not finished designing itself.
+ * "Ghost" no longer names a level. In Conveyance it means only a destroyed item's reversible
+ * residue, which is [compose.conveyance.foundation.ConveyReversal]; an element that is decorative
+ * or inert is [Supporting], and an element that is not operational at all declares
+ * `conveyEmployment(ambient = true)`.
  */
 enum class ConveyWeight {
-    /**
-     * The single most important action or element on this surface.
-     * The product's identity lives here. If you cannot decide what is Hero,
-     * that is a design problem, not a parameter to fudge.
-     */
-    Hero,
+    /** The title-level Act. At most one visible per screen; a second visible one demotes the whole outline. */
+    Heroic,
 
-    /**
-     * Strongly interactive. Draws the eye. Communicates "this is what you probably want next."
-     * Use for primary CTAs, key navigation, the action that advances the user's goal.
-     */
+    /** The leading Act. */
     Primary,
 
-    /**
-     * Supporting interactive. Visible but not commanding. Offers options, not directives.
-     */
+    /** The next level down. */
     Secondary,
 
-    /**
-     * Present but inert. Explicitly declared as non-interactive or decorative.
-     * This is not laziness — it is honesty. Ghost elements that behave like Primary
-     * elements are the source of the "construction zone" problem.
-     *
-     * **Name collision, deliberately not renamed.** This is *not* the Conveyance Manifesto's
-     * "Ghost" — the destruction-residue/undo concept, where a destroyed item collapses to a
-     * reversible trace in place instead of raising a confirm dialog. That idea is implemented
-     * separately in this library as [compose.conveyance.foundation.ConveyReversal], named
-     * differently precisely because this enum entry already claimed the word. The two are
-     * unrelated and differently scoped: this one is a visual-hierarchy tier (how loudly an
-     * element speaks), the manifesto's is a lifecycle state (what a deleted thing leaves
-     * behind). Renaming this entry would be a source-incompatible API break, so the
-     * disambiguation lives here instead.
-     */
-    Ghost,
+    /** The next level down again. */
+    Tertiary,
+
+    /** The lowest level and the demotion floor. */
+    Supporting;
+
+    /** One rung down the ladder. [Supporting] is the floor and stays where it is. */
+    fun demoted(): ConveyWeight = ConveyWeight.entries[minOf(ordinal + 1, ConveyWeight.entries.lastIndex)]
+
+    companion object {
+        @Deprecated("Renamed to Heroic.", ReplaceWith("ConveyWeight.Heroic"))
+        val Hero: ConveyWeight get() = Heroic
+
+        @Deprecated(
+            "The Ghost tier is gone: Ghost now means only destruction residue (ConveyReversal). " +
+                "A decorative or inert element is Supporting.",
+            ReplaceWith("ConveyWeight.Supporting"),
+        )
+        val Ghost: ConveyWeight get() = Supporting
+    }
 }
 
 /**
- * Registers this composable's weight in the ambient [ConveyWeightRegistry].
+ * Tracks the [ConveyWeight] claims inside one [ConveySystem]. Nothing is shared across systems:
+ * [LocalConveyWeightRegistry] is null outside one.
  *
- * This modifier validates hierarchy constraints on every composition. A violation is reported
- * through [LocalConveyViolationHandler] — which is whatever `ConveySystem(onViolation = ...)`
- * was given, or [defaultViolationHandler] when nothing was provided. On Android that default is
- * a no-op cost in release builds (it logs); on every other target it always throws.
+ * Only elements that are composed *and* placed on screen count, so the frame in which an exiting
+ * and an entering screen both hold a Heroic element is not yet a contest. The outline resolves
+ * (see [resolvedWeight]) the moment two placed elements claim [ConveyWeight.Heroic]; the
+ * *report* waits, see [reportHeroContest].
  *
- * ```kotlin
- * Button(
- *     modifier = Modifier.conveyWeight(ConveyWeight.Hero),
- *     onClick = { startCheckout() }
- * ) {
- *     Text("Complete Purchase")
- * }
- * ```
- */
-fun Modifier.conveyWeight(weight: ConveyWeight): Modifier = composed(
-    inspectorInfo = debugInspectorInfo {
-        name = "conveyWeight"
-        value = weight
-    }
-) {
-    val registry = LocalConveyWeightRegistry.current
-    // Read in composition, where the CompositionLocal is actually resolvable, and thread it into
-    // the registry: `register` runs inside a DisposableEffect, which is not a composable context.
-    val onViolation = LocalConveyViolationHandler.current
-    val id = remember { Any() }
-
-    DisposableEffect(weight, onViolation) {
-        registry.register(id, weight, onViolation)
-        onDispose { registry.unregister(id) }
-    }
-
-    this
-}
-
-/**
- * Tracks all [ConveyWeight] registrations within a [ConveySystem] scope.
- *
- * Enforces hierarchy constraints, reporting through the handler
- * [Modifier.conveyWeight] hands it (see [register]) — `ConveySystem(onViolation = ...)`'s
- * lambda when one was supplied, otherwise [defaultViolationHandler].
+ * @param enforce whether a contest is reported at all. The outline resolves either way. Turn this
+ *   off only while migrating a surface.
+ * @param onViolation where a report goes. [ConveySystem] points it at its own handler.
  */
 @Stable
 class ConveyWeightRegistry(
-    private val maxPrimary: Int = 3,
-    private val enforceInDebug: Boolean = true,
+    var enforce: Boolean = true,
+    var onViolation: (String) -> Unit = defaultViolationHandler(),
 ) {
-    private val registry = mutableStateMapOf<Any, ConveyWeight>()
+    private class Entry(val declared: ConveyWeight, val placed: Boolean)
 
-    /**
-     * @param onViolation where a constraint violation is reported. [Modifier.conveyWeight] passes
-     *   [LocalConveyViolationHandler]'s current value, which is what makes
-     *   `ConveySystem(onViolation = ...)` actually fire. `null` falls back to the platform default
-     *   ([conveyViolation]).
-     */
-    internal fun register(
-        id: Any,
-        weight: ConveyWeight,
-        onViolation: ((String) -> Unit)? = null,
-    ) {
-        registry[id] = weight
-        if (enforceInDebug) validate(onViolation)
+    private val entries = mutableStateMapOf<Any, Entry>()
+
+    /** Whether the current contest has been reported; cleared as soon as the contest ends. */
+    private var contestReported = false
+
+    internal fun register(id: Any, weight: ConveyWeight, placed: Boolean? = null) {
+        entries[id] = Entry(weight, placed ?: entries[id]?.placed ?: false)
+        endContestIfResolved()
+    }
+
+    internal fun setPlaced(id: Any, placed: Boolean) {
+        val entry = entries[id] ?: return
+        if (entry.placed == placed) return
+        entries[id] = Entry(entry.declared, placed)
+        endContestIfResolved()
     }
 
     internal fun unregister(id: Any) {
-        registry.remove(id)
+        entries.remove(id)
+        endContestIfResolved()
     }
 
-    val heroCount: Int get() = registry.values.count { it == ConveyWeight.Hero }
-    val primaryCount: Int get() = registry.values.count { it == ConveyWeight.Primary }
-    val secondaryCount: Int get() = registry.values.count { it == ConveyWeight.Secondary }
-    val ghostCount: Int get() = registry.values.count { it == ConveyWeight.Ghost }
+    private fun endContestIfResolved() {
+        if (!heroConflict) contestReported = false
+    }
 
-    private fun validate(onViolation: ((String) -> Unit)?) {
-        val report: (String) -> Unit = onViolation ?: { conveyViolation(it) }
-        if (heroCount > 1) {
-            report(
-                "CONVEY HIERARCHY VIOLATION: $heroCount Hero elements on one surface.\n" +
-                "A surface with multiple heroes has no hero. Demote all but one to Primary.\n" +
-                "The hero is the answer to: 'What is the single most important thing here?'"
-            )
-        }
-        if (primaryCount > maxPrimary) {
-            report(
-                "CONVEY HIERARCHY VIOLATION: $primaryCount Primary elements (max $maxPrimary).\n" +
-                "When everything is primary, nothing is primary. Demote some to Secondary.\n" +
-                "Ask: which actions advance the user's goal? Those are Primary. Others are Secondary."
-            )
-        }
+    /** What the developer declared for [id], unchanged by any contest. Null when [id] is not registered. */
+    fun declaredWeight(id: Any): ConveyWeight? = entries[id]?.declared
+
+    /**
+     * The level [id] can present now: its declaration, or one rung lower for every placed element
+     * while [heroConflict] holds (`emphasis.hero-of-the-hill`). Null when [id] is not registered.
+     */
+    fun resolvedWeight(id: Any): ConveyWeight? {
+        val entry = entries[id] ?: return null
+        return if (heroConflict && entry.placed) entry.declared.demoted() else entry.declared
+    }
+
+    /** How many placed elements declared [weight], before any demotion. */
+    fun countOf(weight: ConveyWeight): Int = entries.values.count { it.placed && it.declared == weight }
+
+    val heroicCount: Int get() = countOf(ConveyWeight.Heroic)
+    val primaryCount: Int get() = countOf(ConveyWeight.Primary)
+    val secondaryCount: Int get() = countOf(ConveyWeight.Secondary)
+    val tertiaryCount: Int get() = countOf(ConveyWeight.Tertiary)
+    val supportingCount: Int get() = countOf(ConveyWeight.Supporting)
+
+    /** True while two or more placed elements declare [ConveyWeight.Heroic]. */
+    val heroConflict: Boolean get() = heroicCount > 1
+
+    @Deprecated("Renamed to heroicCount.", ReplaceWith("heroicCount"))
+    val heroCount: Int get() = heroicCount
+
+    @Deprecated("The Ghost tier is gone; decorative elements are Supporting.", ReplaceWith("supportingCount"))
+    val ghostCount: Int get() = supportingCount
+
+    /**
+     * Reports the current Heroic contest through [onViolation], once per contest. Returns whether
+     * it reported. Reporting again needs the contest to end and a new one to begin, so the third
+     * element to register is never blamed for the first two.
+     *
+     * [ConveySystem] calls this after a contest has outlasted a settling window; call it yourself
+     * only for a registry you provide without one. The contest is marked reported *before* the
+     * handler runs, so a handler that throws leaves the registry usable and is not called again
+     * for the same contest.
+     */
+    fun reportHeroContest(): Boolean {
+        if (!enforce || !heroConflict || contestReported) return false
+        contestReported = true
+        onViolation(
+            "CONVEY HIERARCHY VIOLATION (HeroOfTheHill): $heroicCount Heroic elements are on screen together.\n" +
+                "A surface with two titles has no title. The outline now resolves one rung lower " +
+                "(Heroic -> Primary -> Secondary -> Tertiary -> Supporting) until one of them stops " +
+                "claiming it. Declare the level that actually describes each element.\n" +
+                "Heroic answers: 'What is the single most important thing here?'"
+        )
+        return true
     }
 
     fun snapshot(): String = buildString {
         appendLine("ConveyWeight Snapshot:")
-        appendLine("  Hero:      $heroCount  (max 1)")
-        appendLine("  Primary:   $primaryCount  (max $maxPrimary)")
-        appendLine("  Secondary: $secondaryCount")
-        appendLine("  Ghost:     $ghostCount")
+        appendLine("  Heroic:     $heroicCount  (at most 1)")
+        appendLine("  Primary:    $primaryCount")
+        appendLine("  Secondary:  $secondaryCount")
+        appendLine("  Tertiary:   $tertiaryCount")
+        appendLine("  Supporting: $supportingCount")
+        if (heroConflict) appendLine("  HeroOfTheHill: outline resolved one rung lower.")
+    }
+
+    internal companion object {
+        /** How long a contest must last before it is reported; longer than any screen transition. */
+        const val SETTLE_MILLIS = 1000L
     }
 }
-
-/**
- * Public so a consumer can read [ConveyWeightRegistry.snapshot] for its own debug UI or logging --
- * LIBRARY.md's whole audit story is unreachable from outside this module otherwise. [ConveySystem]
- * is still the only thing that provides a non-default value; reading this without one just gets an
- * empty, unshared registry.
- */
-val LocalConveyWeightRegistry = staticCompositionLocalOf<ConveyWeightRegistry> {
-    ConveyWeightRegistry()
-}
-
-// ── Internal ──────────────────────────────────────────────────────────────────
-
-internal expect fun conveyViolation(message: String)
-
-/** Thrown by debug-build violation handlers (see [conveyViolation], [defaultViolationHandler]). */
-internal class ConveyViolationException(message: String) : IllegalStateException(message)

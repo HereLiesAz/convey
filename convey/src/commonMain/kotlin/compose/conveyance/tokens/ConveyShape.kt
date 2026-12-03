@@ -67,7 +67,12 @@ object ConveyShape {
 
     // ── Shape scale for programmatic use ─────────────────────────────────────
 
-    /** [None] through [Circle], in ascending radius order -- for interpolating between shape tokens programmatically. */
+    /**
+     * [None] through [Circle], in ascending corner radius, for stepping between shape tokens.
+     * [Squircle] is 35% of the shortest side while [ExtraLarge] is a fixed 28dp, so the order holds
+     * only for elements whose shortest side is at least 80dp; on a smaller one [ExtraLarge] is
+     * rounder than [Squircle].
+     */
     val scale: List<Shape> = listOf(None, XSmall, Small, Medium, Large, ExtraLarge, Squircle, Circle)
 
     /** The next shape up from [shape] in [scale]. Returns [Circle] if [shape] is already [Circle] or isn't in [scale]. */

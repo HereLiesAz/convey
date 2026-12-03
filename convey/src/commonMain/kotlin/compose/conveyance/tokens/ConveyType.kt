@@ -35,10 +35,11 @@ import org.jetbrains.compose.resources.Font
  * [FontVariation.weight]/[FontVariation.width]) have always worked everywhere Compose renders
  * text. This module compiles clean against this project's pinned Compose Multiplatform version
  * on `androidLibrary`, `desktop`, and `wasmJs` (checked in this environment); `iosArm64`/
- * `iosSimulatorArm64` compile too (no macOS host here to run them), but **no target's actual
- * rendered output has been visually verified** — treat `wght`/`wdth` as safe everywhere
- * regardless, and `SERF`/`GRAD` as unverified beyond "it compiles" until checked against a real
- * render.
+ * `iosSimulatorArm64` compile too, with no macOS host here to run them. Rendered output has been
+ * visually verified on **desktop only** (`:dev-app:run` under Xvfb with software Skia rendering,
+ * screenshotted); Android's and wasmJs's on-screen rendering has not been looked at, and iOS has
+ * never been run. Treat `wght`/`wdth` as safe everywhere regardless, and `SERF`/`GRAD` as verified
+ * on desktop and unverified elsewhere beyond "it compiles".
  */
 object ConveyType {
     /** The font's registered name, for anywhere a bare family-name string is needed. */
