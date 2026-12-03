@@ -123,8 +123,20 @@ kotlin {
     // Maven Central where iosarm64/iossimulatorarm64 both 200), consistent with the wider industry
     // having moved off Intel Macs. iosArm64 (real device) + iosSimulatorArm64 (Apple Silicon
     // simulator) is the modern KMP pair.
-    iosArm64()
-    iosSimulatorArm64()
+    //
+    // Declared only on a macOS host (or with -PconveyIosTargets=true). Kotlin/Native cannot build
+    // them anywhere else, and kotlin.native.ignoreDisabledTargets only skips their compile tasks:
+    // the declared targets still make commonMain's metadata transform resolve every dependency's
+    // iOS variant. conveyance-core's JitPack build (Linux) advertises iosarm64 variants with no
+    // klib behind them, so on Linux `:convey:build` failed in transformCommonMainDependenciesMetadata
+    // ("Could not find conveyance-core-iosarm64-0.5.5.jar"). A Linux build produces no iOS
+    // artifacts either way; this only stops it asking for ones that do not exist.
+    val iosTargets = providers.gradleProperty("conveyIosTargets").map { it.toBoolean() }
+        .getOrElse(System.getProperty("os.name").startsWith("Mac", ignoreCase = true))
+    if (iosTargets) {
+        iosArm64()
+        iosSimulatorArm64()
+    }
 
     jvm("desktop")
 
