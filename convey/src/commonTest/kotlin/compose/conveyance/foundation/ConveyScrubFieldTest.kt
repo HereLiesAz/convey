@@ -47,8 +47,13 @@ class ConveyScrubFieldTest {
 
     @Test
     fun typeModeHonoursTheFontScale() {
-        val m = conveyScrubMetrics(ConveyScrubSize.Type(fontSize = 16.sp, padding = 8.dp), Density(1f, fontScale = 1.5f))
-        assertEquals(46f, m.diameter.value, 0.001f)
+        // Compose scales large font scales non-linearly (16 sp at 1.5 is 23 dp, not 24), so the
+        // expectation goes through the same Density rather than assuming fontSize * fontScale.
+        val density = Density(1f, fontScale = 1.5f)
+        val m = conveyScrubMetrics(ConveyScrubSize.Type(fontSize = 16.sp, padding = 8.dp), density)
+        val font = with(density) { 16.sp.toDp() }.value
+        assertTrue(font > 16f, "a larger font scale makes the text larger, was $font dp")
+        assertEquals(font * 1.25f + 16f, m.diameter.value, 0.001f)
     }
 
     @Test
