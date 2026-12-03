@@ -69,9 +69,9 @@ map and public-API-level detail):
   grammar declares eleven meanings (the original eight plus `refuse`, `yield`, `tell`);
   `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
   vocabulary elements render (caller-owned state, never a hidden one) and
-  `foundation/ConveyStateMotion` its engine. Both have unit tests, but at the time they were
-  written no Gradle build had been run against them (the sandbox could not resolve dependencies);
-  treat them as unverified until a desktop `:convey:desktopTest` run passes.
+  `foundation/ConveyStateMotion` its engine. Verified on desktop only: `:convey:desktopTest`
+  passes (345 tests, 0 failures) and `:dev-app:compileKotlinJvm` compiles. Android, iOS and wasmJs
+  were not built, and the state motion has not been looked at on a screen.
 - `ConveyWeight` — visual-hierarchy enforcement (Hero/Primary/Secondary/Ghost) with a registry
   that reports a violated constraint (e.g. two Heroes) through `ConveySystem(onViolation = ...)`,
   or, when none is supplied, through `defaultViolationHandler()`. That default is deliberately
@@ -127,7 +127,10 @@ location instead of greying out), `ConveyReversal` (replaces confirm dialogs/und
 a destroyed item collapses to a reversible residue in place; not `ConveyGhost`, since
 `ConveyWeight.Ghost` already names a different, unrelated concept), `ConveyYield` (replaces
 spinners/progress bars — the engaged element fills and compresses in place instead of a separate
-progress object appearing beside it), `ConveyMigration` (replaces empty-state illustrations —
+progress object appearing beside it; the fill is anchored at the trailing edge and recedes toward
+the leading edge, via `drawYieldFill`, because a fill growing from the leading edge reads as a
+download. `ConveyHold`'s fill and `ConveyRail`'s completed segments deliberately still grow from
+the leading edge), `ConveyMigration` (replaces empty-state illustrations —
 an empty collection's creation control sits full-size and centered, then relocates to its
 permanent corner and shrinks on first use), `ConveyOffer` (the framework's Act, offered —
 composes `ConveyConstruct`+`ConveyEscort`+`ConveyStateHost` into one declaration with a gate, an
@@ -174,6 +177,19 @@ output, e.g. "sprints"/"chasing" (heavy-verb bucket) rendering bolder than "cons
 "weighing" (cognition-verb bucket) in the same line), and a first batch of concrete visual components:
 `ConveyListItem`, `ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyChip`, `ConveySwitch`,
 `ConveySegmentedControl`, `ConveyTopBar`, and `ConveyNavigationBar` (see LIBRARY.md for each).
+Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
+`ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
+`ConveyMenu`, `ConveyTabs`, `ConveyNotice` and `ConveyTell`; the eight elements above (`ConveyOffer`,
+`ConveyChip`, `ConveySwitch`, `ConveySegmentedControl`, `ConveyBadge`, `ConveyCard`,
+`ConveyListItem`, `ConveyAvatar`) were evolved to take the same defaulted `state`/`labels`/`style`
+parameters without breaking any existing call site. See LIBRARY.md for each. Known gaps: the
+indeterminate Yielding loop still runs when the `yield` meaning is a snap under reduced motion;
+`ConveySheet` has no Residue; `ConveyRail` does not scroll; `ConveyHold`'s screen-reader long-click
+action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; the twelve new
+elements have pure-logic tests but no Compose UI semantics tests (the evolved ones do); the evolved
+elements do not yet declare `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
+`dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy has
+not been compiled.
 `ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/
 phase state, onClick label, live region, keyboard focus and activation) — covered by Compose UI
 tests in `convey/src/desktopTest/` (`runComposeUiTest`, desktop target only: the compose-ui-test
