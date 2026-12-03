@@ -68,6 +68,18 @@ class ConveyGrammarScaleTest {
     }
 
     @Test
+    fun aRestPolicyReducesTheGrammarWhateverTheStyleSays() {
+        val rest = ConveyStyle().resolve(default, ConveyMotionPolicy.Rest)
+        rest.vocabulary.forEach { assertTrue(rest[it] is SnapSpec<Float>, "$it is not a snap under Rest") }
+
+        assertSame(default, ConveyStyle().resolve(default, ConveyMotionPolicy.Full))
+        assertSame(default, ConveyStyle().resolve(default, ConveyMotionPolicy.Economy))
+        assertTrue(ConveyStyle(reduceMotion = true).resolve(default, ConveyMotionPolicy.Full)["confirm"] is SnapSpec<Float>)
+        val doubled = ConveyStyle(motionSpeed = 2f).resolve(default, ConveyMotionPolicy.Full)["refuse"] as TweenSpec<Float>
+        assertEquals((default["refuse"] as TweenSpec<Float>).durationMillis / 2, doubled.durationMillis)
+    }
+
+    @Test
     fun theStyleResolvesAGrammarAndTheDefaultStyleLeavesItAlone() {
         assertSame(default, ConveyStyle().resolve(default))
         assertTrue(ConveyStyle(reduceMotion = true).resolve(default)["refuse"] is SnapSpec<Float>)

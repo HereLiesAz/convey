@@ -75,7 +75,11 @@ map and public-API-level detail):
 - `ConveyStyle` — the five customization levers (tone, shape family, density, motion speed,
   reduce-motion) as one value, provided via `ConveySystem(style = ...)` and read from
   `LocalConveyStyle`. `ConveySystem` hands elements a grammar already resolved through it
-  (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The default
+  (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The grammar
+  is also reduced when the effective `ConveyMotionPolicy` is `Rest` (the system's `motionPolicy`
+  argument, else the enclosing provider's, else the platform's reduced-motion setting), so the OS
+  setting reaches every meaning and not only idle/kinetic motion. `ConveyGrammar.extend` works on a
+  reduced grammar (existing entries are adopted, not re-declared). The default
   grammar declares eleven meanings (the original eight plus `refuse`, `yield`, `tell`);
   `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
   vocabulary elements render (caller-owned state, never a hidden one) and

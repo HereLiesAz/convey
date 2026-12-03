@@ -143,7 +143,8 @@ compose.conveyance
 ├── ConveyGrammar          — Motion vocabulary. The central contract.
 ├── ConveyStyle            — The customization levers as one value: tone (mono or accent), shape
 │                            family, density, motion speed, reduce-motion. Read from
-│                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`.
+│                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`. A `Rest`
+│                            motion policy reduces the provided grammar as reduce-motion does.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
 ├── ConveyWeight           — The five-level emphasis outline (Heroic/Primary/Secondary/Tertiary/
 │                            Supporting). Only Heroic is limited, to one visible element; a

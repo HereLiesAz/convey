@@ -54,11 +54,15 @@ import kotlinx.coroutines.flow.collectLatest
  * @param onViolation Called with each finding. Provided as [LocalConveyViolationHandler]. A new
  *   lambda on a later recomposition takes effect immediately.
  * @param motionPolicy The ceiling on unprompted motion for everything inside, or null to leave
- *   the decision to the enclosing provider or the platform's reduced-motion setting.
+ *   the decision to the enclosing provider or the platform's reduced-motion setting. When the
+ *   effective policy (this one, else [rememberConveyMotionPolicy]) is [ConveyMotionPolicy.Rest],
+ *   [grammar] is also provided reduced to snaps, exactly as `style.reduceMotion` does, so a
+ *   person who asked their system for less motion gets it from every meaning, not only from idle
+ *   and kinetic motion.
  * @param style The tone, shape, density and motion levers every element inside reads (see
  *   [ConveyStyle]). Its speed and reduce-motion are applied to [grammar] before it is provided,
  *   so [LocalConveyGrammar] inside is already the grammar the user will see. The default
- *   [ConveyStyle] leaves [grammar] untouched.
+ *   [ConveyStyle] leaves [grammar] untouched unless the motion policy is `Rest`.
  */
 @Composable
 fun ConveySystem(
@@ -70,7 +74,8 @@ fun ConveySystem(
     style: ConveyStyle = ConveyStyle(),
     content: @Composable () -> Unit,
 ) {
-    val resolvedGrammar = remember(grammar, style) { style.resolve(grammar) }
+    val effectiveMotion = motionPolicy ?: rememberConveyMotionPolicy()
+    val resolvedGrammar = remember(grammar, style, effectiveMotion) { style.resolve(grammar, effectiveMotion) }
     val latestSink = rememberUpdatedState(onViolation)
     val handler = remember(strict) { conveyViolationHandler({ latestSink.value }, strict) }
 
