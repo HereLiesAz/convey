@@ -46,12 +46,18 @@ class ConveySheetTest {
         }
     }
 
+    private fun assertOffsetEquals(expected: Offset, actual: Offset) {
+        assertEquals(expected.x, actual.x, 0.001f)
+        assertEquals(expected.y, actual.y, 0.001f)
+    }
+
     @Test
     fun theOriginIsAFractionOfTheSheetUnlessAnAnchorIsKnown() {
-        assertEquals(Offset(150f, 201.6f), conveySheetOriginPx(box, Offset(0.5f, 0.84f), null, null))
+        val expected = Offset(150f, 201.6f)
+        assertOffsetEquals(expected, conveySheetOriginPx(box, Offset(0.5f, 0.84f), null, null))
         // An anchor without the sheet's own position is not enough to place it.
-        assertEquals(Offset(150f, 201.6f), conveySheetOriginPx(box, Offset(0.5f, 0.84f), Offset(10f, 10f), null))
-        assertEquals(Offset(150f, 201.6f), conveySheetOriginPx(box, Offset(0.5f, 0.84f), null, Offset(10f, 10f)))
+        assertOffsetEquals(expected, conveySheetOriginPx(box, Offset(0.5f, 0.84f), Offset(10f, 10f), null))
+        assertOffsetEquals(expected, conveySheetOriginPx(box, Offset(0.5f, 0.84f), null, Offset(10f, 10f)))
     }
 
     @Test

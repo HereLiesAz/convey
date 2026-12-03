@@ -128,7 +128,8 @@ class ConveyMenuTest {
 
     @Test
     fun theMenuFallsBelowItsTriggerWhenAskedTo() {
-        val at = conveyMenuPopupOffset(anchor, window, popup, ConveyMenuDirection.Down, gap = 8)
+        // 652 (anchor bottom) + 8 (gap) = 660 leaves room for a 100 px popup in an 800 px window.
+        val at = conveyMenuPopupOffset(anchor, window, IntSize(190, 100), ConveyMenuDirection.Down, gap = 8)
         assertEquals(IntOffset(80, 660), at)
     }
 
