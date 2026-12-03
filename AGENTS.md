@@ -65,8 +65,8 @@ From the repo root:
   `:convey:desktopTest` (`:convey:build`, `:hotswap:test`, the dev apps) did not run there.
 - `:convey` depends on `conveyance-core` from HereLiesAz/Conveyance (the `Act` model), as an `api`
   dependency of `commonMain`, resolved from JitPack (`com.github.HereLiesAz.Conveyance:conveyance-core`,
-  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.4` tag, the
-  first carrying the Act API; moving to a later release is that one line).
+  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.5` tag, the
+  first released by HereLiesAz/workflows (core is unchanged from `0.5.4`, the first with the Act API); moving to a later release is that one line).
   `settings.gradle.kts` adds `maven("https://jitpack.io")` filtered to `com\.github\.HereLiesAz.*`.
   Both builds use Kotlin 2.4.21; a klib from a newer Kotlin than this one would not link on wasmJs
   or iOS, so keep the pins together. Core's JitPack build (Linux) has no iOS klibs, so the macOS
