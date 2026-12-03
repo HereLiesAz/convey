@@ -132,6 +132,12 @@ fun rememberAnimatedMorphShape(
     val progress = remember { Animatable(1f) }
 
     LaunchedEffect(targetShape) {
+        // The first launch (and any relaunch that finds the morph already heading here) has
+        // nothing to move between. Animating a shape into itself is not a no-op: in flight the
+        // outline is the 64-point resample from lerpPaths, which cuts every corner that does not
+        // fall on a sample, so a rectangle was drawn with its corners missing until the spring
+        // finished.
+        if (targetShape == toShape) return@LaunchedEffect
         fromShape = InterpolatedShape(fromShape, toShape, progress.value)
         toShape = targetShape
         progress.snapTo(0f)

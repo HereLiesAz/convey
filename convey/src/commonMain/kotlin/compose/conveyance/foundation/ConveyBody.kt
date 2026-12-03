@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -174,7 +175,14 @@ internal fun conveyBodyEntranceActive(policy: ConveyMotionPolicy, boundedHeight:
     policy.allowsMotion && boundedHeight && maxScrollPx > 0
 
 /**
- * Renders a Body block: [ConveyBodyLine]s, each classified word by word and wrapped like prose.
+ * Line pitch of body prose as a multiple of its size: the type scale's own Body step
+ * ([compose.conveyance.tokens.ConveyExpressiveType.bodyLarge], 16sp on a 24sp line).
+ */
+private const val BODY_LINE_HEIGHT = 1.5f
+
+/**
+ * Renders a Body block: [ConveyBodyLine]s, each classified word by word and wrapped like prose,
+ * on a line pitch of 1.5 times [baseSizeSp] (the type scale's Body leading).
  *
  * @param maxMotion the most motion the block may make; the effective policy is the calmer of this
  *   and [motion]. [ConveyMotionPolicy.Economy] by default, see the block's own documentation.
@@ -240,7 +248,16 @@ private fun ConveyBodyLineRow(
     policy: ConveyMotionPolicy,
     parallax: Modifier,
 ) {
-    val plain = TextStyle(color = color, fontSize = baseSizeSp.sp)
+    // Every word carries the same line box, so the FlowRow's rows are pitched like a paragraph's
+    // lines and the plain-text fallback wraps at the same pitch. Without it a row was only as tall
+    // as the font's own ascent and descent, which in Azrienoch leaves about one pixel between one
+    // line's descenders and the next line's ascenders.
+    val plain = TextStyle(
+        color = color,
+        fontSize = baseSizeSp.sp,
+        lineHeight = (baseSizeSp * BODY_LINE_HEIGHT).sp,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    )
     if (!ready) {
         Text(text = line.text, style = plain, modifier = Modifier.fillMaxWidth())
         return

@@ -76,18 +76,20 @@ as well.
 
 **iOS.** Core's JitPack build runs on Linux and carries no iOS klibs (Conveyance's
 `conveyance-core/README.md` says so); only its GitHub Packages release, built on macOS, does.
-This repository's Linux CI and its JitPack build skip iOS (`kotlin.native.ignoreDisabledTargets`),
-so they are unaffected, but `publish-packages.yml` runs on macOS and compiles the iOS targets: it
+This repository's Linux CI and its JitPack build do not declare the iOS targets at all
+(`convey/build.gradle.kts` declares them on a macOS host only): `kotlin.native.ignoreDisabledTargets`
+alone skipped the iOS compiles but still had commonMain's metadata resolve core's `iosarm64`
+variant, which core's JitPack build advertises without a klib, and `:convey:build` failed on it.
+`publish-packages.yml` runs on macOS and compiles the iOS targets: it
 cannot publish until it resolves a `conveyance-core` that has iOS variants. That needs a core
 release with iOS klibs (a tag published from macOS) and, if it is on GitHub Packages rather than
 JitPack, that repository and a `read:packages` token in this build.
 
-**Not verified here.** The environment this was written in could not reach JitPack or Google's
-Maven repository, so the coordinate above was not seen resolving and no Gradle build ran with it.
-Conveyance's `docs/PUBLISHING.md` also records a resolution problem with its split-module
-(`-android`/`-desktop`) JitPack layout for consumers with several Kotlin targets, seen with the
-composable sets; whether `conveyance-core` hits it from this build is shown by CI's first run, and
-the per-target exclude that document gives is the fix if it does.
+**Verified in CI only.** The environment this was written in could not reach JitPack or Google's
+Maven repository. CI run 47179267856 (PR #57) resolved the coordinate and compiled the Android,
+desktop and wasmJs targets against it, so the split-module (`-android`/`-desktop`) resolution
+problem Conveyance's `docs/PUBLISHING.md` records for the composable sets does not hit
+`conveyance-core` from this build. The macOS iOS path is still unverified (see above).
 
 ## What ships, and the licences that go with it
 
