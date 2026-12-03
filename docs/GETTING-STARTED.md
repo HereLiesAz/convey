@@ -67,7 +67,7 @@ use `includeBuild` or GitHub Packages for wasmJs.
 
 Every Convey surface starts here. Without it, composables still render — they fall back to
 [`ConveyGrammar.Default`](../convey/src/commonMain/kotlin/compose/conveyance/ConveyGrammar.kt)
-and skip enforcement. With it, the contract is live: violations throw in debug builds.
+and skip enforcement. With it, the contract is live: findings are reported to your `onViolation` (or the platform log), and thrown only if you pass `strict = true`.
 
 ```kotlin
 @Composable
@@ -93,7 +93,7 @@ ConveySystem {
     Column(Modifier.fillMaxSize()) {
         ConveyTopBar(
             title = { Text("Invoices") },
-            titleWeight = ConveyWeight.Hero, // the screen's one defining thing
+            titleWeight = ConveyWeight.Heroic, // the screen's one defining thing
         )
 
         ConveyCard(modifier = Modifier.padding(16.dp)) {
@@ -138,31 +138,37 @@ Run it. The send button is one element through invite, progress, and success —
 underneath, which [`ConveyOffer`](../convey/src/commonMain/kotlin/compose/conveyance/foundation/ConveyOffer.kt)
 renders through directly.
 
-## Watch it refuse a second Hero
+## Watch it catch a second Heroic
 
-Add a second `ConveyWeight.Hero` anywhere on the same surface — say, on the "Send" button above:
+Add a second `ConveyWeight.Heroic` anywhere on the same surface — say, on the "Send" button above:
 
 ```kotlin
 ConveyOffer(
-    weight = ConveyWeight.Hero, // <- was Primary
+    weight = ConveyWeight.Heroic, // <- was Primary
     // ...
 )
 ```
 
-Run it in a debug build. It throws:
+If both stay visible for about a second, `ConveySystem` reports it once to `onViolation` (or the
+platform log). It does not throw, so a design finding cannot crash a shipped app; pass
+`strict = true` in debug builds if you want it to:
 
 ```
-CONVEY HIERARCHY VIOLATION: 2 Hero elements on one surface.
-A surface with multiple heroes has no hero. Demote all but one to Primary.
-The hero is the answer to: 'What is the single most important thing here?'
+CONVEY HIERARCHY VIOLATION (HeroOfTheHill): 2 Heroic elements are on screen together.
+A surface with two titles has no title. The outline now resolves one rung lower
+(Heroic -> Primary -> Secondary -> Tertiary -> Supporting) until one of them stops
+claiming it. Declare the level that actually describes each element.
+Heroic answers: 'What is the single most important thing here?'
 ```
 
-That's [`ConveyWeightRegistry`](../convey/src/commonMain/kotlin/compose/conveyance/ConveyWeight.kt)
+Until you fix it, both elements render one rung lower (`ConveyWeightClaim.resolved`), so the
+surface shows what the outline can actually present. That's
+[`ConveyWeightRegistry`](../convey/src/commonMain/kotlin/compose/conveyance/ConveyWeight.kt)
 — every `Modifier.conveyWeight()` call (including the one `ConveyTopBar`'s `titleWeight` and
-every other weight-aware component in this library makes internally) registers into the same
-ambient registry `ConveySystem` provides. There is no separate audit step to remember to run;
-the constraint is checked on every composition, live. Put the weight back and it's gone.
-`ConveyEmployment`'s Job-enum minimum (see LIBRARY.md) enforces the same way, on a different axis.
+every other weight-aware component in this library makes internally) registers into the ambient
+registry `ConveySystem` provides, and counts only while it is on screen. There is no separate audit
+step to remember to run. Put the weight back and it's gone.
+`ConveyEmployment`'s Job-enum minimum (see LIBRARY.md) is checked the same way, on a different axis.
 
 ## Your own grammar
 

@@ -66,13 +66,13 @@ private val ACCENT_OFFSET = PRIMARY_SIZE - ACCENT_SIZE / 2
 private val COMPOUND_SIZE = ACCENT_OFFSET + ACCENT_SIZE
 
 /** The [ConveyWeight] a [ConveyExpressiveCompoundBadge]'s accent shape borrows its color from —
- *  a true 3-cycle over Hero/Primary/Secondary, so the accent's resolved container always differs
- *  from the primary's own. Ghost has no distinct container of its own to cycle into, so it
- *  shares Secondary's slot. */
+ *  a 3-cycle over Heroic/Primary/Secondary, so the accent's resolved container always differs
+ *  from the primary's own. Tertiary and Supporting have no slot in the cycle and share
+ *  Secondary's, so they take the Heroic accent. */
 internal fun accentWeightFor(weight: ConveyWeight): ConveyWeight = when (weight) {
-    ConveyWeight.Hero -> ConveyWeight.Primary
+    ConveyWeight.Heroic -> ConveyWeight.Primary
     ConveyWeight.Primary -> ConveyWeight.Secondary
-    ConveyWeight.Secondary, ConveyWeight.Ghost -> ConveyWeight.Hero
+    ConveyWeight.Secondary, ConveyWeight.Tertiary, ConveyWeight.Supporting -> ConveyWeight.Heroic
 }
 
 /**

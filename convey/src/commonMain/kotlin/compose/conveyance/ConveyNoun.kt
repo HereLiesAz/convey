@@ -1,6 +1,8 @@
 package compose.conveyance
 
 import compose.conveyance.internal.ConveyNounData
+import compose.conveyance.internal.forEachBlobLine
+import compose.conveyance.internal.normalizeLexiconToken
 
 /**
  * The physical properties [ConveyNounLexicon] resolves a noun to: whether the simulation should
@@ -37,9 +39,12 @@ data class ConveyNounProperties(
  *    Kotlin runtime — the full hypernym pointer graph (an extra ~150,000 edges) isn't worth
  *    shipping in the runtime blob when the only use of it is this one boolean per synset.
  *    Known consequence, mirroring how [ConveyVerbClass]'s own doc comment documents VerbNet's
- *    "yell" judgment call: WordNet's own hierarchy puts some colloquially-animate nouns (e.g.
- *    "robot", "zombie") under `artifact`/`whole` rather than `animal`, so they resolve
- *    [ConveyNounAnimacy.Inanimate] here — a real WordNet judgment, not a bug in this classifier.
+ *    "yell" judgment call: WordNet's own hierarchy puts some colloquially-animate nouns under
+ *    `artifact`/`whole`/`imaginary being` rather than `person` or `animal`, so they resolve
+ *    [ConveyNounAnimacy.Inanimate] here. Checked against the shipped data: "robot", "vampire" and
+ *    "ghost" are [ConveyNounAnimacy.Inanimate]; "zombie" is [ConveyNounAnimacy.Animate] (its
+ *    primary WordNet sense is a person, "a person who ... seems to be without volition"). These
+ *    are real WordNet judgments, not bugs in this classifier.
  * 2. **Countability** — [ConveyNounCountability.Mass] iff the resolved sense's own WordNet
  *    lexicographer file is `noun.substance` (water, sand, gold, jelly...), else
  *    [ConveyNounCountability.Count]. This is a real, documented approximation: WordNet has no
@@ -63,15 +68,31 @@ object ConveyNounLexicon {
         val exceptions: Map<String, String>,
     )
 
-    private val data: ParsedData by lazy(LazyThreadSafetyMode.NONE) { parse(ConveyNounData.blob) }
+    // Synchronized (the `lazy` default), not NONE: warmUp() parses on a background dispatcher while
+    // composition may call classify() from the main thread, and both must see one parse.
+    private val dataHolder: Lazy<ParsedData> = lazy { parse() }
+    private val data: ParsedData get() = dataHolder.value
 
-    private fun parse(blob: String): ParsedData {
+    /** True once the blob has been parsed; [classify] and [lemmatize] never block after this. */
+    val isLoaded: Boolean get() = dataHolder.isInitialized()
+
+    /**
+     * Parses the noun data now, on the calling thread. This is the expensive one: roughly 0.4 to
+     * 0.5 s and 45 to 50 MB of heap on a cold desktop JVM (82,115 synsets, 117,798 lemmas), more on
+     * Android and wasm. Call it from a background dispatcher (see [ConveyLexicons.warmUp]).
+     * Idempotent and safe to call concurrently.
+     */
+    fun warmUp() {
+        dataHolder.value
+    }
+
+    private fun parse(): ParsedData {
         val synsets = HashMap<Int, Synset>()
         val lemmaOffsets = HashMap<String, List<Int>>()
         val exceptions = HashMap<String, String>()
 
         var section = 0
-        for (line in blob.split('\n')) {
+        forEachBlobLine(ConveyNounData.chunks) { line ->
             if (line.startsWith("##")) {
                 section = when (line) {
                     "##SYN" -> 1
@@ -79,30 +100,29 @@ object ConveyNounLexicon {
                     "##EXC" -> 3
                     else -> section
                 }
-                continue
-            }
-            if (line.isEmpty()) continue
-            when (section) {
-                1 -> { // offset \t domainCode \t animate(0/1) \t mass(0/1) \t gloss
-                    val a = line.indexOf('\t')
-                    val b = line.indexOf('\t', a + 1)
-                    val c = line.indexOf('\t', b + 1)
-                    val d = line.indexOf('\t', c + 1)
-                    val offset = line.substring(0, a).toInt()
-                    val domainCode = line.substring(a + 1, b).toInt()
-                    val animate = line[c - 1] == '1'
-                    val mass = line[d - 1] == '1'
-                    val gloss = line.substring(d + 1)
-                    synsets[offset] = Synset(domainCode, animate, mass, gloss)
-                }
-                2 -> { // lemma \t offset,offset,...
-                    val tab = line.indexOf('\t')
-                    val lemma = line.substring(0, tab)
-                    lemmaOffsets[lemma] = line.substring(tab + 1).split(',').map { it.toInt() }
-                }
-                3 -> { // inflected \t base
-                    val tab = line.indexOf('\t')
-                    exceptions[line.substring(0, tab)] = line.substring(tab + 1)
+            } else if (line.isNotEmpty()) {
+                when (section) {
+                    1 -> { // offset \t domainCode \t animate(0/1) \t mass(0/1) \t gloss
+                        val a = line.indexOf('\t')
+                        val b = line.indexOf('\t', a + 1)
+                        val c = line.indexOf('\t', b + 1)
+                        val d = line.indexOf('\t', c + 1)
+                        val offset = line.substring(0, a).toInt()
+                        val domainCode = line.substring(a + 1, b).toInt()
+                        val animate = line[c - 1] == '1'
+                        val mass = line[d - 1] == '1'
+                        val gloss = line.substring(d + 1)
+                        synsets[offset] = Synset(domainCode, animate, mass, gloss)
+                    }
+                    2 -> { // lemma \t offset,offset,...
+                        val tab = line.indexOf('\t')
+                        val lemma = line.substring(0, tab)
+                        lemmaOffsets[lemma] = line.substring(tab + 1).split(',').map { it.toInt() }
+                    }
+                    3 -> { // inflected \t base
+                        val tab = line.indexOf('\t')
+                        exceptions[line.substring(0, tab)] = line.substring(tab + 1)
+                    }
                 }
             }
         }
@@ -120,10 +140,12 @@ object ConveyNounLexicon {
      * [ConveyVerbLexicon.lemmatize]'s shape: the real `noun.exc` irregular-plural table first
      * (e.g. "mice" -> "mouse", "children" -> "child"), then WordNet's own regular detachment
      * rules checked against the real lemma index, never applied blindly. Null if no base form has
-     * a WordNet noun entry at all.
+     * a WordNet noun entry at all. Edge punctuation and a trailing possessive are dropped first
+     * ("cat." and "cat's" resolve like "cat"); see [normalizeLexiconToken].
      */
     fun lemmatize(word: String): String? {
-        val lower = word.lowercase()
+        val lower = normalizeLexiconToken(word)
+        if (lower.isEmpty()) return null
         if (data.lemmaOffsets.containsKey(lower)) return lower
         data.exceptions[lower]?.let { base -> if (data.lemmaOffsets.containsKey(base)) return base }
         for ((suffix, replacement) in DETACHMENT_RULES) {

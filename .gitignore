@@ -1,11 +1,6 @@
-node_modules/
-dist/
 build/
 .cache/
 .env*
-.vite/
-vite.config.*.timestamp-*
-*.tsbuildinfo
 *-debug.log*
 logs/
 *.log
@@ -27,3 +22,9 @@ local.properties
 .idea/
 .kotlin/
 kotlin-js-store/
+
+# Tool output that was once committed by accident: browser-automation captures and the Figma Make
+# scaffold's runtime config. Neither is project source.
+.playwright-mcp/
+.figma/
+node_modules/

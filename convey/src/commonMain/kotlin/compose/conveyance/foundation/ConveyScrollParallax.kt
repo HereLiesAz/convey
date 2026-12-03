@@ -1,8 +1,10 @@
 package compose.conveyance.foundation
 
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -12,19 +14,18 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 
 /**
- * The scroll-linked-animation infrastructure Part XII (§12.5, "The Body Block") of the
- * Conveyance Manifesto calls for — neither Compose nor this library has a native primitive for
- * continuously mapping scroll position to a transform (the closest analog CSS has,
- * `scroll-timeline`, has no Compose counterpart). This is genuinely new infrastructure, not a
- * wrapper over something that already existed.
+ * Which axis a [conveyScrollParallax] entrance travels along: [ConveyBody] sends a `Paragraph`
+ * horizontally and a `Quote` vertically.
  *
- * Which axis a [conveyScrollParallax] entrance travels along, per §12.5's role-directed rule
- * (a `Paragraph` enters horizontally, a `Quote` vertically).
+ * The scroll-linked entrance is infrastructure this library builds for its Body block — neither
+ * Compose nor this library had a native primitive for continuously mapping scroll position to a
+ * transform (the closest analog CSS has, `scroll-timeline`, has no Compose counterpart). The
+ * Conveyance canon does not define it; it is this library's own extension.
  */
 enum class ConveyParallaxDirection { Horizontal, Vertical }
 
 /**
- * Pure, platform-independent math for §12.5's scroll-linked entrance. Kept free of any
+ * Pure, platform-independent math for the scroll-linked entrance. Kept free of any
  * Composable/UI dependency so it is directly unit-testable, the same discipline
  * [ConveyDesignSolver] follows.
  */
@@ -64,37 +65,115 @@ object ConveyScrollParallax {
 }
 
 /**
- * Applies §12.5's scroll-linked entrance: as this element's live position (tracked via
- * [onGloballyPositioned], which Compose re-invokes on every scroll-driven layout pass) crosses
- * into [viewportCoordinates]'s entrance zone, it translates in from [distancePx] along
- * [direction] and settles to identity. The position reads happen inside
- * [androidx.compose.ui.graphics.graphicsLayer]'s draw-phase lambda rather than the composable's
- * own body, so a scroll gesture re-layers the affected elements without recomposing them — the
- * standard Compose pattern for a smooth, per-frame scroll-linked visual effect.
- *
- * @param viewportCoordinates the scrolling container's own [LayoutCoordinates] (captured via its
- *   own `onGloballyPositioned`, outside the scrolled content) — not the item's own coordinates.
+ * What a scrolling container tells the items inside it: where its top edge is in the window and
+ * how tall it is. Both are snapshot state, so an item that reads them in its draw phase re-draws
+ * when the container moves or resizes. Create one with [rememberConveyParallaxViewport], attach it
+ * to the scrolling container with [conveyParallaxViewport] and hand it to every
+ * [conveyScrollParallax] inside.
  */
+@Stable
+class ConveyParallaxViewport {
+    /** The container's top edge in window coordinates; NaN until it has been laid out. */
+    var topInWindow: Float by mutableFloatStateOf(Float.NaN)
+        internal set
+
+    /** The container's height in pixels; 0 until it has been laid out. */
+    var height: Float by mutableFloatStateOf(0f)
+        internal set
+
+    internal val isMeasured: Boolean get() = !topInWindow.isNaN() && height > 0f
+}
+
+@Composable
+fun rememberConveyParallaxViewport(): ConveyParallaxViewport = remember { ConveyParallaxViewport() }
+
+/** Marks this element as the scrolling container [viewport] describes. Apply it outside the scrolled content. */
+fun Modifier.conveyParallaxViewport(viewport: ConveyParallaxViewport): Modifier = onGloballyPositioned {
+    if (it.isAttached) {
+        viewport.topInWindow = it.positionInWindow().y
+        viewport.height = it.size.height.toFloat()
+    }
+}
+
+/**
+ * Applies the scroll-linked entrance: as this element crosses into [viewport]'s entrance zone it
+ * translates in from [distancePx] along [direction] and fades up, settling to identity.
+ *
+ * The item's own top edge is stored as a number in snapshot state each time it is laid out at a
+ * new place, which is what a scroll does, and [graphicsLayer] reads that number and the
+ * viewport's. The effect therefore updates on every scroll frame with no recomposition. (Storing
+ * the item's `LayoutCoordinates` instead never invalidates, because the same instance comes back
+ * every time.) Until both positions are known the element is hidden rather than shown at full
+ * opacity for a frame.
+ *
+ * @param enabled false leaves the element untouched: use it when the content fits and nothing can
+ *   scroll, so a line low in the viewport is not left faded for good.
+ */
+fun Modifier.conveyScrollParallax(
+    direction: ConveyParallaxDirection,
+    viewport: ConveyParallaxViewport,
+    distancePx: Float,
+    entranceZoneFraction: Float = ConveyScrollParallax.DEFAULT_ENTRANCE_ZONE_FRACTION,
+    enabled: Boolean = true,
+): Modifier = if (!enabled) this else composed {
+    var itemTop by remember { mutableFloatStateOf(Float.NaN) }
+    Modifier
+        .onGloballyPositioned { if (it.isAttached) itemTop = it.positionInWindow().y }
+        .graphicsLayer {
+            val top = itemTop
+            if (top.isNaN() || !viewport.isMeasured) {
+                alpha = 0f
+                return@graphicsLayer
+            }
+            val progress = ConveyScrollParallax.entranceProgress(
+                itemTopInViewport = top - viewport.topInWindow,
+                viewportHeight = viewport.height,
+                entranceZoneFraction = entranceZoneFraction,
+            )
+            alpha = progress.coerceIn(0f, 1f)
+            val offset = ConveyScrollParallax.translation(progress, distancePx)
+            when (direction) {
+                ConveyParallaxDirection.Horizontal -> translationX = offset
+                ConveyParallaxDirection.Vertical -> translationY = offset
+            }
+        }
+}
+
+/**
+ * The same effect with the viewport given as a [LayoutCoordinates] supplier.
+ *
+ * The viewport's size and position are read from [viewportCoordinates] each time the item's own
+ * position changes, which every scroll does, so scrolling updates it; resizing the viewport alone
+ * does not until something scrolls.
+ */
+@Deprecated(
+    "Pass a ConveyParallaxViewport from rememberConveyParallaxViewport(): it makes the viewport's own " +
+        "position and size observable.",
+    ReplaceWith("conveyScrollParallax(direction, viewport, distancePx, entranceZoneFraction)"),
+)
 fun Modifier.conveyScrollParallax(
     direction: ConveyParallaxDirection,
     viewportCoordinates: () -> LayoutCoordinates?,
     distancePx: Float,
     entranceZoneFraction: Float = ConveyScrollParallax.DEFAULT_ENTRANCE_ZONE_FRACTION,
 ): Modifier = composed {
-    var itemCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-
-    this
-        .onGloballyPositioned { itemCoordinates = it }
+    var itemTop by remember { mutableFloatStateOf(Float.NaN) }
+    Modifier
+        .onGloballyPositioned { if (it.isAttached) itemTop = it.positionInWindow().y }
         .graphicsLayer {
-            val item = itemCoordinates
             val viewport = viewportCoordinates()
-            if (item == null || viewport == null || !item.isAttached || !viewport.isAttached) {
+            val top = itemTop
+            if (top.isNaN() || viewport == null || !viewport.isAttached) {
+                alpha = 0f
                 return@graphicsLayer
             }
-            val itemTopInViewport = item.positionInWindow().y - viewport.positionInWindow().y
-            val progress = ConveyScrollParallax.entranceProgress(itemTopInViewport, viewport.size.height.toFloat(), entranceZoneFraction)
-            val offset = ConveyScrollParallax.translation(progress, distancePx)
+            val progress = ConveyScrollParallax.entranceProgress(
+                top - viewport.positionInWindow().y,
+                viewport.size.height.toFloat(),
+                entranceZoneFraction,
+            )
             alpha = progress.coerceIn(0f, 1f)
+            val offset = ConveyScrollParallax.translation(progress, distancePx)
             when (direction) {
                 ConveyParallaxDirection.Horizontal -> translationX = offset
                 ConveyParallaxDirection.Vertical -> translationY = offset

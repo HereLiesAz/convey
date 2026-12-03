@@ -8,13 +8,13 @@ typography and physics.
 
 ## About the other files at this repo root
 
-The repo root also contains a `src/`, `package.json`, `vite.config.ts`, `index.html`, and related
-files — a leftover React 19 + Vite + Tailwind CSS scaffold ("figma-make-app") from an earlier,
-unrelated experiment. **It is dead and unused**: nothing in `convey/` depends on it, no build in
-`.github/workflows/` touches it, and it does not describe this repository. It has not been
-deleted because that isn't this document's call to make unasked — but do not treat it as the
-project, and do not add to it. If you're looking for the actual codebase, everything relevant is
-under `convey/`.
+Everything relevant is under `convey/`, plus the three dev modules (`dev-app`, `android-dev-app`,
+`hotswap`), `docs/` (published as the GitHub Pages site by `.github/workflows/jekyll-gh-pages.yml`)
+and the build files. An earlier React 19 + Vite + Tailwind scaffold ("figma-make-app"), the
+Azrienoch UFO design masters (229 MB), and tool captures (`.figma/`, `.playwright-mcp/`) were
+removed from the tree; they were never part of the library. The masters live in
+[HereLiesAz/Azrienoch](https://github.com/HereLiesAz/Azrienoch); `fonts/README.md` says so, and
+`docs/ASSETS.md` records which compiled font builds exist across the three repositories.
 
 ## Building
 
@@ -49,9 +49,19 @@ From the repo root:
   `./gradlew :convey:wasmJsBrowserTest`. Verified for real in this repo: 77/77 tests pass this
   way against a Playwright-provisioned Chromium with no display and no D-Bus — on the earlier
   Kotlin 2.1.20 / Compose 1.8.2 toolchain; not re-run since the move to Kotlin 2.4.21 / Compose 1.12.2.
-- `.github/workflows/` has no `build.yml` (an earlier version of this document named one); the
-  build command above is the one `jitpack.yml` and the publishing workflows are built around.
-  If a workflow that runs it is added, treat that workflow as the source of truth.
+- `.github/workflows/build.yml` runs on every pull request and push to `main`: JDK 21, the Android
+  SDK packages above, `:convey:desktopTest`, `:convey:build` (with the wasmJs browser tests when the
+  runner has Chrome or Chromium, skipped by name and reported in the step summary when it has
+  none), `:hotswap:test`, and compiles both dev apps. Treat that workflow as the source of truth for
+  what CI runs. `docs/CI.md` lists every workflow and why the removed ones were removed;
+  `publish-docs.yml` is the one hand-off stub kept, and its job lives in another repository.
+- The artifact version is read from `version.properties` by `convey/build.gradle.kts`
+  (`-PconveyVersion=` overrides it for a release); `docs/RELEASING.md` has the process, the
+  coordinates, and the licence packaging.
+- `-PconveyRetireExpressiveShapeSplit=true` builds with `src/expressiveShapeMain` and
+  graphics-shapes in `commonMain` for every target, so `:convey:compileKotlinWasmJs` and
+  `compileKotlinIosSimulatorArm64` show whether the `expressiveShape` source-set split is still
+  needed. It is off by default and the build is unchanged without it.
 
 ## Module shape
 
@@ -69,33 +79,52 @@ map and public-API-level detail):
   grammar declares eleven meanings (the original eight plus `refuse`, `yield`, `tell`);
   `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
   vocabulary elements render (caller-owned state, never a hidden one) and
-  `foundation/ConveyStateMotion` its engine. Verified on desktop only: `:convey:desktopTest`
-  passes (345 tests, 0 failures) and `:dev-app:compileKotlinJvm` compiles. Android, iOS and wasmJs
-  were not built, and the state motion has not been looked at on a screen.
-- `ConveyWeight` — visual-hierarchy enforcement (Hero/Primary/Secondary/Ghost) with a registry
-  that reports a violated constraint (e.g. two Heroes) through `ConveySystem(onViolation = ...)`,
-  or, when none is supplied, through `defaultViolationHandler()`. That default is deliberately
-  **asymmetric across targets**, because the targets are: Android has a runtime debug/release signal
-  (the host app's `FLAG_DEBUGGABLE`, read once at process start by `ConveyInitProvider` — the
-  AGP 9 library plugin generates no `BuildConfig`) and throws `ConveyViolationException` in debug while logging in release;
-  JVM desktop, wasmJs and iOS have no equivalent reliable release-mode flag and therefore always
-  throw. Passing an `onViolation` is the supported way to get logging on those targets. Note also
-  that `ConveyGrammar`'s own fail-fast on an undeclared meaning is a plain unconditional
-  `error(...)` — it throws everywhere, in every build type, and does not route through the
-  violation handler at all. `ConveyWeight.Ghost` is a decorative/inert hierarchy tier and is
-  unrelated to the manifesto's own "Ghost" undo-residue idea (implemented here as
-  `ConveyReversal`); see that enum entry's own doc comment.
-- `ConveyEmployment` — Law 4 enforcement: every element declares at least 4 of the 11 `ConveyJob`s
-  or is explicitly `ambient` (budgeted per surface), via the same registry pattern as `ConveyWeight`.
+  `foundation/ConveyStateMotion` its engine. Both have unit tests, but at the time they were
+  written no Gradle build had been run against them (the sandbox could not resolve dependencies);
+  treat them as unverified until a desktop `:convey:desktopTest` run passes.
+- `ConveyWeight` — the canon's five-level emphasis outline (`Heroic`/`Primary`/`Secondary`/`Tertiary`/
+  `Supporting`), matching convey-web's `weight.ts`: there is **no quota on any level but `Heroic`**
+  (`emphasis.no-quota`), and a second visible `Heroic` demotes the whole outline one rung
+  (`emphasis.hero-of-the-hill`, floored at `Supporting`). Declarations are never rewritten:
+  `ConveyWeightRegistry.declaredWeight` is what was said and `resolvedWeight` what the outline can
+  present (`emphasis.declared-vs-resolved`), also on `ConveyWeightClaim.resolved` from
+  `rememberConveyWeightClaim`. The registry counts only elements that are placed on screen with a
+  non-empty area (`Modifier.conveyWeight` reports that), and each `ConveySystem` has its own
+  registry; outside a system nothing is tracked. A contest is reported once, after it has outlasted
+  `ConveyWeightRegistry.SETTLE_MILLIS` (a screen transition overlaps two Heroics for a moment).
+  **Findings never throw by default**: they go to `ConveySystem(onViolation = ...)` or, when none is
+  supplied, to the platform log (`defaultViolationHandler()`), identically on every target — there is
+  no debug/release inference (the old `ConveyInitProvider` and `FLAG_DEBUGGABLE` read are gone).
+  Throwing is opt-in: `ConveySystem(strict = true)` throws `ConveyViolationException` after
+  reporting. `ConveyGrammar`'s own fail-fast on an undeclared meaning is separate: a plain
+  unconditional `error(...)` that throws everywhere and does not route through the handler. `Ghost`
+  is no longer a weight (a deprecated `ConveyWeight.Ghost` alias maps to `Supporting`); "Ghost" now
+  means only the manifesto's undo-residue idea, implemented as `ConveyReversal`.
+- `ConveyEmployment` — `employment.four-jobs`: an element earns at least 4 distinct jobs or declares
+  itself `ambient`. Twelve `ConveyJob`s; `Invite`/`Locate`/`Identify`/`Receive` are *derived* and
+  cannot be declared by hand (declaring one credits nothing and is reported); a component credits
+  them through `conveyEmploymentOf(declared, derived, ambient)`. An ambient element that also
+  declares jobs or offers an Act is reported as `AmbientThatWorks`. The per-surface ambient budget is
+  gone (canon retired it). The registry is per `ConveySystem`; reporting goes through the same handler.
 - `ConveyPractice` — practice-decay (§6.3): `ConveyPracticeRegistry` counts an element's genuine
-  operations; `conveyPracticeDecay()` turns that into a `1f->floor` multiplier spent two ways —
-  `AnimationSpec.decayed()` shortens a tween/stiffens a spring, `conveyPracticedAffordance()`
-  silences a Tell after the first real operation. In-memory/session-scoped by default; `seed()`
-  is the hook for an app's own persistence.
-- `ConveyAffordance` — self-revealing interactivity (teaches a gesture once, then stops).
-- `ConveyInteraction` — ripple, press, long-press, swipe, grammar-driven.
-- `ConveyTransform` — scale/lift/rotate/slide transforms, grammar-driven.
-- `ConveyMorph` — persistent-identity morphing between shapes and colors.
+  operations and remembers which Tells were taught; `conveyPracticeDecay()` turns a count into a
+  `1f->floor` multiplier spent two ways — `AnimationSpec.decayed()` shortens a tween/stiffens a
+  spring, `conveyPracticedAffordance()` plays a Tell at most once per registry and silences it once
+  the key has operated. In-memory, per `ConveySystem`; `seed()`/`markTaught()` are the hooks for an
+  app's own persistence.
+- `ConveyAffordance` — self-revealing interactivity: a hint plays once per composition and `key`
+  (use `conveyPracticedAffordance` for once per session), through a grammar meaning, and not at all
+  under `ConveyMotionPolicy.Rest`; a `DragHint` loops only under `Full`.
+- `ConveyInteraction` — ripple, press, long-press, swipe, grammar-driven. They observe the pointer
+  without consuming it (`observePresses`, initial pass), so ripple, press and a click can share one
+  element. `conveyPress(onClick = ...)` publishes a button role, focus and keyboard activation;
+  `conveyLongPress` times from the press on the frame clock; `conveySwipe` shows an offset that is a
+  function of finger travel (`ConveySwipeMath`), works on either axis, and a cancelled drag never fires.
+  Pointer hit areas are extended to Compose's 48dp minimum touch target, not by layout.
+- `ConveyTransform` — scale/lift/rotate/slide transforms, grammar-driven; dp offsets are converted to
+  pixels in the graphics layer.
+- `ConveyMorph` — persistent-identity morphing between shapes and colors; `contentColor` defaults to
+  the better of black or white on the container.
 - `ConveyLife` — continuous idle motion for chrome that should read as "alive."
 - `ConveyKineticText` — per-glyph kinetic text; also `ConveyKineticSentence`, which drives
   per-word motion from `ConveyVerb`'s classification of each word.
@@ -107,11 +136,26 @@ map and public-API-level detail):
 - `ConveyNoun` — deterministic noun classification (`ConveyNounLexicon`) — animacy and count/mass
   — over the same WordNet data and disambiguation shape as `ConveyVerb`. See
   [`docs/Procedural Animation of Subject-Verb-Object Typography.md`](<convey/docs/Procedural Animation of Subject-Verb-Object Typography.md>).
-- `ConveySvoScene` — the orchestrating composable: splits a sentence into subject/verb/object
-  (`parseSvoHeuristic`), classifies the nouns and verb, and drives `foundation/ConveyForceDynamics`
-  to animate the subject toward the object (translate, collide, squash/stretch, gait bob/tilt for
-  an animate subject). Falls back to `ConveyKineticSentence` when the heuristic can't split the
-  sentence.
+- `ConveySvoScene` — the orchestrating composable: `parseSvo` (`ConveySvoParser.kt`, a scored
+  chunker that declines rather than guess; `parseSvoHeuristic` is its words-only form) picks the
+  subject, verb and object, the nouns and verb are classified, and `ConveySvoSimulation` (pure,
+  fixed-step, built on `foundation/ConveyForceDynamics`) moves the subject toward the object
+  (translate, collide, squash/stretch, gait bob/tilt for an animate subject) and then back. The
+  whole sentence is laid out as ordinary wrapped text and only the three chosen words move, in
+  place, read in the draw phase. Falls back to `ConveyKineticSentence` when the chunker declines
+  and leaves everything still for a verb with no spatial component or under
+  `ConveyMotionPolicy.Rest`.
+- `ConveyLexicons` — `warmUp()`/`isLoaded`: parses the verb and noun blobs once, off the main
+  thread. First use costs about 0.2 s and 6 MB (verbs) and 0.4 to 0.5 s and 45 to 50 MB (nouns)
+  on a cold desktop JVM; the kinetic composables show plain text until it finishes.
+- `ConveyMotionPolicy` (`Full`/`Economy`/`Rest`, with per-platform actuals reading the system's
+  reduced-motion setting) is what `ConveyLife`, `ConveyKineticText`, `ConveySvoScene` and
+  `ConveyBody` consult; `ConveyLifeMotion` is the pure frame math behind `Modifier.conveyLife`
+  and `ConveyGraphemes` splits text into user-perceived characters so emoji and combining marks
+  animate whole. `SteppedUnits.kt` (`ConveySteppedConfig`, `LocalConveySteppedConfig`) and
+  `AzrienochFont.kt`/`AzrienochKineticText.kt` (package `compose.conveyance`; they sat in a stray
+  package before, so the move is a breaking rename with no in-repo callers) round out the layer;
+  `CONVEY_KINETIC_SETUP.md` next to them is the setup guide.
 - `ConveyProvider` — the `ConveySystem` root that activates all enforcement.
 - `internal/ConveyVerbData.kt` and `internal/ConveyNounData.kt` — **generated, do not hand-edit**;
   compiled WordNet/VerbNet data blobs. See each doc file's own "Generation pipeline" section to
@@ -125,7 +169,7 @@ map and public-API-level detail):
 `ConveyEscort` (replaces disabled controls — a blocked act shakes and travels to its gate's
 location instead of greying out), `ConveyReversal` (replaces confirm dialogs/undo snackbars —
 a destroyed item collapses to a reversible residue in place; not `ConveyGhost`, since
-`ConveyWeight.Ghost` already names a different, unrelated concept), `ConveyYield` (replaces
+the old `ConveyWeight.Ghost` tier is gone, and "Ghost" now means only this), `ConveyYield` (replaces
 spinners/progress bars — the engaged element fills and compresses in place instead of a separate
 progress object appearing beside it; the fill is anchored at the trailing edge and recedes toward
 the leading edge, via `drawYieldFill`, because a fill growing from the leading edge reads as a
@@ -138,43 +182,56 @@ interrupt, and Invite/Progress/Success/Failure/Interrupted states; a destructive
 `ConveyReversal` wrapping it, not a parameter on it), `ConveyEnter` (Law 2 continuity for
 navigation — a destination grows from the `Modifier.conveyOrigin`-marked element that led to it,
 a scale/translate approximation of a shared-element transition, not yet visually verified against
-a real display), `ConveyDesign`/`ConveyDesignPage` (Part XI of the Manifesto, "The Design
-Block" — automatic composition for semantic-level text: `ConveyDesignSolver` adjusts
-size/weight/condensation/tracking so a block's (or, via `ConveyDesignPage`, a whole page's —
-§11.7's cross-block propagation) silhouette reads as balanced; condensation and weight render
-through real Azrienoch `wdth`/`wght` axes via `conveyTypeFontFamily`, not an approximation).
-`ConveyDesignSolver`'s functions default to `naturalWidth`'s fixed per-character advance-width
-approximation (unchanged for `ConveyDesignSolverTest`'s own direct calls) but take an optional
-trailing `ConveyDesignMeasure` to swap that out — `ConveyDesign`/`ConveyDesignPage` default
-theirs to `rememberConveyDesignMeasure()`, a real `TextMeasurer`-backed one that varies
-`fontSize`/`letterSpacing` for real measurement on the (dominant, tried-first) size lever, with
-condensation applied afterward as a linear scale correction rather than a second real
-measurement — rebuilding a `FontFamily` at a different `wdth` per binary-search candidate would
-need `conveyTypeFontFamily`'s `@Composable`/async-loaded `Font()` resolved fresh each time,
-which can't run synchronously inside a solver loop; see that function's own doc comment for the
-full accounting,
-`ConveyDecoration` (`ConveyActText`/`ConveyDecoratedText` — Part IV §4.2, "Text as an Act": the
-Decoration channel, a persistent marker on text that is itself an Act, plus a one-time Tell
-burst through the kinetic-typography engine for an unpracticed instance — `ConveyDesignLine`'s
-`isAct` wires this straight into a `DESIGN` block's own lines), `ConveyScrollParallax` (the
-scroll-linked-animation primitive Part XII calls for — neither Compose nor this library had a
-way to continuously map scroll position to a transform before this; `Modifier.conveyScrollParallax`
-reads live element position in the draw phase via `graphicsLayer`, so a scroll gesture re-layers
-affected elements without recomposing them), `ConveyBody` (Part XII of the Manifesto, "The Body
-Block" — `DESIGN`'s sibling for body-level prose: `Paragraph`/`Quote` lines are classified
-word-by-word by the existing `ConveyVerbLexicon`/`ConveyNounLexicon` engine, and that one pass
-drives both emotive idle motion, via the existing `ConveyVerbClass.toConveyLife()` mapping
+a real display), `ConveyDesign`/`ConveyDesignPage` ("The Design Block" of the Manifesto's
+typography part: automatic composition for semantic-level text. `ConveyDesignSolver` adjusts
+size/weight/condensation/tracking so a block's (or, via `ConveyDesignPage`, a whole page's)
+silhouette reads as balanced; condensation and weight render through real Azrienoch `wdth`/`wght`
+axes via `conveyTypeFontFamily`, not an approximation). All widths in the solver are dp. Its
+functions default to `naturalWidth`'s fixed per-character advance-width approximation (what
+`ConveyDesignSolverTest` calls directly) and take an optional trailing `ConveyDesignMeasure`,
+which receives the line's text, size, tracking, condensation and weight so a real measurer can
+use all five. `ConveyDesign`/`ConveyDesignPage` take a `measure` parameter defaulting to
+`rememberConveyDesignMeasure()`, a `TextMeasurer`-backed one that varies `fontSize`/
+`letterSpacing` for real measurement on the (dominant, tried-first) size lever, with condensation
+applied afterward as a linear scale correction rather than a second real measurement:
+rebuilding a `FontFamily` at a different `wdth` per binary-search candidate would need
+`conveyTypeFontFamily`'s `@Composable`/async-loaded `Font()` resolved fresh each time, which
+can't run synchronously inside a solver loop (see that function's doc comment). Both composables
+were rewritten recently: they size to the width the layout gives them (or `fullWidth`),
+validate their input, and a line marked `isAct` must carry an `onClick`. The solver logic is
+covered by `ConveyDesignSolverTest`; the composables themselves were not compiled or rendered
+when they were rewritten, and `ConveyRenderTest` (desktopTest) is the check that does both.
+`ConveyDecoration` (`ConveyActText`/`ConveyDecoratedText`, "Text as an Act": a persistent marker
+on text that is itself an Act, plus a one-time Tell burst through the kinetic-typography engine
+for an unpracticed instance; `ConveyDesignLine`'s `isAct` wires this into a design block's own
+lines; the Tell and the practice count are decided by `conveyActTellDue`/`conveyActClick`, which
+are unit-tested), `ConveyScrollParallax` (the scroll-linked-animation primitive: neither Compose
+nor this library had a way to continuously map scroll position to a transform before this.
+`Modifier.conveyScrollParallax` takes a `ConveyParallaxViewport` from
+`rememberConveyParallaxViewport()` and stores each item's top edge as a number in snapshot
+state, read in the draw phase via `graphicsLayer`, so a scroll re-layers items without
+recomposing them. The older overload taking a `LayoutCoordinates` supplier is deprecated: the
+viewport's own size and position were not observable through it), `ConveyBody` ("The Body Block":
+`DESIGN`'s sibling for body-level prose. `Paragraph`/`Quote` lines are classified word by word by
+the existing `ConveyVerbLexicon`/`ConveyNounLexicon` engine, and that one pass drives both
+emotive idle motion, via the existing `ConveyVerbClass.toConveyLife()` mapping
 `ConveyKineticSentence` already uses, and a fluid Azrienoch `wght` value via
-`ConveyBodyClassifier`'s own ratio-tool weight-delta buckets — applied to every line inside the
-block, mandatory rather than offered, since prose read at length that sometimes moves and
-sometimes doesn't reads as broken. `ConveyBody` owns its own scroll container and every line
-performs a mandatory scroll-linked entrance via `conveyScrollParallax`, direction keyed to role:
-`Paragraph` horizontal, `Quote` vertical. Wired into both dev galleries (`dev-app`/
-`android-dev-app`, see "Dev loop" below) and actually visually verified rendering in this
-environment — Compose Desktop under Xvfb with software Skiko rendering (no GL context available
-here), screenshotted via `java.awt.Robot`: per-word weight variation is visible in the captured
-output, e.g. "sprints"/"chasing" (heavy-verb bucket) rendering bolder than "considered"/
-"weighing" (cognition-verb bucket) in the same line), and a first batch of concrete visual components:
+`ConveyBodyClassifier`'s own ratio-tool weight-delta buckets. The classification is applied to
+every line inside the block rather than offered per line, since prose read at length that
+sometimes moves and sometimes doesn't reads as broken, but the *motion* is bounded by
+`ConveyMotionPolicy`: `maxMotion` (default `Economy`, one cycle) and the person's own
+reduced-motion setting, so under `Rest` the weights still vary and nothing moves. `ConveyBody`
+owns its own scroll container when its height is bounded, and its lines make a scroll-linked
+entrance via `conveyScrollParallax`, direction keyed to role: `Paragraph` horizontal, `Quote`
+vertical. The entrance only runs when motion is allowed, the height is bounded and the content
+overflows (`conveyBodyEntranceActive`), so nothing is left faded because it could not scroll
+into view. It shows plain text until `ConveyLexicons` has loaded. Wired into both dev
+galleries (`dev-app`/`android-dev-app`, see "Dev loop" below). An earlier version was visually
+verified in this environment, Compose Desktop under Xvfb with software Skiko rendering (no GL
+context available here), screenshotted via `java.awt.Robot`, with per-word weight variation
+visible ("sprints"/"chasing" heavier than "considered"/"weighing"). That check predates the latest
+rewrite of `ConveyBody`, `ConveyScrollParallax` and the lexicon loading, and has not been
+repeated since), and a first batch of concrete visual components:
 `ConveyListItem`, `ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyChip`, `ConveySwitch`,
 `ConveySegmentedControl`, `ConveyTopBar`, and `ConveyNavigationBar` (see LIBRARY.md for each).
 Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
@@ -201,8 +258,8 @@ an invented hue set — deliberate parity with the wider Conveyance ecosystem's 
 [`conveyance-expressive`](https://github.com/HereLiesAz/conveyance-expressive) composable-set
 library's `ExpressiveRole` container colors, one of that ecosystem's five real, physically/
 spec-grounded style systems (`-h2g2`, `-expressive`, `-liquid`, `-bacterium`, `-space`).
-`SurfaceContainer*` are computed by alpha-blending `Primary` over `Surface` at M3's own
-per-elevation overlay opacities rather than hand-picked hex literals. `ConveyExpressiveShape`
+`Surface` and `SurfaceContainer*` are the published M3 dark tokens (Neutral 6/10/12/17/22), checked
+against androidx's `ColorDarkTokens`; `Warning`/`Success` are hand-picked, since M3 has neither role. `ConveyExpressiveShape`
 (also in `tokens/`) is the real M3 Expressive 35-polygon `MaterialShapes` vocabulary, ported
 directly from Google's own AOSP `MaterialShapes.kt` source (Apache 2.0, see
 `docs/THIRD_PARTY_NOTICES.md`) rather than depended on through the `androidx.compose.material3`
@@ -301,12 +358,14 @@ them are published, and none change what `:convey:build` produces:
   reading the build script (`./gradlew :android-dev-app:assembleDebug` now actually compiles and
   packages it).
 - `hotswap` — a free, from-scratch, on-device hot-swap tool for `android-dev-app`, since Compose
-  Hot Reload is desktop-only and the equivalent third-party tool (HotSwan) is paid. It redefines a
-  changed class on an already-running debuggable process over JDWP (the same ART primitive Android
-  Studio's own "Apply Changes" is built on), then broadcasts a reload trigger. See
-  `hotswap/README.md` for how it works and, importantly, what is and isn't actually verified — this
-  sandbox has no Android device, so the JDWP wire protocol is unit-tested but the real on-device
-  redefinition path is not.
+  Hot Reload is desktop-only and the equivalent third-party tool (HotSwan) is paid. It re-dexes one
+  changed class with `d8` (device API level and `android.jar` passed in; refuses when d8 produced
+  more than the single class ART accepts), redefines it on an already-running debuggable process
+  over JDWP, then broadcasts a reload trigger to an exported, `android.permission.DUMP`-guarded
+  receiver in `MainActivity`. Whether that matches how Android Studio's Apply Changes works is not
+  claimed. See `hotswap/README.md` for how it works and what is and isn't verified: this sandbox
+  has no Android device, so the JDWP wire format and the host-side logic are unit-tested, and the
+  real on-device redefinition and broadcast path is not.
 
 ## Docs accuracy discipline
 

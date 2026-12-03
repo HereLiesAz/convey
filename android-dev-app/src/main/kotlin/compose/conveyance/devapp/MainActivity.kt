@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,13 +68,23 @@ import kotlinx.coroutines.launch
  */
 const val RELOAD_ACTION = "compose.conveyance.devapp.RELOAD"
 
+/** Held by the shell uid (so `adb shell am broadcast` is accepted) and not by ordinary apps. */
+private const val RELOAD_SENDER_PERMISSION = "android.permission.DUMP"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             var generation by remember { mutableIntStateOf(0) }
             val context = LocalContext.current
-            remember {
+            // `adb shell am broadcast` runs as the shell uid, which a RECEIVER_NOT_EXPORTED
+            // receiver rejects, so this one is exported. It is registered only in a debuggable
+            // build, and only accepts senders holding android.permission.DUMP, which the shell uid
+            // has and an ordinary app does not normally hold (its protection level is
+            // signature|privileged|development).
+            DisposableEffect(context) {
+                val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+                if (!debuggable) return@DisposableEffect onDispose { }
                 val receiver = object : BroadcastReceiver() {
                     override fun onReceive(ctx: Context?, intent: Intent?) {
                         generation++
@@ -82,9 +94,11 @@ class MainActivity : ComponentActivity() {
                     context,
                     receiver,
                     IntentFilter(RELOAD_ACTION),
-                    ContextCompat.RECEIVER_NOT_EXPORTED,
+                    RELOAD_SENDER_PERMISSION,
+                    null,
+                    ContextCompat.RECEIVER_EXPORTED,
                 )
-                receiver
+                onDispose { context.unregisterReceiver(receiver) }
             }
 
             // `key(generation)` forces Compose to throw away and re-run this whole subtree

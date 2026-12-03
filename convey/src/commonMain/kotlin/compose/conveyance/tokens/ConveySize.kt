@@ -6,8 +6,9 @@ import androidx.compose.ui.unit.dp
 /**
  * Proportional spacing and sizing scale.
  *
- * This is a geometric progression, not an arbitrary list.
- * Each step is perceptibly different from its neighbors.
+ * A curated ladder, not a formula: 1, 4, 8, 16, 24, 32, 48, 64, 96. It is roughly proportional
+ * (each step is at least a third larger than the one before, apart from the 1dp hairline) but it
+ * is not a geometric progression. Each step is perceptibly different from its neighbors.
  * Values that are "almost the same" are not different enough to mean anything.
  * Values that are "very different" communicate different structural levels.
  *
@@ -57,10 +58,15 @@ object ConveySize {
         val IconLarge: Dp = 32.dp
         val IconXLarge: Dp = 40.dp
 
-        // Touch targets (accessibility floor: 48.dp)
+        /**
+         * The accessibility floor for a pointer target. Compose already extends the hit area of a
+         * clickable or pointer-input element to the platform's minimum touch target (48dp), so a
+         * smaller visual is still reachable; use this to size things that must also *look* that big.
+         */
         val MinTouchTarget: Dp = 48.dp
 
-        // Button heights
+        // Button visual heights. ButtonSmall and ButtonMedium are under MinTouchTarget on purpose:
+        // the drawn control is compact and its hit area is extended by Compose, not by layout.
         val ButtonSmall: Dp = 32.dp
         val ButtonMedium: Dp = 40.dp
         val ButtonLarge: Dp = 48.dp

@@ -6,9 +6,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * M3's real fifteen-step type scale — five roles (Display/Headline/Title/Body/Label) times
- * three sizes (Large/Medium/Small), values as specified by Material Design 3, not invented
- * here — ported directly from [conveyance-expressive](https://github.com/HereLiesAz/conveyance-expressive)'s
+ * M3's real fifteen-step type scale: five roles (Display/Headline/Title/Body/Label) times
+ * three sizes (Large/Medium/Small), values as specified by Material Design 3's type scale
+ * (size, line height and tracking), ported directly from [conveyance-expressive](https://github.com/HereLiesAz/conveyance-expressive)'s
  * own `ExpressiveType.kt`, one of the wider Conveyance ecosystem's real, spec-grounded style
  * systems (see `ConveyColor`'s own doc comment for the rest of that parity). [family] defaults
  * to [FontFamily.Default]; a caller wanting this library's own Azrienoch typeface passes
@@ -37,7 +37,7 @@ data class ConveyExpressiveType(
 fun conveyExpressiveType(family: FontFamily = FontFamily.Default): ConveyExpressiveType = ConveyExpressiveType(
     displayLarge = TextStyle(
         fontFamily = family, fontWeight = FontWeight.Normal,
-        fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.2).sp,
+        fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp,
     ),
     displayMedium = TextStyle(
         fontFamily = family, fontWeight = FontWeight.Normal,
@@ -65,7 +65,7 @@ fun conveyExpressiveType(family: FontFamily = FontFamily.Default): ConveyExpress
     ),
     titleMedium = TextStyle(
         fontFamily = family, fontWeight = FontWeight.Medium,
-        fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.2.sp,
+        fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp,
     ),
     titleSmall = TextStyle(
         fontFamily = family, fontWeight = FontWeight.Medium,
@@ -77,7 +77,7 @@ fun conveyExpressiveType(family: FontFamily = FontFamily.Default): ConveyExpress
     ),
     bodyMedium = TextStyle(
         fontFamily = family, fontWeight = FontWeight.Normal,
-        fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.2.sp,
+        fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp,
     ),
     bodySmall = TextStyle(
         fontFamily = family, fontWeight = FontWeight.Normal,
@@ -101,8 +101,10 @@ fun conveyExpressiveType(family: FontFamily = FontFamily.Default): ConveyExpress
  * Looks up a step by name. Accepts M3's own role names lowerCamelCased (`"titleMedium"`), and
  * the same h2g2-style aliases `conveyance-expressive`'s own `step()` accepts
  * (`hero`/`section`/`lead`/`body`/`eyebrow`/`micro`), so a value authored against either
- * composable-set's scale vocabulary resolves sensibly here too. Falls back to [ConveyExpressiveType.bodyMedium]
- * for an unrecognized name, matching every other template in this vocabulary's own fallback.
+ * composable-set's scale vocabulary resolves sensibly here too.
+ *
+ * @throws IllegalArgumentException for a name that is neither, so a typo fails where it is made
+ *   instead of quietly rendering as body text.
  */
 fun ConveyExpressiveType.step(name: String): TextStyle = when (name) {
     "displayLarge" -> displayLarge
@@ -120,5 +122,5 @@ fun ConveyExpressiveType.step(name: String): TextStyle = when (name) {
     "labelLarge", "eyebrow" -> labelLarge
     "labelMedium", "endCap" -> labelMedium
     "labelSmall", "micro" -> labelSmall
-    else -> bodyMedium
+    else -> throw IllegalArgumentException("Unknown type step '$name'. Use an M3 role name such as \"titleMedium\" or an alias (hero, section, lead, body, eyebrow, micro).")
 }

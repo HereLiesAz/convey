@@ -1,13 +1,19 @@
 package compose.conveyance
 
-import androidx.compose.animation.core.*
-import androidx.compose.runtime.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /**
  * Continuous idle motion for chrome that should never look inert.
@@ -23,10 +29,11 @@ import androidx.compose.ui.unit.dp
  * moving. If you need a new idle behavior, add a profile — do not tune an existing one
  * until it means something else.
  *
- * Unlike [ConveyAffordance], [ConveyLife] never stops on its own. Stop it explicitly
- * (e.g. by removing the modifier, or driving [enabled] to false) when the thing it
+ * Under [ConveyMotionPolicy.Full] a profile never stops on its own. Stop it explicitly
+ * (e.g. by removing the modifier, or driving `enabled` to false) when the thing it
  * represents actually goes quiet — a badge that breathes forever after its subject has
- * gone offline is a lie the UI is telling.
+ * gone offline is a lie the UI is telling. Under [ConveyMotionPolicy.Economy] it plays one
+ * cycle and returns to rest; under [ConveyMotionPolicy.Rest] it does not move at all.
  *
  * ```kotlin
  * Badge(
@@ -43,19 +50,35 @@ sealed interface ConveyLife {
         val period: Long = 2600L,
         val peakScale: Float = 1.12f,
         val minOpacity: Float = 0.82f,
-    ) : ConveyLife
+    ) : ConveyLife {
+        init {
+            require(period > 0L) { "period must be > 0 ms, was $period" }
+            require(peakScale.isFinite() && peakScale > 0f) { "peakScale must be finite and > 0, was $peakScale" }
+            require(minOpacity in 0f..1f) { "minOpacity must be in 0..1, was $minOpacity" }
+        }
+    }
 
     /** Opacity + glow flicker, non-uniform. Communicates: "distant, still transmitting." */
     data class Twinkle(
         val period: Long = 2200L,
         val minOpacity: Float = 0.5f,
-    ) : ConveyLife
+    ) : ConveyLife {
+        init {
+            require(period > 0L) { "period must be > 0 ms, was $period" }
+            require(minOpacity in 0f..1f) { "minOpacity must be in 0..1, was $minOpacity" }
+        }
+    }
 
-    /** Skew/scaleY tension, never settling fully. Communicates: "under pressure, held." */
+    /** Rotation and scaleY tension about rest, swinging both ways. Communicates: "under pressure, held." */
     data class Wobble(
         val period: Long = 4500L,
         val skewDegrees: Float = 4f,
-    ) : ConveyLife
+    ) : ConveyLife {
+        init {
+            require(period > 0L) { "period must be > 0 ms, was $period" }
+            require(skewDegrees.isFinite()) { "skewDegrees must be finite, was $skewDegrees" }
+        }
+    }
 
     /**
      * A one-shot amplified motion, played on demand via [Modifier.conveyLifeBurst] rather
@@ -73,39 +96,34 @@ sealed interface ConveyLife {
  * [phaseOffset] staggers multiple elements sharing one profile (e.g. each letter of a
  * word, each item in a live list) so they don't move in unison — synchronized idle motion
  * reads as one puppet, staggered idle motion reads as several living things.
+ *
+ * @param motion the policy this element obeys; null reads [rememberConveyMotionPolicy], so the
+ *   person's own reduced-motion setting is honoured without every call site passing it.
  */
 @Stable
 fun Modifier.conveyLife(
     profile: ConveyLife,
     phaseOffset: Long = 0L,
     enabled: Boolean = true,
-): Modifier = when {
-    !enabled || profile is ConveyLife.None || profile is ConveyLife.Burst -> this
-    profile is ConveyLife.Breathe -> this.composed {
-        val t = rememberInfiniteLoop(profile.period, phaseOffset)
-        val wave = sinWave(t)
-        this
-            .scale(1f + (profile.peakScale - 1f) * wave)
-            .graphicsLayer { alpha = profile.minOpacity + (1f - profile.minOpacity) * wave }
-    }
-    profile is ConveyLife.Twinkle -> this.composed {
-        val t = rememberInfiniteLoop(profile.period, phaseOffset)
-        val wave = sinWave(t)
-        this.graphicsLayer { alpha = profile.minOpacity + (1f - profile.minOpacity) * wave }
-    }
-    profile is ConveyLife.Wobble -> this.composed {
-        val t = rememberInfiniteLoop(profile.period, phaseOffset)
-        val wave = sinWave(t, phase = 0.0)
-        this.graphicsLayer {
-            rotationZ = profile.skewDegrees * wave
-            scaleY = 1f + 0.05f * wave
+    motion: ConveyMotionPolicy? = null,
+): Modifier = if (!enabled || !ConveyLifeMotion.isIdle(profile)) {
+    this
+} else {
+    this.composed {
+        val policy = motion ?: rememberConveyMotionPolicy()
+        if (policy == ConveyMotionPolicy.Rest) {
+            Modifier
+        } else {
+            val clock = rememberConveyLifeClock(policy, ConveyLifeMotion.spanMs(profile, policy, phaseOffset))
+            Modifier.conveyLifeLayer(profile, phaseOffset, policy, clock)
         }
     }
-    else -> this
 }
 
 /**
- * Plays [ConveyLife.Burst]'s declared grammar meaning once, driven by [trigger] changing.
+ * Plays the grammar meaning once, whenever [trigger] changes after the first composition. The
+ * first composition never plays, whatever the initial value: a counter that starts at 3 has not
+ * just been struck.
  * Compose this after [conveyLife] so the burst reads as an amplification of the idle
  * motion, not a replacement for it.
  *
@@ -115,38 +133,82 @@ fun Modifier.conveyLife(
  *     .conveyLife(ConveyLife.Breathe())
  *     .conveyLifeBurst(trigger = pulses, peakScale = 1.4f)
  * ```
+ *
+ * @param grammar the vocabulary [meaning] is looked up in; null uses the ambient [LocalConveyGrammar].
+ *   An undeclared [meaning] fails during composition, not later inside the animation.
+ * @param delayMs how long after the trigger the burst starts, so a row of elements can pass one
+ *   burst along as a wave.
+ * @param motion as for [conveyLife]; a burst is skipped under [ConveyMotionPolicy.Rest].
  */
 @Stable
 fun Modifier.conveyLifeBurst(
     trigger: Any,
     peakScale: Float = 1.35f,
-    grammar: ConveyGrammar = ConveyGrammar.Default,
+    grammar: ConveyGrammar? = null,
     meaning: String = "delight",
+    delayMs: Long = 0L,
+    motion: ConveyMotionPolicy? = null,
 ): Modifier = composed {
+    val resolved = grammar ?: LocalConveyGrammar.current
+    val spec = remember(resolved, meaning) { resolved[meaning] }
+    val policy = motion ?: rememberConveyMotionPolicy()
     val scale = remember { Animatable(1f) }
+    val seenFirst = remember { BooleanArray(1) }
     LaunchedEffect(trigger) {
-        if (trigger == 0 || trigger == false) return@LaunchedEffect
-        scale.animateTo(peakScale, animationSpec = tween(160, easing = FastOutSlowInEasing))
-        scale.animateTo(1f, animationSpec = grammar[meaning])
+        if (!seenFirst[0]) {
+            seenFirst[0] = true
+            return@LaunchedEffect
+        }
+        if (policy == ConveyMotionPolicy.Rest) return@LaunchedEffect
+        if (delayMs > 0L) delay(delayMs)
+        scale.animateTo(peakScale, animationSpec = tween(BURST_RISE_MS, easing = FastOutSlowInEasing))
+        scale.animateTo(1f, animationSpec = spec)
     }
-    this.scale(scale.value)
+    Modifier.graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }
 }
 
-// ── Shared idle-loop primitive ────────────────────────────────────────────────
+/** Duration of the burst's rise to its peak, in milliseconds. */
+internal const val BURST_RISE_MS = 160
 
-/** A [0, 2π) phase clock, looping every [periodMs], offset by [phaseOffsetMs]. */
+// ── Shared clock ──────────────────────────────────────────────────────────────
+
+/**
+ * A shared millisecond clock for idle motion. It runs on the frame clock for as long as [spanMs]
+ * says (forever when null) and then stops asking for frames, so an `Economy` element costs nothing
+ * once its cycle is over. One clock serves any number of elements, which is what keeps a page of
+ * kinetic prose from running thousands of independent animations.
+ */
 @Composable
-private fun rememberInfiniteLoop(periodMs: Long, phaseOffsetMs: Long): Double {
-    val transition = rememberInfiniteTransition(label = "conveyLife")
-    val raw by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(periodMs.toInt(), easing = LinearEasing)),
-        label = "conveyLife.phase",
-    )
-    val offsetFraction = (phaseOffsetMs % periodMs).toFloat() / periodMs
-    return ((raw + offsetFraction) % 1f) * 2.0 * kotlin.math.PI
+internal fun rememberConveyLifeClock(policy: ConveyMotionPolicy, spanMs: Long?): LongState {
+    val clock = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(policy, spanMs) {
+        clock.longValue = 0L
+        if (spanMs == 0L) return@LaunchedEffect
+        var start = -1L
+        while (true) {
+            val now = withFrameMillis { it }
+            if (start < 0L) start = now
+            val elapsed = now - start
+            clock.longValue = elapsed
+            if (spanMs != null && elapsed >= spanMs) break
+        }
+    }
+    return clock
 }
 
-private fun sinWave(t: Double, phase: Double = 0.0): Float =
-    ((kotlin.math.sin(t + phase) + 1.0) / 2.0).toFloat()
+/** Applies [profile] to this element, reading [clock] in the draw phase so a tick never recomposes. */
+internal fun Modifier.conveyLifeLayer(
+    profile: ConveyLife,
+    phaseOffsetMs: Long,
+    policy: ConveyMotionPolicy,
+    clock: LongState,
+): Modifier = graphicsLayer {
+    val frame = ConveyLifeMotion.frame(profile, policy, clock.longValue, phaseOffsetMs)
+    scaleX = frame.scale
+    scaleY = frame.scale * frame.scaleY
+    alpha = frame.alpha
+    rotationZ = frame.rotationZ
+}

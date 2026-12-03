@@ -1,4 +1,4 @@
-package com.hereliesaz.convey.ui.theme
+package compose.conveyance
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontFamily
@@ -13,8 +13,9 @@ import org.jetbrains.compose.resources.Font
  * OpenType variation axes (standard axes like `wght`, `wdth`, `slnt`, `opsz`, `GRAD`,
  * or custom 4-character tags).
  *
- * Pass your generated Compose Multiplatform resource (e.g., `Res.font.azrienoch`)
- * into [fontResource], or wire a default provider in your theme module.
+ * Pass your generated Compose Multiplatform resource into [fontResource]. The font this library
+ * itself ships is `azrienoch_vf.ttf`, and [compose.conveyance.tokens.conveyTypeFontFamily] is the
+ * library's own way to build a family from it; use this function for a font resource of your own.
  */
 @Composable
 fun azrienochFontFamily(

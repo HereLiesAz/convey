@@ -1,0 +1,137 @@
+{
+  "comment": "Shared sentence-to-(subject,verb,object) vectors for the Kotlin ConveySvoChunker; a null triple means the chunker declines.",
+  "vectors": [
+    {
+      "sentence": "The cheetah hunts the gazelle",
+      "subject": "cheetah",
+      "verb": "hunts",
+      "object": "gazelle"
+    },
+    {
+      "sentence": "The quick cheetah pursues the quick gazelle",
+      "subject": "cheetah",
+      "verb": "pursues",
+      "object": "gazelle"
+    },
+    {
+      "sentence": "The dog chased the cat",
+      "subject": "dog",
+      "verb": "chased",
+      "object": "cat"
+    },
+    {
+      "sentence": "The cat sat on the mat.",
+      "subject": "cat",
+      "verb": "sat",
+      "object": "mat"
+    },
+    {
+      "sentence": "The quick brown fox jumps over the lazy dog.",
+      "subject": "fox",
+      "verb": "jumps",
+      "object": "dog"
+    },
+    {
+      "sentence": "The dog carried the stick",
+      "subject": "dog",
+      "verb": "carried",
+      "object": "stick"
+    },
+    {
+      "sentence": "He told her the exciting news",
+      "subject": "He",
+      "verb": "told",
+      "object": "news"
+    },
+    {
+      "sentence": "I love you",
+      "subject": "I",
+      "verb": "love",
+      "object": "you"
+    },
+    {
+      "sentence": "Dogs chase cats",
+      "subject": "Dogs",
+      "verb": "chase",
+      "object": "cats"
+    },
+    {
+      "sentence": "The running dog bit the man",
+      "subject": "dog",
+      "verb": "bit",
+      "object": "man"
+    },
+    {
+      "sentence": "The scientist calmly considered the data, weighing each possibility before she decided.",
+      "subject": "scientist",
+      "verb": "considered",
+      "object": "data"
+    },
+    {
+      "sentence": "The cheetah sprints across the plain, chasing the fleeing gazelle with relentless speed.",
+      "subject": "cheetah",
+      "verb": "sprints",
+      "object": "plain"
+    },
+    {
+      "sentence": "She quickly ran home",
+      "subject": "She",
+      "verb": "ran",
+      "object": "home"
+    },
+    {
+      "sentence": "Maria gave John a book",
+      "subject": "Maria",
+      "verb": "gave",
+      "object": "book"
+    },
+    {
+      "sentence": "The dog chased the cat quickly.",
+      "subject": "dog",
+      "verb": "chased",
+      "object": "cat"
+    },
+    {
+      "sentence": "A rock broke the window",
+      "subject": "rock",
+      "verb": "broke",
+      "object": "window"
+    },
+    {
+      "sentence": "The cheetah gazelle",
+      "subject": null,
+      "verb": null,
+      "object": null
+    },
+    {
+      "sentence": "cheetah hunts",
+      "subject": null,
+      "verb": null,
+      "object": null
+    },
+    {
+      "sentence": "cheetah",
+      "subject": null,
+      "verb": null,
+      "object": null
+    },
+    {
+      "sentence": "",
+      "subject": null,
+      "verb": null,
+      "object": null
+    },
+    {
+      "sentence": "Birds fly south in winter",
+      "subject": null,
+      "verb": null,
+      "object": null
+    },
+    {
+      "sentence": "Speed and grace are not opposites; they are the same motion, seen from two directions.",
+      "subject": null,
+      "verb": null,
+      "object": null
+    }
+  ]
+}

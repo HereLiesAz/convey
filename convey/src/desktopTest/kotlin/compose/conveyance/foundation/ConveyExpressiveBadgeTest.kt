@@ -8,9 +8,9 @@ import kotlin.test.assertNotEquals
 class ConveyExpressiveBadgeTest {
     @Test
     fun accentWeightForCyclesThroughThreeDistinctWeights() {
-        assertEquals(ConveyWeight.Primary, accentWeightFor(ConveyWeight.Hero))
+        assertEquals(ConveyWeight.Primary, accentWeightFor(ConveyWeight.Heroic))
         assertEquals(ConveyWeight.Secondary, accentWeightFor(ConveyWeight.Primary))
-        assertEquals(ConveyWeight.Hero, accentWeightFor(ConveyWeight.Secondary))
+        assertEquals(ConveyWeight.Heroic, accentWeightFor(ConveyWeight.Secondary))
     }
 
     @Test
@@ -21,7 +21,8 @@ class ConveyExpressiveBadgeTest {
     }
 
     @Test
-    fun accentWeightForGivesGhostASecondaryFallback() {
-        assertEquals(ConveyWeight.Hero, accentWeightFor(ConveyWeight.Ghost))
+    fun accentWeightForGivesTheWeightsOutsideTheCycleASecondarySlot() {
+        assertEquals(accentWeightFor(ConveyWeight.Secondary), accentWeightFor(ConveyWeight.Tertiary))
+        assertEquals(accentWeightFor(ConveyWeight.Secondary), accentWeightFor(ConveyWeight.Supporting))
     }
 }

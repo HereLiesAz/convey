@@ -1,6 +1,9 @@
-package com.hereliesaz.convey.ui.theme
+package compose.conveyance
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
@@ -10,47 +13,60 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.floor
 
 /**
- * Global configuration for 40dp stepped breakpoints and virtual viewport clamping.
- * Adjust bounds at startup if you want wider desktop expansion or tighter mobile clamping.
+ * The breakpoints [steppedWindowWidth] and [steppedWindowHeight] snap to: the window is clamped
+ * into the min/max range, then rounded down to a multiple of [stepDp]. Provide a different one
+ * for a subtree with [LocalConveySteppedConfig]; nothing is mutable, so two screens can never
+ * disagree about the step because one of them changed a global at startup.
  */
-object SteppedConfig {
-    const val STEP_DP = 40f
-
-    var minWidthDp: Float = 320f
-    var maxWidthDp: Float = 840f
-    var minHeightDp: Float = 480f
-    var maxHeightDp: Float = 1000f
+@Immutable
+data class ConveySteppedConfig(
+    val stepDp: Float = 40f,
+    val minWidthDp: Float = 320f,
+    val maxWidthDp: Float = 840f,
+    val minHeightDp: Float = 480f,
+    val maxHeightDp: Float = 1000f,
+) {
+    init {
+        require(stepDp > 0f) { "stepDp must be > 0, was $stepDp" }
+        require(minWidthDp <= maxWidthDp) { "minWidthDp $minWidthDp exceeds maxWidthDp $maxWidthDp" }
+        require(minHeightDp <= maxHeightDp) { "minHeightDp $minHeightDp exceeds maxHeightDp $maxHeightDp" }
+    }
 }
+
+val LocalConveySteppedConfig: ProvidableCompositionLocal<ConveySteppedConfig> =
+    staticCompositionLocalOf { ConveySteppedConfig() }
+
+/** [rawDp] clamped into `min..max`, then rounded down to a multiple of [step]. */
+internal fun conveySnapDp(rawDp: Float, min: Float, max: Float, step: Float): Float =
+    floor(rawDp.coerceIn(min, max) / step) * step
 
 @Composable
 fun steppedWindowWidth(): Dp {
+    val config = LocalConveySteppedConfig.current
     val rawWidthDp = with(LocalDensity.current) {
         LocalWindowInfo.current.containerSize.width.toDp().value
     }
-    val clamped = rawWidthDp.coerceIn(SteppedConfig.minWidthDp, SteppedConfig.maxWidthDp)
-    val snapped = floor(clamped / SteppedConfig.STEP_DP) * SteppedConfig.STEP_DP
-    return snapped.dp
+    return conveySnapDp(rawWidthDp, config.minWidthDp, config.maxWidthDp, config.stepDp).dp
 }
 
 @Composable
 fun steppedWindowHeight(): Dp {
+    val config = LocalConveySteppedConfig.current
     val rawHeightDp = with(LocalDensity.current) {
         LocalWindowInfo.current.containerSize.height.toDp().value
     }
-    val clamped = rawHeightDp.coerceIn(SteppedConfig.minHeightDp, SteppedConfig.maxHeightDp)
-    val snapped = floor(clamped / SteppedConfig.STEP_DP) * SteppedConfig.STEP_DP
-    return snapped.dp
+    return conveySnapDp(rawHeightDp, config.minHeightDp, config.maxHeightDp, config.stepDp).dp
 }
 
-/** Percentage of the 40dp-stepped, clamped window width (e.g., 50.pw = 50% width). */
+/** Percentage of the stepped, clamped window width (e.g., 50.pw = 50% width). */
 val Number.pw: Dp
     @Composable get() = steppedWindowWidth() * (this.toFloat() / 100f)
 
-/** Percentage of the 40dp-stepped, clamped window height (e.g., 10.ph = 10% height). */
+/** Percentage of the stepped, clamped window height (e.g., 10.ph = 10% height). */
 val Number.ph: Dp
     @Composable get() = steppedWindowHeight() * (this.toFloat() / 100f)
 
-/** Text unit scaled by percentage of the 40dp-stepped width (e.g., 4.psp = 4% of width). */
+/** Text unit scaled by percentage of the stepped width (e.g., 4.psp = 4% of width). */
 val Number.psp: TextUnit
     @Composable get() = (steppedWindowWidth().value * (this.toFloat() / 100f)).sp
 

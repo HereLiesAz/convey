@@ -66,4 +66,47 @@ class ConveyNounLexiconTest {
         assertEquals("fox", ConveyNounLexicon.lemmatize("foxes"))
         assertEquals("city", ConveyNounLexicon.lemmatize("cities"))
     }
+
+    @Test
+    fun colloquiallyAnimateNounsFollowWordNetsHierarchyNotIntuition() {
+        // Pinned against the shipped data, as ConveyNounLexicon documents: a zombie's primary
+        // WordNet sense is a person, while robot, vampire and ghost sit outside person/animal.
+        assertEquals(ConveyNounAnimacy.Animate, ConveyNounLexicon.classify("zombie")?.animacy)
+        assertEquals(ConveyNounAnimacy.Inanimate, ConveyNounLexicon.classify("robot")?.animacy)
+        assertEquals(ConveyNounAnimacy.Inanimate, ConveyNounLexicon.classify("vampire")?.animacy)
+        assertEquals(ConveyNounAnimacy.Inanimate, ConveyNounLexicon.classify("ghost")?.animacy)
+    }
+
+    @Test
+    fun animacyAndCountabilityAreIndependentAxes() {
+        // A swap of the animate/inanimate flags, or of mass/count, would flip one of these.
+        val dog = ConveyNounLexicon.classify("dog")
+        val water = ConveyNounLexicon.classify("water")
+        assertEquals(ConveyNounProperties(ConveyNounAnimacy.Animate, ConveyNounCountability.Count), dog)
+        assertEquals(ConveyNounProperties(ConveyNounAnimacy.Inanimate, ConveyNounCountability.Mass), water)
+        assertEquals(ConveyNounProperties(ConveyNounAnimacy.Inanimate, ConveyNounCountability.Count), ConveyNounLexicon.classify("rock"))
+    }
+
+    @Test
+    fun edgePunctuationAndPossessivesDoNotStopANounResolving() {
+        val dog = ConveyNounLexicon.classify("dog")
+        assertEquals(dog, ConveyNounLexicon.classify("dog."))
+        assertEquals(dog, ConveyNounLexicon.classify("dog's"))
+        assertEquals(ConveyNounLexicon.classify("cheetah"), ConveyNounLexicon.classify("(cheetahs)"))
+        assertEquals("dog", ConveyNounLexicon.lemmatize("dog's"))
+    }
+
+    @Test
+    fun emptyAndPunctuationOnlyInputHaveNoNounEntry() {
+        assertNull(ConveyNounLexicon.classify(""))
+        assertNull(ConveyNounLexicon.classify("..."))
+        assertNull(ConveyNounLexicon.lemmatize(""))
+        assertNull(ConveyNounLexicon.lemmatize("..."))
+    }
+
+    @Test
+    fun theLexiconReportsItselfLoadedOnceUsed() {
+        ConveyNounLexicon.classify("dog")
+        kotlin.test.assertTrue(ConveyNounLexicon.isLoaded)
+    }
 }
