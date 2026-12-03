@@ -177,11 +177,7 @@ fun ConveyStepper(
                     val fraction = yieldFraction.value.coerceIn(0f, 1f)
                     if (fraction > 0f) {
                         val barHeight = 4.dp.toPx()
-                        drawRect(
-                            color = accent,
-                            topLeft = Offset(0f, size.height - barHeight),
-                            size = Size(size.width * fraction, barHeight),
-                        )
+                        drawYieldFill(accent, fraction, top = size.height - barHeight, height = barHeight)
                     }
                 }
                 .padding(6.dp),

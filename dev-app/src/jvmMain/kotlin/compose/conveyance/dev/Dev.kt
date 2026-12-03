@@ -73,6 +73,7 @@ fun main() = application {
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(32.dp),
             ) {
+                ElementGallery()
                 var weight by remember { mutableFloatStateOf(ConveyTypeAxis.Weight.default) }
                 var width by remember { mutableFloatStateOf(ConveyTypeAxis.Width.default) }
                 var serif by remember { mutableFloatStateOf(ConveyTypeAxis.Serif.default) }
