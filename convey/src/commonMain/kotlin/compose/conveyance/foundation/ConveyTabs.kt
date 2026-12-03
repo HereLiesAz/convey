@@ -61,7 +61,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
@@ -228,8 +228,10 @@ fun ConveyTabs(
 
     Column(
         modifier = modifier
-            .conveyEmployment(
-                ConveyJob.Locate, ConveyJob.Navigate, ConveyJob.Group, ConveyJob.Invite, ConveyJob.Report,
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Navigate, ConveyJob.Group, ConveyJob.Report),
+                derived = setOf(ConveyJob.Locate, ConveyJob.Invite),
+                ambient = false,
             )
             .selectableGroup()
             .semantics {

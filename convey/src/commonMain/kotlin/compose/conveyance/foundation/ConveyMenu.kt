@@ -71,7 +71,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlin.time.TimeMark
@@ -202,8 +202,10 @@ fun ConveyMenu(
     val guard = remember { ConveyMenuDismissGuard() }
 
     Box(
-        modifier = modifier.conveyEmployment(
-            ConveyJob.Invite, ConveyJob.Group, ConveyJob.Report, ConveyJob.Interrupt, ConveyJob.Confirm,
+        modifier = modifier.conveyEmploymentOf(
+            declared = setOf(ConveyJob.Group, ConveyJob.Report, ConveyJob.Interrupt, ConveyJob.Confirm),
+            derived = setOf(ConveyJob.Invite),
+            ambient = false,
         ),
         contentAlignment = Alignment.Center,
     ) {

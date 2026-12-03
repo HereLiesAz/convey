@@ -57,7 +57,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.roundToInt
@@ -161,8 +161,10 @@ fun ConveyDisclosure(
 
     Column(
         modifier = modifier
-            .conveyEmployment(
-                ConveyJob.Invite, ConveyJob.Report, ConveyJob.Group, ConveyJob.Separate, ConveyJob.Progress,
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Report, ConveyJob.Group, ConveyJob.Separate, ConveyJob.Progress),
+                derived = setOf(ConveyJob.Invite),
+                ambient = false,
             )
             // The engine supplies the lean, the shake and the squeeze. Its own yield fill is a
             // rectangle that would poke past rounded corners, so the fill is the load bar below.
@@ -301,6 +303,7 @@ private fun ConveyDisclosureLoadBar(active: Boolean, color: Color, periodMillis:
             .conveyYield(
                 yield = if (active) ConveyYield.Indeterminate(periodMillis) else ConveyYield.Idle,
                 fillColor = color,
+                announce = false,
             ),
     )
 }
@@ -420,6 +423,8 @@ internal fun ConveyShapedYieldFill(
             .conveyYield(
                 yield = if (active) ConveyYield.Indeterminate(periodMillis) else ConveyYield.Idle,
                 fillColor = color,
+                shape = shape,
+                announce = false,
             ),
     )
 }

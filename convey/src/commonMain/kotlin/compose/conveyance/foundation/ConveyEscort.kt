@@ -20,6 +20,9 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.conveyance.ElementId
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
@@ -64,25 +67,45 @@ class ConveyGate(
  * Tracks where each [ConveyGate] identity physically lives on a surface, so a blocked
  * [ConveyEscorted] can travel there. Elements register their location via
  * [Modifier.conveyGateLocation]; nothing needs to be wired up manually beyond that.
+ *
+ * Each [compose.conveyance.ConveySystem] provides its own registry through
+ * [LocalConveyEscortRegistry], so two windows or two screens can both have an `"email"` gate
+ * without finding each other's field.
  */
 @Stable
 class ConveyEscortRegistry {
-    private val locations = mutableStateMapOf<String, suspend () -> Unit>()
+    private class Location(val owner: Any, val travel: suspend () -> Unit)
 
-    internal fun register(identity: String, travel: suspend () -> Unit) {
-        locations[identity] = travel
+    private val locations = mutableStateMapOf<String, Location>()
+
+    /** Registers [travel] as the place [identity] lives; a later registration of the same identity replaces it. */
+    internal fun register(identity: String, owner: Any = UnownedLocation, travel: suspend () -> Unit) {
+        locations[identity] = Location(owner, travel)
     }
 
-    internal fun unregister(identity: String) {
-        locations.remove(identity)
+    /**
+     * Removes [identity] only if [owner] is the one that registered it. A location that has since
+     * been replaced by another element's registration is not that element's to remove.
+     */
+    internal fun unregister(identity: String, owner: Any = UnownedLocation) {
+        if (locations[identity]?.owner === owner) locations.remove(identity)
     }
+
+    private object UnownedLocation
 
     /** Brings the element at [identity]'s registered location into view and focuses it. Does nothing if no element has registered that identity. */
     suspend fun escortTo(identity: String) {
-        locations[identity]?.invoke()
+        locations[identity]?.travel?.invoke()
     }
 }
 
+/**
+ * The [ConveyEscortRegistry] of the nearest [compose.conveyance.ConveySystem].
+ *
+ * Outside any system this is one registry shared by everything in the process, so wrap a surface
+ * in [compose.conveyance.ConveySystem] (or provide your own registry here) before two screens or
+ * windows could declare the same gate identity.
+ */
 val LocalConveyEscortRegistry = staticCompositionLocalOf { ConveyEscortRegistry() }
 
 /**
@@ -97,13 +120,14 @@ fun Modifier.conveyGateLocation(
     val resolvedRegistry = registry ?: LocalConveyEscortRegistry.current
     val focusRequester = remember { FocusRequester() }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val owner = remember { Any() }
 
     DisposableEffect(gate.identity, resolvedRegistry) {
-        resolvedRegistry.register(gate.identity) {
+        resolvedRegistry.register(gate.identity, owner) {
             bringIntoViewRequester.bringIntoView()
             focusRequester.requestFocus()
         }
-        onDispose { resolvedRegistry.unregister(gate.identity) }
+        onDispose { resolvedRegistry.unregister(gate.identity, owner) }
     }
 
     Modifier
@@ -131,8 +155,12 @@ fun Modifier.conveyGateLocation(
  *
  * [content] receives whether the gate is currently satisfied; most content should look
  * identical either way — an escorted control stays visually alive, never greyed out, because
- * a genuinely dead control and a gated one are different things (see [compose.conveyance.ConveyWeight.Ghost]
- * for the former).
+ * a genuinely dead control and a gated one are different things: an element that is not
+ * operational at all declares `conveyEmployment(ambient = true)` and has no click handler.
+ *
+ * The control is a [Role.Button] with a click action, so assistive technology activates it the
+ * way a tap does; while the gate is unsatisfied its state description is [blockedDescription],
+ * so the block is spoken, not only shaken. It is never marked disabled.
  */
 @Composable
 fun ConveyEscorted(
@@ -141,6 +169,7 @@ fun ConveyEscorted(
     registry: ConveyEscortRegistry = LocalConveyEscortRegistry.current,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     modifier: Modifier = Modifier,
+    blockedDescription: String = "needs ${gate.identity}",
     content: @Composable (satisfied: Boolean) -> Unit,
 ) {
     val satisfied = gate.isSatisfied()
@@ -150,7 +179,8 @@ fun ConveyEscorted(
     Box(
         modifier = modifier
             .graphicsLayer { translationX = shake.value }
-            .clickable {
+            .semantics { if (!satisfied) stateDescription = blockedDescription }
+            .clickable(role = Role.Button) {
                 if (satisfied) {
                     onClick()
                 } else {

@@ -13,6 +13,8 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.*
@@ -63,9 +65,18 @@ import compose.conveyance.tokens.*
  * @param state The current state. Changes trigger morphs.
  * @param targetShape Shape to morph toward. Can change with state.
  * @param targetColor Background color to morph toward.
+ * @param targetContentColor Content color to morph toward. Unspecified keeps the caller's own
+ *   [LocalContentColor], so content the host merely wraps (a row, a label) keeps the colour its
+ *   surroundings gave it instead of being repainted.
  * @param targetWidth Width to morph toward. Null means wrap content.
- * @param targetHeight Height to morph toward. Null means wrap content.
+ * @param targetHeight Height to morph toward. Null means wrap content. A move between wrap
+ *   content and a fixed height starts from, or lands on, the height the content really had.
  * @param grammar Motion vocabulary. Uses "morph" meaning for shape/color/size transitions.
+ * @param modifier Applied outside the clip, so layout, graphics-layer effects and semantics that
+ *   should move with the whole element belong here.
+ * @param contentModifier Applied after the clip and the fill, so a `clickable` here draws its
+ *   press indication inside [targetShape] instead of as a rectangle over a rounded or polygonal
+ *   element.
  * @param content Content for the current state, provided with a [ConveyStateScope].
  */
 @Composable
@@ -78,6 +89,7 @@ fun <S : Any> ConveyStateHost(
     targetHeight: Dp? = null,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     modifier: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
     content: @Composable ConveyStateScope.(state: S) -> Unit,
 ) {
     val morphSpec = grammar["morph"]
@@ -88,48 +100,83 @@ fun <S : Any> ConveyStateHost(
         label = "ConveyStateHost.color",
     )
 
-    val animatedContentColor by animateColorAsState(
-        targetValue = if (targetContentColor == Color.Unspecified) Color.White else targetContentColor,
+    val inheritedContentColor = LocalContentColor.current
+    val contentColorState = animateColorAsState(
+        targetValue = hostContentColor(targetContentColor, inheritedContentColor),
         animationSpec = morphSpec.toColorSpec(),
         label = "ConveyStateHost.contentColor",
     )
+    val animatedContentColor by contentColorState
 
     val morphShape = rememberAnimatedMorphShape(targetShape, morphSpec)
 
-    val animatedWidth by animateFloatAsState(
-        targetValue = targetWidth?.value ?: -1f,
-        animationSpec = if (targetWidth != null) morphSpec else snap(),
-        label = "ConveyStateHost.width",
-    )
+    val density = LocalDensity.current
+    val width = remember { WrapAwareExtent(targetWidth) }
+    val height = remember { WrapAwareExtent(targetHeight) }
+    LaunchedEffect(targetWidth) { width.retarget(targetWidth, morphSpec, density.density) }
+    LaunchedEffect(targetHeight) { height.retarget(targetHeight, morphSpec, density.density) }
 
-    val animatedHeight by animateFloatAsState(
-        targetValue = targetHeight?.value ?: -1f,
-        animationSpec = if (targetHeight != null) morphSpec else snap(),
-        label = "ConveyStateHost.height",
-    )
+    // The scope reads the colour through the state, so `scope.contentColor` is the colour on
+    // screen now, not the one the first composition happened to have.
+    val scope = remember(grammar, contentColorState) { ConveyStateScope(grammar, contentColorState) }
 
-    val scope = remember(grammar) { ConveyStateScope(grammar, animatedContentColor) }
-
-    val sizeModifier = modifier.let { m ->
-        when {
-            targetWidth != null && targetHeight != null ->
-                m.size(animatedWidth.dp, animatedHeight.dp)
-            targetWidth != null ->
-                m.width(animatedWidth.dp)
-            targetHeight != null ->
-                m.height(animatedHeight.dp)
-            else -> m
+    val sizeModifier = modifier
+        .let { m -> width.applied?.let { m.width(it) } ?: m }
+        .let { m -> height.applied?.let { m.height(it) } ?: m }
+        .onSizeChanged { size ->
+            width.measured(size.width)
+            height.measured(size.height)
         }
-    }
 
     Box(
         modifier = sizeModifier
             .clip(morphShape)
-            .drawBehind { drawRect(animatedColor) },
+            .drawBehind { drawRect(animatedColor) }
+            .then(contentModifier),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides animatedContentColor) {
             scope.content(state)
+        }
+    }
+}
+
+/**
+ * The content colour a host provides: the one asked for, or [inherited] (the caller's own
+ * [LocalContentColor]) when none was.
+ */
+internal fun hostContentColor(target: Color, inherited: Color): Color =
+    if (target.isSpecified) target else inherited
+
+/**
+ * One axis of a [ConveyStateHost]'s size. Wrap content has no number to animate from, so the
+ * extent the content really had (reported by layout while nothing was applied) stands in for it:
+ * a move to a fixed extent starts there and a move back lands there before wrap content resumes.
+ */
+@Stable
+private class WrapAwareExtent(initial: Dp?) {
+    private val animation = Animatable(initial?.value ?: 0f)
+    private var natural by mutableFloatStateOf(Float.NaN)
+    private var clamped by mutableStateOf(initial != null)
+
+    /** The extent to apply now, or null while the content is wrapping. */
+    val applied: Dp? get() = if (clamped) animation.value.dp else null
+
+    /** Records the laid-out extent, in pixels, while it is still the content's own. */
+    fun measured(px: Int) {
+        if (!clamped) natural = px.toFloat()
+    }
+
+    suspend fun retarget(target: Dp?, spec: AnimationSpec<Float>, density: Float) {
+        if (target != null) {
+            if (!clamped) {
+                animation.snapTo(if (natural.isNaN()) target.value else natural / density)
+                clamped = true
+            }
+            animation.animateTo(target.value, spec)
+        } else if (clamped) {
+            if (!natural.isNaN()) animation.animateTo(natural / density, spec)
+            clamped = false
         }
     }
 }
@@ -141,10 +188,15 @@ fun <S : Any> ConveyStateHost(
  * so content can use grammar-driven animations that stay in sync with the host.
  */
 @Stable
-class ConveyStateScope(
+class ConveyStateScope internal constructor(
     val grammar: ConveyGrammar,
-    val contentColor: Color,
+    private val contentColorState: State<Color>,
 ) {
+    constructor(grammar: ConveyGrammar, contentColor: Color) : this(grammar, mutableStateOf(contentColor))
+
+    /** The content colour on screen now; it follows the host's animation. */
+    val contentColor: Color get() = contentColorState.value
+
     /** Animate a float using a grammar-declared meaning. */
     @Composable
     fun animateFloat(target: Float, meaning: String = "morph"): State<Float> =

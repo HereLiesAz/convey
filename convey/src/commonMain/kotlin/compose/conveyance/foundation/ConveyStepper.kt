@@ -58,7 +58,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
@@ -168,7 +168,11 @@ fun ConveyStepper(
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier
-                .conveyEmployment(ConveyJob.Invite, ConveyJob.Report, ConveyJob.Progress, ConveyJob.Confirm)
+                .conveyEmploymentOf(
+                    declared = setOf(ConveyJob.Report, ConveyJob.Progress, ConveyJob.Confirm),
+                    derived = setOf(ConveyJob.Invite),
+                    ambient = false,
+                )
                 .conveyStateMotion(state, lean = 6.dp, yieldFill = Color.Transparent, grammar = grammar)
                 .clip(shape)
                 .background(ConveyColor.SurfaceContainerHigh)

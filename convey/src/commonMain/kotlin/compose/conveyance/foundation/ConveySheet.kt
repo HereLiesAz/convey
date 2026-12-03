@@ -55,7 +55,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 
@@ -178,8 +178,10 @@ fun ConveySheet(
         modifier = modifier
             .fillMaxSize()
             .onGloballyPositioned { geometry.bounds = it.boundsInRoot() }
-            .conveyEmployment(
-                ConveyJob.Navigate, ConveyJob.Locate, ConveyJob.Group, ConveyJob.Separate, ConveyJob.Interrupt,
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Navigate, ConveyJob.Group, ConveyJob.Separate, ConveyJob.Interrupt),
+                derived = setOf(ConveyJob.Locate),
+                ambient = false,
             )
             .conveyStateMotion(state, lean = 8.dp, yieldFill = Color.Transparent, grammar = grammar)
             .clip(style.shape.surface)
@@ -255,7 +257,7 @@ private fun ConveySheetLoadBar(grammar: ConveyGrammar, color: Color) {
         modifier = Modifier
             .fillMaxWidth()
             .height(4.dp)
-            .conveyYield(ConveyYield.Indeterminate(grammar.yieldPeriodMillis()), fillColor = color),
+            .conveyYield(ConveyYield.Indeterminate(grammar.yieldPeriodMillis()), fillColor = color, announce = false),
     )
 }
 

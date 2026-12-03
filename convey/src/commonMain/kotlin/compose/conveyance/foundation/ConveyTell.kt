@@ -25,7 +25,7 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyPracticeRegistry
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.decayed
 import kotlinx.coroutines.delay
 import kotlin.math.pow
@@ -161,7 +161,11 @@ fun ConveyTell(
 
     Box(
         modifier = modifier
-            .conveyEmployment(ConveyJob.Invite, ConveyJob.Locate, ConveyJob.Confirm, ConveyJob.Report)
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Confirm, ConveyJob.Report),
+                derived = setOf(ConveyJob.Invite, ConveyJob.Locate),
+                ambient = false,
+            )
             .conveyStateMotion(state = state, grammar = grammar)
             .semantics(mergeDescendants = mergesReason && description != null) {
                 if (description != null) stateDescription = description

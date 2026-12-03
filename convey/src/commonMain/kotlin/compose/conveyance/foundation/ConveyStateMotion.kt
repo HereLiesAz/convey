@@ -101,6 +101,8 @@ fun Modifier.conveyStateMotion(
         .conveyYield(
             yield = if (state == ConveyState.Yielding) ConveyYield.Indeterminate(g.yieldPeriodMillis()) else ConveyYield.Idle,
             fillColor = yieldFill,
+            // Whatever carries the motion publishes its own state description.
+            announce = false,
         )
 }
 

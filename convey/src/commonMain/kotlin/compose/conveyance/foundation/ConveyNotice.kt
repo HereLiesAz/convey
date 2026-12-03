@@ -50,7 +50,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
@@ -194,7 +194,11 @@ fun ConveyNotice(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .conveyEmployment(ConveyJob.Report, ConveyJob.Warn, ConveyJob.Confirm, ConveyJob.Invite),
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Report, ConveyJob.Warn, ConveyJob.Confirm),
+                derived = setOf(ConveyJob.Invite),
+                ambient = false,
+            ),
     ) {
         if (slotPresent) {
             Box(

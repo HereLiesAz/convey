@@ -74,7 +74,7 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyPracticeRegistry
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPracticeDecay
 import compose.conveyance.decayed
 import compose.conveyance.tokens.ConveyColor
@@ -444,11 +444,10 @@ fun ConveySlider(
     Column(
         modifier = modifier
             .defaultMinSize(minWidth = 160.dp)
-            .conveyEmployment(
-                ConveyJob.Invite,
-                ConveyJob.Locate,
-                ConveyJob.Report,
-                ConveyJob.Warn,
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Report, ConveyJob.Warn),
+                derived = setOf(ConveyJob.Invite, ConveyJob.Locate),
+                ambient = false,
             )
             .conveyStateMotion(
                 state = rootMotion,

@@ -69,7 +69,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
@@ -207,12 +207,10 @@ fun ConveyHold(
     val status = holdStatus(state, labels)
 
     Row(
-        modifier = modifier.conveyEmployment(
-            ConveyJob.Invite,
-            ConveyJob.Warn,
-            ConveyJob.Progress,
-            ConveyJob.Confirm,
-            ConveyJob.Interrupt,
+        modifier = modifier.conveyEmploymentOf(
+            declared = setOf(ConveyJob.Warn, ConveyJob.Progress, ConveyJob.Confirm, ConveyJob.Interrupt),
+            derived = setOf(ConveyJob.Invite),
+            ambient = false,
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {

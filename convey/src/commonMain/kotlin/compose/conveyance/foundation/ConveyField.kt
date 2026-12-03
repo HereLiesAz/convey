@@ -61,7 +61,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.conveyEmployment
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -346,12 +346,10 @@ fun ConveyField(
     Column(
         modifier = modifier
             .defaultMinSize(minWidth = 160.dp)
-            .conveyEmployment(
-                ConveyJob.Invite,
-                ConveyJob.Report,
-                ConveyJob.Progress,
-                ConveyJob.Confirm,
-                ConveyJob.Warn,
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Report, ConveyJob.Progress, ConveyJob.Confirm, ConveyJob.Warn),
+                derived = setOf(ConveyJob.Invite),
+                ambient = false,
             ),
     ) {
         Box(
