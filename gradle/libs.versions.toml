@@ -14,6 +14,10 @@ activityCompose = "1.13.0"
 coreKtx = "1.19.1"
 androidxCollection = "1.7.0"
 androidxGraphicsShapes = "1.1.0"
+# HereLiesAz/Conveyance's conveyance-core (the Act model), through JitPack. Pinned to a commit on
+# Conveyance main until a tag carrying the Act API exists; when 0.5.3 is tagged this line becomes
+# conveyanceCore = "0.5.3" and nothing else changes. JitPack accepts a commit hash as a version.
+conveyanceCore = "11a1adaf8f"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -24,6 +28,9 @@ androidx-collection = { module = "androidx.collection:collection", version.ref =
 androidx-graphics-shapes = { module = "androidx.graphics:graphics-shapes", version.ref = "androidxGraphicsShapes" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+
+# JitPack names a multi-module repository's artifacts com.github.<owner>.<repo>:<module>.
+conveyance-core = { module = "com.github.HereLiesAz.Conveyance:conveyance-core", version.ref = "conveyanceCore" }
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

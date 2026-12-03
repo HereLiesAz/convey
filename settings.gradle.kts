@@ -25,6 +25,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // conveyance-core (HereLiesAz/Conveyance) is published through JitPack. The filter keeps
+        // every other dependency off JitPack, so a missing artifact elsewhere is never looked up
+        // (or substituted) there.
+        maven("https://jitpack.io") {
+            content { includeGroupByRegex("com\\.github\\.HereLiesAz.*") }
+        }
     }
 }
 

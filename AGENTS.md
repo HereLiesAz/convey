@@ -60,6 +60,17 @@ From the repo root:
   desktop tests with 2 failures, `ConveyMorphRenderTest.anExplicitContentColorStillWins` and
   `ConveyRenderTest.bodyProseWrapsInsideItsWidthInsteadOfRunningOffTheEdge`, so the steps after
   `:convey:desktopTest` (`:convey:build`, `:hotswap:test`, the dev apps) did not run there.
+- `:convey` depends on `conveyance-core` from HereLiesAz/Conveyance (the `Act` model), as an `api`
+  dependency of `commonMain`, resolved from JitPack (`com.github.HereLiesAz.Conveyance:conveyance-core`,
+  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance `main` commit
+  `11a1adaf8f` until a tag carries the Act API; swapping to `0.5.3` is that one line).
+  `settings.gradle.kts` adds `maven("https://jitpack.io")` filtered to `com\.github\.HereLiesAz.*`.
+  Both builds use Kotlin 2.4.21; a klib from a newer Kotlin than this one would not link on wasmJs
+  or iOS, so keep the pins together. Core's JitPack build (Linux) has no iOS klibs, so the macOS
+  `publish-packages.yml` cannot publish this library until a core release with iOS klibs exists
+  (`docs/RELEASING.md`, "The conveyance-core dependency"). Neither the JitPack coordinate nor a
+  Gradle build with it has been run where this was written (no access to JitPack or Google Maven);
+  CI is the first check.
 - The artifact version is read from `version.properties` by `convey/build.gradle.kts`
   (`-PconveyVersion=` overrides it for a release); `docs/RELEASING.md` has the process, the
   coordinates, and the licence packaging.
@@ -91,6 +102,17 @@ map and public-API-level detail):
   `foundation/ConveyStateMotion` its engine. Both are covered by `commonTest`'s `ConveyStateTest`,
   which CI's `:convey:desktopTest` step runs; it passed in run 47016746117 (commit `2728d634`,
   2026-12-03), where that step's only failures were the two render checks named under "Building".
+- `ConveyAct` — the Act-first bridge to conveyance-core (`com.hereliesaz.conveyance`). Core owns
+  the Act and everything it derives (verb, signature, inertia weight, reversibility, gates, reversal
+  window); this file only maps where this library already had a name: `ActEmphasis.toConveyWeight()`/
+  `ConveyWeight.toActEmphasis()`, `Verb.conveyMeaning`/`Act.conveyMeaning` (a grammar meaning only
+  where one already says the verb: reveal -> `reveal`, enter/return -> `navigate`, refuse -> `refuse`,
+  yield -> `yield`; create/destroy/alter/send -> null), `Gate.conveyEscortIdentity` (the `livesAt`
+  element's value, the identity `ConveyEscortRegistry` escorts to) and `Gate.toConveyGate()`. The
+  composables that take an Act are `ConveyOffer(act = ...)`, `ConveyReversal(act = ...)` and
+  `Modifier.conveyGateLocation(ElementId)` (see `foundation/` below). `commonTest`'s `ConveyActTest`
+  and `foundation/ConveyActOfferLogicTest` cover the mappings and the offer's gate and reversal
+  decisions; `desktopTest`'s `ConveyActOfferTest` covers the composables.
 - `ConveyWeight` — the canon's five-level emphasis outline (`Heroic`/`Primary`/`Secondary`/`Tertiary`/
   `Supporting`), matching convey-web's `weight.ts`: there is **no quota on any level but `Heroic`**
   (`emphasis.no-quota`), and a second visible `Heroic` demotes the whole outline one rung
@@ -197,7 +219,16 @@ an empty collection's creation control sits full-size and centered, then relocat
 permanent corner and shrinks on first use), `ConveyOffer` (the framework's Act, offered —
 composes `ConveyConstruct`+`ConveyEscort`+`ConveyStateHost` into one declaration with a gate, an
 interrupt, and Invite/Progress/Success/Failure/Interrupted states; a destructive act's inverse is
-`ConveyReversal` wrapping it, not a parameter on it), `ConveyEnter` (`continuity.antecedent` for
+`ConveyReversal` wrapping it, not a parameter on it. A second overload,
+`ConveyOffer(act: Act, purpose, phase, onInvoke: (Act) -> Unit, ...)`, builds the same offer from a
+conveyance-core `Act`: the act's emphasis is the declared weight, its `requires` gate the press and a
+refused press escorts to the first unmet gate's `livesAt` (marked with
+`Modifier.conveyGateLocation(ElementId)`), `onInvoke` receives the act, and a reversible destroy offered
+outside a `ConveyReversal`, or inside another act's, is reported through the system's handler.
+`ConveyReversal(item, state, act = ...)` defaults its window to core's `Reversal.windowMillis(act)`
+(4/10/30/60 s by scope) and refuses an act that is not a reversible destruction. Every existing
+`ConveyOffer`/`ConveyReversal` call site compiles unchanged; both overloads share one implementation),
+`ConveyEnter` (`continuity.antecedent` for
 navigation — a destination grows from the `Modifier.conveyOrigin`-marked element that led to it,
 a scale/translate approximation of a shared-element transition, not yet visually verified against
 a real display), `ConveyDesign`/`ConveyDesignPage` ("The Design Block" of the Manifesto's

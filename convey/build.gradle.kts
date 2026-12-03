@@ -163,6 +163,11 @@ kotlin {
                 implementation(compose.material3)
                 implementation(compose.components.resources)
                 implementation(libs.kotlinx.coroutines.core)
+                // The Act model (Act, Gate, ActEmphasis, Verb, Reversal) from HereLiesAz/Conveyance.
+                // `api`: ConveyOffer(act = ...) and the mapping functions in ConveyAct.kt take and
+                // return its types, so a consumer compiles against them too. Core has no runtime
+                // dependency of its own. It is compiled by the same Kotlin as this module (2.4.21).
+                api(libs.conveyance.core)
             }
             resources.srcDir(licenseJavaResources)
             if (retireExpressiveShapeSplit) {
