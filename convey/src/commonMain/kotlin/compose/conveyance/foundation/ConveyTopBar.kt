@@ -36,7 +36,7 @@ import compose.conveyance.tokens.ConveySize
  * ```
  *
  * @param titleWeight The title's position in the visual hierarchy. Defaults to
- *   [compose.conveyance.ConveyWeight.Primary] — a screen's title is rarely its Hero.
+ *   [compose.conveyance.ConveyWeight.Primary] — a screen's title is rarely its Heroic element.
  */
 @Composable
 fun ConveyTopBar(

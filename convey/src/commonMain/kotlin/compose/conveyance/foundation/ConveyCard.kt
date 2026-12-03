@@ -65,8 +65,8 @@ internal fun cardGateText(state: ConveyState, labels: ConveyLabels): String? =
 /**
  * A weight-aware container surface.
  *
- * Per the channel table (Part IV of the framework spec), elevation is not a taste choice here —
- * it carries a specific meaning: "things that float can be dismissed; things that are flush
+ * Per `channels.elevation-reversibility` (the canon's `docs/SPEC-CLAUSES.md`), elevation is not a
+ * taste choice here — it carries a specific meaning: "things that float can be dismissed; things that are flush
  * cannot." [elevation] should say something true about this card, not just look nice: a card the
  * person can swipe away or that sits above a modal-free flow floats; a card that's a fixed,
  * permanent part of the layout (a settings section, a form group) sits flush at

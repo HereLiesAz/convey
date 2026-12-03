@@ -17,7 +17,8 @@ import compose.conveyance.*
 import compose.conveyance.tokens.*
 
 /**
- * The morphing FAB — the canonical Conveyance hero element.
+ * The morphing FAB — the Manifesto's canonical example of one element across states. It declares
+ * no [compose.conveyance.ConveyWeight] of its own.
  *
  * The Manifesto's central example: "A FAB expanding into a menu doesn't just look alive —
  * it shows you what just happened and where to go next."

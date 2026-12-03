@@ -14,15 +14,16 @@ and the build files. An earlier React 19 + Vite + Tailwind scaffold ("figma-make
 Azrienoch UFO design masters (229 MB), and tool captures (`.figma/`, `.playwright-mcp/`) were
 removed from the tree; they were never part of the library. The masters live in
 [HereLiesAz/Azrienoch](https://github.com/HereLiesAz/Azrienoch); `fonts/README.md` says so, and
-`docs/ASSETS.md` records which compiled font builds exist across the three repositories.
+`docs/ASSETS.md` records the compiled font builds vendored in this repository and convey-web (the
+Conveyance repository vendors none).
 
 ## Building
 
 From the repo root:
 
-```
+~~~
 ./gradlew :convey:build --stacktrace
-```
+~~~
 
 - Requires JDK 21 and an Android SDK with `platforms;android-37.0` / `build-tools;36.0.0`
   installed (the `androidLibrary` target in `convey/build.gradle.kts` compiles against
@@ -55,6 +56,10 @@ From the repo root:
   none), `:hotswap:test`, and compiles both dev apps. Treat that workflow as the source of truth for
   what CI runs. `docs/CI.md` lists every workflow and why the removed ones were removed;
   `publish-docs.yml` is the one hand-off stub kept, and its job lives in another repository.
+  **`main` is red at the time of writing:** run 47016746117 (commit `2728d634`, 2026-12-03) ran 600
+  desktop tests with 2 failures, `ConveyMorphRenderTest.anExplicitContentColorStillWins` and
+  `ConveyRenderTest.bodyProseWrapsInsideItsWidthInsteadOfRunningOffTheEdge`, so the steps after
+  `:convey:desktopTest` (`:convey:build`, `:hotswap:test`, the dev apps) did not run there.
 - The artifact version is read from `version.properties` by `convey/build.gradle.kts`
   (`-PconveyVersion=` overrides it for a release); `docs/RELEASING.md` has the process, the
   coordinates, and the licence packaging.
@@ -83,9 +88,9 @@ map and public-API-level detail):
   grammar declares eleven meanings (the original eight plus `refuse`, `yield`, `tell`);
   `ConveyGrammar.MAX_RECOMMENDED_MEANINGS` is 11. `foundation/ConveyState` is the nine-state
   vocabulary elements render (caller-owned state, never a hidden one) and
-  `foundation/ConveyStateMotion` its engine. Both have unit tests, but at the time they were
-  written no Gradle build had been run against them (the sandbox could not resolve dependencies);
-  treat them as unverified until a desktop `:convey:desktopTest` run passes.
+  `foundation/ConveyStateMotion` its engine. Both are covered by `commonTest`'s `ConveyStateTest`,
+  which CI's `:convey:desktopTest` step runs; it passed in run 47016746117 (commit `2728d634`,
+  2026-12-03), where that step's only failures were the two render checks named under "Building".
 - `ConveyWeight` — the canon's five-level emphasis outline (`Heroic`/`Primary`/`Secondary`/`Tertiary`/
   `Supporting`), matching convey-web's `weight.ts`: there is **no quota on any level but `Heroic`**
   (`emphasis.no-quota`), and a second visible `Heroic` demotes the whole outline one rung
@@ -110,7 +115,7 @@ map and public-API-level detail):
   them through `conveyEmploymentOf(declared, derived, ambient)`. An ambient element that also
   declares jobs or offers an Act is reported as `AmbientThatWorks`. The per-surface ambient budget is
   gone (canon retired it). The registry is per `ConveySystem`; reporting goes through the same handler.
-- `ConveyPractice` — practice-decay (§6.3): `ConveyPracticeRegistry` counts an element's genuine
+- `ConveyPractice` — practice-decay (`practice.decay`): `ConveyPracticeRegistry` counts an element's genuine
   operations and remembers which Tells were taught; `conveyPracticeDecay()` turns a count into a
   `1f->floor` multiplier spent two ways — `AnimationSpec.decayed()` shortens a tween/stiffens a
   spring, `conveyPracticedAffordance()` plays a Tell at most once per registry and silences it once
@@ -185,7 +190,7 @@ an empty collection's creation control sits full-size and centered, then relocat
 permanent corner and shrinks on first use), `ConveyOffer` (the framework's Act, offered —
 composes `ConveyConstruct`+`ConveyEscort`+`ConveyStateHost` into one declaration with a gate, an
 interrupt, and Invite/Progress/Success/Failure/Interrupted states; a destructive act's inverse is
-`ConveyReversal` wrapping it, not a parameter on it), `ConveyEnter` (Law 2 continuity for
+`ConveyReversal` wrapping it, not a parameter on it), `ConveyEnter` (`continuity.antecedent` for
 navigation — a destination grows from the `Modifier.conveyOrigin`-marked element that led to it,
 a scale/translate approximation of a shared-element transition, not yet visually verified against
 a real display), `ConveyDesign`/`ConveyDesignPage` ("The Design Block" of the Manifesto's
@@ -249,14 +254,19 @@ parameters without breaking any existing call site. See LIBRARY.md for each. Kno
 indeterminate Yielding loop still runs when the `yield` meaning is a snap under reduced motion;
 `ConveySheet` has no Residue; `ConveyRail` does not scroll; `ConveyHold`'s screen-reader long-click
 action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; the twelve new
-elements have pure-logic tests but no Compose UI semantics tests (the evolved ones do); the evolved
+elements have pure-logic tests but no Compose UI semantics tests (of the evolved ones, `ConveyOffer`,
+`ConveyChip`, `ConveySwitch`, `ConveySegmentedControl` and `ConveyBadge` have them; `ConveyCard`,
+`ConveyListItem` and `ConveyAvatar` do not); the evolved
 elements do not yet declare `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
 `dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy has
 not been compiled.
 `ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/
 phase state, onClick label, live region, keyboard focus and activation) — covered by Compose UI
 tests in `convey/src/desktopTest/` (`runComposeUiTest`, desktop target only: the compose-ui-test
-host isn't wired for the Android host test or wasmJs here). Verified under headless desktop
+host isn't wired for the Android host test or wasmJs here). The same kind of test covers
+`ConveySwitch`, `ConveySegmentedControl`, `ConveyBadge` and a blocked or removed chip
+(`ConveyEvolvedSemanticsTest`), `ConveyFab`'s actions (`ConveyFabTest`) and
+`conveyPress`/`conveyLongPress` (`ConveyInteractionDesktopTest`). Verified under headless desktop
 semantics, not against a real TalkBack/VoiceOver session.
 `tokens/` holds `ConveyMotion`/`ConveyShape`/`ConveyColor`/`ConveySize`/`ConveyType`. `ConveyColor`'s
 reference palette is the real Material Design 3 baseline dark color scheme (seed `#6750A4`), not

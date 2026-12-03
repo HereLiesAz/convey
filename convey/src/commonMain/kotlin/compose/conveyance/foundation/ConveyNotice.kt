@@ -112,7 +112,7 @@ import kotlin.math.roundToInt
  * Verified only by desktop compile and unit tests of the pure logic (see `ConveyNoticeTest`); no
  * screen reader was used and no display was looked at.
  *
- * @param modifier Applied to the notice's root. It declares the Law 4 jobs Report, Warn, Confirm and Invite.
+ * @param modifier Applied to the notice's root. It declares the jobs (`employment.jobs`) Report, Warn, Confirm and Invite.
  * @param state The state to render; see the table above.
  * @param labels The words per state. They are the notice's text; a null label for the current
  *   state shows nothing new and the previous words fade out with the slot.

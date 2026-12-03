@@ -117,8 +117,8 @@ internal fun offerPress(
  * - [gate], if set, means this act is blocked until [ConveyGate.isSatisfied]; invoking it while
  *   blocked performs the Refuse-and-escort sequence (see [ConveyEscort]) instead of calling
  *   [onInvoke].
- * - [onInterrupt], if set, is what Law 4 calls the act's owed fourth job: a way to stop it while
- *   it is in [ConveyOfferPhase.Progress].
+ * - [onInterrupt], if set, gives the act the Interrupt job (one of the twelve in `employment.jobs`,
+ *   counted toward `employment.four-jobs`): a way to stop it while it is in [ConveyOfferPhase.Progress].
  * - [ConveyOfferPhase.Invite]/`.Progress`/`.Success`/`.Failure`/`.Interrupted` render from the
  *   same pixels via [ConveyStateHost], which this builds on directly.
  *

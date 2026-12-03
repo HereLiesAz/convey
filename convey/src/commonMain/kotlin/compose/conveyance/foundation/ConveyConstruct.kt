@@ -24,7 +24,7 @@ import compose.conveyance.conveyWeight
  * ```kotlin
  * ConveyConstruct(
  *     purpose = "Advance the user to the next step in the checkout flow",
- *     weight = ConveyWeight.Hero,
+ *     weight = ConveyWeight.Heroic,
  *     produces = ConveyOutcome.Navigate("checkout/confirmation"),
  * ) {
  *     Button(onClick = { goToConfirmation() }) {
@@ -81,11 +81,11 @@ fun ConveyConstruct(
 /**
  * What an element produces when the user interacts with it.
  *
- * Used by the audit system to verify that every Primary and Hero element
+ * Used by the audit system to verify that every Primary and Heroic element
  * actually leads somewhere. An element that produces nothing is not Primary.
  */
 sealed interface ConveyOutcome {
-    /** No declared outcome. The system will flag this in audit for Primary/Hero elements. */
+    /** No declared outcome. The system will flag this in audit for Primary/Heroic elements. */
     data object Unspecified : ConveyOutcome
 
     /** Navigation to a new destination. The [route] is your navigation graph key. */

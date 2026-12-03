@@ -20,7 +20,7 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
 
 /**
- * Law 2 — Continuity: "Nothing appears from nowhere and nothing goes nowhere."
+ * `continuity.antecedent`: "Nothing appears from nowhere and nothing goes nowhere."
  *
  * If tapping a row opens a detail view, the row *becomes* the detail view. Cross-fades and
  * teleports destroy the mental map a person builds of a system they have never seen; a

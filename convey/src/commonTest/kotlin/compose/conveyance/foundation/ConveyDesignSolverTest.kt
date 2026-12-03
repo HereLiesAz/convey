@@ -173,7 +173,7 @@ class ConveyDesignSolverTest {
     @Test
     fun solvePageMakesTheSecondBlockTreatTheFullScreenAsItsMeasureWhenTheFirstBlockDoesNotSpanIt() {
         // Block 1 is a short, left-aligned tagline that leaves most of the screen empty. Per
-        // §11.7, block 2 should target that leftover the same way a second LINE would.
+        // `design.cross-block`, block 2 should target that leftover the same way a second LINE would.
         val fullWidth = 500f
         val block1 = listOf(ConveyDesignLine("Co", ConveyDesignLevel.Header1, ConveyDesignAlignment.Left))
         val block2 = listOf(ConveyDesignLine("A modest location name", ConveyDesignLevel.Body, ConveyDesignAlignment.Left))
