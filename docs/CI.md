@@ -6,16 +6,30 @@ Every workflow in `.github/workflows/` is listed here with what it does and why 
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `build.yml` | pull request, push to `main`, manual | JDK 21 and Android SDK `platforms;android-37.0` + `build-tools;36.0.0`; `:convey:desktopTest`; `:convey:build`, which includes the wasmJs browser tests when the runner has Chrome or Chromium (`CHROME_BIN`) and skips them by name, with a step summary, when it has none; `:hotswap:test`; compiles both dev apps. iOS targets are skipped on Linux by `kotlin.native.ignoreDisabledTargets=true`. |
+| `build.yml` | pull request, push to `main`, manual | This repository's own CI. JDK 21 and Android SDK `platforms;android-37.0` + `build-tools;36.0.0`; `:convey:desktopTest`; `:convey:build`, which includes the wasmJs browser tests when the runner has Chrome or Chromium (`CHROME_BIN`) and skips them by name, with a step summary, when it has none; `:hotswap:test`; compiles both dev apps; last, `ci-report` records the run in the central ledger. iOS targets are skipped on Linux by `kotlin.native.ignoreDisabledTargets=true`. |
 | `publish-packages.yml` | tag `v*`, manual | Publishes to GitHub Packages from a macOS runner after checking the tag against `version.properties`. Never runs on a push to `main`. See [RELEASING.md](RELEASING.md). |
 | `jekyll-gh-pages.yml` | push to `main` touching `docs/`, manual | Builds `docs/` with Jekyll and deploys it to GitHub Pages. The only Pages workflow. |
-| `publish-docs.yml` | push to `main`, manual | Publishes the Dokka Markdown API reference (`dokkaGenerateMarkdown`, registered in `convey/build.gradle.kts`) to the wiki. |
 
-`publish-docs.yml` is a hand-off stub: it posts an OIDC-authenticated copy of the event to
-`WORKFLOWS_GATEWAY_URL`, and the real job lives in another repository (`HereLiesAz/workflows`).
-Nothing in this repository can verify what that job does. It stays because the wiki API reference
-is a documented feature; if the central repository goes away, replace this file with a job that
-runs `./gradlew :convey:dokkaGenerateMarkdown` and pushes the output to the wiki.
+## The central rules these follow
+
+Workflows for this account are governed by
+[HereLiesAz/workflows](https://github.com/HereLiesAz/workflows) (`docs/WORKFLOW_POLICY.md`,
+`docs/RELEASE_VERSIONING.md`, `docs/REPOSITORY_ONBOARDING.md`). What that means here:
+
+- CI is the one kind of workflow a repository may add on its own. It runs here and is declared to
+  the central sync by calling `HereLiesAz/workflows/.github/actions/ci-report` (the job needs
+  `id-token: write`). `build.yml` does this as its last step.
+- Any other new workflow file is refused by the central sync until its capability is submitted to
+  and generalized in `HereLiesAz/workflows`, and one refused file fails the sync of the whole
+  repository. Release and publishing semantics (tags, version derivation, release grouping) belong
+  to the central release actions, not to shell in this repository.
+- `cancel-in-progress` stays `false`: the central Worker cancels superseded runs itself.
+
+`publish-docs.yml` was removed: it was a legacy dispatching proxy whose central executor no longer
+exists, so it failed on every push to `main`, and dispatching proxies are not allowed under the
+central rules. The Dokka API reference (`./gradlew :convey:dokkaGenerateMarkdown`) is therefore not
+published to the wiki. Bringing it back means submitting a wiki-publishing workflow to
+`HereLiesAz/workflows` and binding it here.
 
 ## What was removed
 
@@ -29,6 +43,7 @@ in the central repository.
 | `android-release-aab.yml` | Published to Google Play on every push to `main` (its `publish` input defaulted to true). The only Android application module is the debuggable dev gallery, which is not a releasable app. |
 | `android-release-apk.yml` | Same: its only possible target is the dev gallery. |
 | `deploy-sftp.yml` | Deployed over FTP on every push to `main`; there is no site to deploy. |
+| `publish-docs.yml` | A legacy dispatching proxy to a central executor that no longer exists; it failed on every push. See above. |
 | `static.yml` | Deployed `docs/` to Pages in the same concurrency group as `jekyll-gh-pages.yml`. |
 | `android-update-libs.yml` | An unverifiable dispatch; `.github/dependabot.yml` covers dependency updates in the open. |
 | `backup.yml`, `clear_cache.yml`, `summary.yml` | Unverifiable dispatches with no documented use. `build.yml` caches through `gradle/actions/setup-gradle`, which manages its own cache. |
