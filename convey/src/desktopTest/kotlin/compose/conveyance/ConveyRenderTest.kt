@@ -123,11 +123,7 @@ class ConveyRenderTest {
             assertTrue(ConveyLexicons.isLoaded, "lexicons never finished loading")
             val image = s.settled(startNanos = nanos)
             val groups = Pixels.rowGroups(image, background)
-            val profile = (0 until image.height).joinToString("") { y ->
-                val n = (0 until image.width).count { Pixels.isInk(image.getRGB(it, y), background) }
-                if (n == 0) "." else if (n < 10) n.toString() else "#"
-            }
-            assertTrue(groups.size >= 3, "a 100-character line in 200dp must wrap onto at least 3 lines, found ${groups.size}: $groups bounds=${Pixels.inkBounds(image, background)} rows=$profile")
+            assertTrue(groups.size >= 3, "a 100-character line in 200dp must wrap onto at least 3 separate lines, found ${groups.size}: $groups")
             val bounds = assertNotNull(Pixels.inkBounds(image, background))
             assertTrue(bounds.right <= narrow, "ink reaches x=${bounds.right}, past the ${narrow}px width")
             assertTrue(bounds.left >= 0)
