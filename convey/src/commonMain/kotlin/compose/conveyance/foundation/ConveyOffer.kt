@@ -3,9 +3,11 @@ package compose.conveyance.foundation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -17,9 +19,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
+import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.launch
 
@@ -60,6 +66,47 @@ fun defaultConveyOfferPhaseDescription(phase: ConveyOfferPhase): String = when (
     ConveyOfferPhase.Success -> "succeeded"
     ConveyOfferPhase.Failure -> "failed"
     ConveyOfferPhase.Interrupted -> "interrupted"
+}
+
+/** What pressing a [ConveyOffer] does. */
+internal enum class OfferPress {
+    /** Nothing: the act is settled, or working and not interruptible. */
+    Ignore,
+
+    /** Run `onInvoke`. */
+    Invoke,
+
+    /** Run `onInterrupt`. */
+    Interrupt,
+
+    /** Refuse: shake and, when there is a gate, escort to it; always report through `onRefuse`. */
+    Refuse,
+}
+
+/**
+ * The decision behind a press on a [ConveyOffer]. The phase rules are the ones the offer always
+ * had (invoke in Invite/Failure with the gate satisfied, refuse when it is not, interrupt in
+ * Progress if interruptible, nothing once settled); [state] adds that a [ConveyState.Blocked]
+ * offer refuses even with a satisfied gate, and that a [ConveyState.Yielding] one is working
+ * whatever its phase says.
+ */
+internal fun offerPress(
+    phase: ConveyOfferPhase,
+    state: ConveyState,
+    canInterrupt: Boolean,
+    gateSatisfied: Boolean,
+): OfferPress {
+    if (phase == ConveyOfferPhase.Progress || state == ConveyState.Yielding) {
+        return if (canInterrupt) OfferPress.Interrupt else OfferPress.Ignore
+    }
+    return when (phase) {
+        ConveyOfferPhase.Success, ConveyOfferPhase.Interrupted, ConveyOfferPhase.Progress -> OfferPress.Ignore
+        ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> when (evolvedPress(state)) {
+            EvolvedPress.Ignore -> OfferPress.Ignore
+            EvolvedPress.Refuse -> OfferPress.Refuse
+            EvolvedPress.Act -> if (gateSatisfied) OfferPress.Invoke else OfferPress.Refuse
+        }
+    }
 }
 
 /**
@@ -127,6 +174,20 @@ fun defaultConveyOfferPhaseDescription(phase: ConveyOfferPhase): String = when (
  * }
  * ```
  *
+ * **States.** [phase] is the act's own five-phase life and is unchanged. [state] adds what a phase
+ * cannot say, and defaults to [ConveyState.Rest] (no change at all):
+ * - [ConveyState.Blocked]: the act leans toward its gate and wears the quiet surface colours. Pressing
+ *   it never calls [onInvoke]: it calls [onRefuse] and, if a [gate] is set, shakes and escorts
+ *   exactly as an unsatisfied gate always did.
+ * - [ConveyState.Refused]: one shake from the grammar's `refuse` meaning, in the same quiet colours.
+ * - [ConveyState.Yielding]: compresses and fills in place; a press interrupts if [onInterrupt] is set.
+ * - [ConveyState.Pressed], [ConveyState.Settled]: the engine's squeeze and overshoot.
+ * [phase] is not mapped onto [state]: a [ConveyOfferPhase.Progress] offer only compresses and fills
+ * if you pass [ConveyState.Yielding] (or draw a [ConveyYield] in [content], as before). The
+ * focus ring is drawn on keyboard or switch focus. [labels] is published to assistive technology
+ * as the reason for a blocked/refused/yielding/settled state; it is not drawn, since [content] is
+ * yours (read `labels.forState(state)` if you want it visible).
+ *
  * @param purpose See [ConveyConstruct]. Required — every offered act declares what it is for.
  * @param phase The act's current [ConveyOfferPhase], owned by the caller: [ConveyOffer] renders
  *   it, it does not drive it, since only the caller's own work knows when it settles.
@@ -144,6 +205,15 @@ fun defaultConveyOfferPhaseDescription(phase: ConveyOfferPhase): String = when (
  *   sites keep reading whatever their [content] already says.
  * @param phaseDescription Maps the current [ConveyOfferPhase] to the `stateDescription` text.
  *   Defaults to [defaultConveyOfferPhaseDescription].
+ * @param state The extra state to render on top of [phase]. See States above.
+ * @param labels Words per state. A blocked, refused, yielding or settled label is appended to the
+ *   `stateDescription` (`"ready, Add a recipient first"`).
+ * @param style The style levers. [targetShape], [targetColor], [targetContentColor] and
+ *   [targetHeight], left at their defaults, follow the style's corner family, tone and density
+ *   (the default style changes nothing; a density other than comfortable draws the control at
+ *   least 48 dp tall). Motion speed and reduced motion arrive through [grammar].
+ * @param onRefuse Called when the act is pressed while [ConveyState.Blocked], or while a [gate] is
+ *   unsatisfied. Use it to show [ConveyState.Refused].
  */
 @Composable
 fun ConveyOffer(
@@ -165,58 +235,86 @@ fun ConveyOffer(
     onClickLabel: String? = null,
     contentDescription: String? = null,
     phaseDescription: (ConveyOfferPhase) -> String = ::defaultConveyOfferPhaseDescription,
+    state: ConveyState = ConveyState.Rest,
+    labels: ConveyLabels = ConveyLabels(),
+    style: ConveyStyle = LocalConveyStyle.current,
+    onRefuse: (() -> Unit)? = null,
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
 ) {
     ConveyConstruct(purpose = purpose, weight = weight, produces = outcome) {
         val scope = rememberCoroutineScope()
         val shake = remember { Animatable(0f) }
 
-        val actionable = when (phase) {
-            ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> true
-            ConveyOfferPhase.Progress -> onInterrupt != null
-            ConveyOfferPhase.Success, ConveyOfferPhase.Interrupted -> false
-        }
-
         val onClick: () -> Unit = click@{
-            if (!actionable) return@click
-            if (phase == ConveyOfferPhase.Progress) {
-                onInterrupt?.invoke()
-                return@click
-            }
-
             val satisfied = gate?.isSatisfied?.invoke() ?: true
-            if (satisfied) {
-                onInvoke()
-            } else {
-                scope.launch {
-                    shake.animateTo(-6f, tween(40))
-                    shake.animateTo(6f, tween(60))
-                    shake.animateTo(0f, tween(60))
-                    gate?.let { escortRegistry.escortTo(it.identity) }
+            when (offerPress(phase, state, canInterrupt = onInterrupt != null, gateSatisfied = satisfied)) {
+                OfferPress.Ignore -> return@click
+                OfferPress.Interrupt -> onInterrupt?.invoke()
+                OfferPress.Invoke -> onInvoke()
+                OfferPress.Refuse -> {
+                    onRefuse?.invoke()
+                    if (gate != null) {
+                        scope.launch {
+                            shake.animateTo(-6f, tween(40))
+                            shake.animateTo(6f, tween(60))
+                            shake.animateTo(0f, tween(60))
+                            escortRegistry.escortTo(gate.identity)
+                        }
+                    }
                 }
             }
         }
 
+        val shape = resolveShape(targetShape, ConveyShape.Medium, style) { it.control }
+        val quiet = state == ConveyState.Blocked || state == ConveyState.Refused
+        val fill = if (quiet) {
+            ConveyColor.SurfaceContainerHigh
+        } else {
+            resolveToneColor(targetColor, Color.Unspecified, style) { it.accent }
+        }
+        val onFill = if (quiet) {
+            ConveyColor.OnSurface
+        } else {
+            resolveToneColor(targetContentColor, Color.Unspecified, style) { it.onAccent }
+        }
+
         ConveyStateHost(
             state = phase,
-            targetShape = targetShape,
-            targetColor = targetColor,
-            targetContentColor = targetContentColor,
+            targetShape = shape,
+            targetColor = fill,
+            targetContentColor = onFill,
             targetWidth = targetWidth,
-            targetHeight = targetHeight,
+            targetHeight = evolvedControlHeight(style, targetHeight),
             grammar = grammar,
             modifier = modifier
+                // The engine moves the act through the caller-owned [state]. Its own yield fill is
+                // not shape-aware, so the fill is drawn inside the host, where the clip applies.
+                .conveyStateMotion(state = state, lean = 14.dp, yieldFill = Color.Transparent, grammar = grammar)
                 .graphicsLayer { translationX = shake.value }
+                .conveyFocusRing(shape = shape, color = ConveyColor.OnSurface, grammar = grammar)
                 // Always enabled in the semantics tree (the project forbids disabled controls);
-                // an act that is not `actionable` simply does nothing when invoked.
+                // an act that is not actionable simply does nothing when invoked.
                 // `clickable` supplies the semantic onClick, focusability and Enter/Space
                 // activation; the semantics block below adds the state and the announcement.
                 .clickable(onClickLabel = onClickLabel ?: purpose, role = Role.Button, onClick = onClick)
                 .semantics {
-                    stateDescription = phaseDescription(phase)
+                    stateDescription = describeEvolvedState(phaseDescription(phase), state, labels)
                     liveRegion = LiveRegionMode.Polite
                     if (contentDescription != null) this.contentDescription = contentDescription
                 },
-        ) { p -> content(p) }
+        ) { p ->
+            if (state == ConveyState.Yielding) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .evolvedYieldFill(active = true, color = (if (onFill == Color.Unspecified) Color.White else onFill).copy(alpha = 0.24f), grammar = grammar),
+                    )
+                    content(p)
+                }
+            } else {
+                content(p)
+            }
+        }
     }
 }

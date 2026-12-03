@@ -1,25 +1,70 @@
 package compose.conveyance.foundation
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.SnapSpec
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
 import compose.conveyance.conveyRipple
 import compose.conveyance.conveyWeight
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
+
+/** What a list row does when pressed in [state]: a removed row restores, otherwise [evolvedPress]. */
+internal enum class RowPress { Act, Refuse, Undo, Ignore }
+
+internal fun listItemPress(state: ConveyState): RowPress = when {
+    state == ConveyState.Residue -> RowPress.Undo
+    else -> when (evolvedPress(state)) {
+        EvolvedPress.Act -> RowPress.Act
+        EvolvedPress.Refuse -> RowPress.Refuse
+        EvolvedPress.Ignore -> RowPress.Ignore
+    }
+}
 
 /**
  * A single row: the most common visual object in any product. One element carrying a leading
@@ -37,6 +82,24 @@ import compose.conveyance.tokens.ConveySize
  * )
  * ```
  *
+ * **States.** The row renders the [ConveyState] it is handed and is never disabled; [state]
+ * defaults to [ConveyState.Rest], the row as it was.
+ * - [ConveyState.Pressed]: squeezes, with a dimmer fill.
+ * - [ConveyState.Selected]: the fill morphs to the style's tone and the text to its on-accent
+ *   colour; no second highlight appears. (A [leading] that draws its own fill, like
+ *   [ConveyAvatar], keeps it: pass it the inverse yourself if you want the mark to invert too.)
+ * - [ConveyState.Yielding]: a fill sweeps the row while the work lands.
+ * - [ConveyState.Settled]: one overshoot, and a check grows in before [trailing].
+ * - [ConveyState.Blocked]/[ConveyState.Refused]: lean / one shake; a press calls [onRefuse].
+ * - [ConveyState.Residue]: the row collapses to its struck title and an undo control
+ *   ([undoLabel]) that calls [onUndo]; tapping the row does the same.
+ *
+ * **Accessibility.** A row with an [onClick] is one focusable merged [Role.Button] with a focus
+ * ring, Enter/Space activation and a semantic click that does what a tap does; `selected` while
+ * [ConveyState.Selected]; the state's word from [labels] as `stateDescription` (the reason it is
+ * blocked, what it settled as). A residue row exposes undo as a button. Verified under headless
+ * semantics only.
+ *
  * @param title The item's primary label. Rendered at [compose.conveyance.tokens.ConveyColor.OnSurface].
  * @param subtitle Secondary detail beneath [title], if any. Rendered at
  *   [compose.conveyance.tokens.ConveyColor.OnSurfaceVariant].
@@ -49,6 +112,14 @@ import compose.conveyance.tokens.ConveySize
  *   [compose.conveyance.conveyRipple]/[compose.conveyance.conveyPress]. If null, the row is
  *   inert -- caller is still responsible for [compose.conveyance.conveyInert] if that's
  *   deliberate, per the audit story in [compose.conveyance.ConveyAffordance].
+ * @param state The state to render. See States above.
+ * @param labels The word per state, published as `stateDescription`.
+ * @param style The style levers: the row's corners follow `style.shape.surface` (it is only
+ *   visible when a state gives the row a fill) and a tone fills it when selected. The density
+ *   lever is [minHeight]'s job here. Speed and reduced motion arrive through [grammar].
+ * @param onRefuse Called instead of [onClick] when the row is pressed while [ConveyState.Blocked].
+ * @param onUndo Called by the undo control (or a tap) while [ConveyState.Residue].
+ * @param undoLabel The undo control's text.
  */
 @Composable
 fun ConveyListItem(
@@ -61,37 +132,177 @@ fun ConveyListItem(
     minHeight: Dp = ConveySize.Component.ListItem,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     onClick: (() -> Unit)? = null,
+    state: ConveyState = ConveyState.Rest,
+    labels: ConveyLabels = ConveyLabels(),
+    style: ConveyStyle = LocalConveyStyle.current,
+    onRefuse: (() -> Unit)? = null,
+    onUndo: (() -> Unit)? = null,
+    undoLabel: String = DefaultUndoLabel,
 ) {
-    val interactionModifier = if (onClick != null) {
+    val residue = state == ConveyState.Residue
+    val selected = state == ConveyState.Selected
+    val shape = style.shape.surface
+    val morph = grammar["morph"]
+
+    val accent = resolveToneColor(Color.Unspecified, Color.Unspecified, style, forceTone = true) { it.accent }
+    val onAccent = resolveToneColor(Color.Unspecified, Color.Unspecified, style, forceTone = true) { it.onAccent }
+
+    val fill by animateColorAsState(
+        targetValue = when (state) {
+            ConveyState.Selected -> accent
+            ConveyState.Pressed -> ConveyColor.OnSurface.copy(alpha = 0.16f)
+            ConveyState.Residue -> ConveyColor.SurfaceContainerLow.copy(alpha = 0.85f)
+            else -> Color.Transparent
+        },
+        animationSpec = morph.toColorSpec(),
+        label = "ConveyListItem.fill",
+    )
+    val titleColor by animateColorAsState(
+        targetValue = if (selected) onAccent else ConveyColor.OnSurface,
+        animationSpec = morph.toColorSpec(),
+        label = "ConveyListItem.title",
+    )
+    val subtitleColor by animateColorAsState(
+        targetValue = if (selected) onAccent.copy(alpha = 0.8f) else ConveyColor.OnSurfaceVariant,
+        animationSpec = morph.toColorSpec(),
+        label = "ConveyListItem.subtitle",
+    )
+    val collapse by animateFloatAsState(
+        targetValue = if (residue) 1f else 0f,
+        animationSpec = grammar["dismiss"],
+        label = "ConveyListItem.collapse",
+    )
+    val check by animateFloatAsState(
+        targetValue = if (state == ConveyState.Settled) 1f else 0f,
+        animationSpec = morph,
+        label = "ConveyListItem.check",
+    )
+
+    val press = listItemPress(state)
+    val activate: (() -> Unit)? = if (onClick == null && !residue) null else {
+        {
+            when (press) {
+                RowPress.Act -> onClick?.invoke()
+                RowPress.Refuse -> onRefuse?.invoke()
+                RowPress.Undo -> onUndo?.invoke()
+                RowPress.Ignore -> Unit
+            }
+        }
+    }
+
+    val interactionModifier = if (activate != null) {
         Modifier
             .conveyRipple(grammar = grammar)
-            .conveyPress(grammar = grammar, onClick = onClick)
+            .conveyPress(grammar = grammar, onClick = activate)
+    } else {
+        Modifier
+    }
+
+    val reason = evolvedStateLabel(state, labels)
+    val semanticsModifier = if (activate != null && !residue) {
+        Modifier
+            .onKeyEvent { event ->
+                val activates = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
+                if (activates) {
+                    if (event.type == KeyEventType.KeyUp) activate()
+                    true
+                } else {
+                    false
+                }
+            }
+            .conveyFocusRing(shape = shape, color = ConveyColor.OnSurface, grammar = grammar)
+            .focusable()
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                if (selected) this.selected = true
+                if (reason != null) stateDescription = reason
+                onClick(label = null) {
+                    activate()
+                    true
+                }
+            }
+    } else if (reason != null) {
+        Modifier.semantics { stateDescription = reason }
     } else {
         Modifier
     }
 
     Row(
         modifier = modifier
+            .conveyStateMotion(state = state, lean = 10.dp, yieldFill = Color.Transparent, grammar = grammar)
             .fillMaxWidth()
-            .heightIn(min = minHeight)
+            .heightIn(min = minHeight - (minHeight - ConveySize.Component.ListItemSmall).coerceAtLeast(0.dp) * collapse)
             .conveyWeight(weight)
+            .clip(shape)
+            .background(fill)
+            .evolvedYieldFill(
+                active = state == ConveyState.Yielding,
+                color = ConveyColor.OnSurface.copy(alpha = 0.14f),
+                grammar = grammar,
+            )
+            .then(semanticsModifier)
             .then(interactionModifier)
             .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ConveySize.Medium),
     ) {
-        leading?.invoke()
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(ConveySize.XSmall),
-        ) {
-            CompositionLocalProvider(LocalContentColor provides ConveyColor.OnSurface) { title() }
-            subtitle?.let {
-                CompositionLocalProvider(LocalContentColor provides ConveyColor.OnSurfaceVariant) { it() }
+        if (leading != null) {
+            Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = true)) {
+                Box(Modifier.padding(end = ConveySize.Medium)) { leading() }
             }
         }
 
-        trailing?.invoke()
+        Column(modifier = Modifier.weight(1f)) {
+            CompositionLocalProvider(
+                LocalContentColor provides titleColor,
+                LocalTextStyle provides if (collapse > 0.5f) {
+                    LocalTextStyle.current.copy(textDecoration = TextDecoration.LineThrough)
+                } else {
+                    LocalTextStyle.current
+                },
+            ) { title() }
+            subtitle?.let {
+                Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = false)) {
+                    Box(Modifier.padding(top = ConveySize.XSmall)) {
+                        CompositionLocalProvider(LocalContentColor provides subtitleColor) { it() }
+                    }
+                }
+            }
+        }
+
+        if (check > 0.01f) {
+            Box(Modifier.padding(start = ConveySize.Medium)) {
+                EvolvedGlyph(EvolvedGlyphKind.Check, titleColor, openFraction = check)
+            }
+        }
+
+        if (trailing != null) {
+            Box(Modifier.evolvedCollapse(openFraction = 1f - collapse, horizontal = true)) {
+                Box(Modifier.padding(start = ConveySize.Medium)) { trailing() }
+            }
+        }
+
+        if (collapse > 0.01f && onUndo != null) {
+            Text(
+                text = undoLabel,
+                color = titleColor,
+                style = LocalTextStyle.current.copy(
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = TextDecoration.Underline,
+                ),
+                modifier = Modifier
+                    .evolvedCollapse(openFraction = collapse, horizontal = true)
+                    .defaultMinSize(minHeight = ConveySize.Component.MinTouchTarget)
+                    .semantics { role = Role.Button }
+                    .conveyPress(grammar = grammar, onClick = onUndo)
+                    .padding(horizontal = ConveySize.Small),
+            )
+        }
     }
+}
+
+private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
+    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
+    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
+    is SnapSpec<Float> -> snap()
+    else -> spring()
 }
