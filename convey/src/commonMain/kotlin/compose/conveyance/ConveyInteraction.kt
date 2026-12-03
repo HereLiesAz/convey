@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -30,10 +29,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -81,12 +83,33 @@ internal suspend fun PointerInputScope.observePresses(
         onPress(down.position)
         var completed = false
         try {
-            // The wait runs in the final pass, after children have had the chance to consume a
-            // move (a scroll), which is what cancels the press for display.
-            completed = waitForUpOrCancellation(PointerEventPass.Final) != null
+            completed = awaitReleaseObserved()
         } finally {
             onEnd(completed)
         }
+    }
+}
+
+/**
+ * Waits for the press that just went down to end, without consuming anything, and says whether it
+ * ended in a release (true) or was taken away (false).
+ *
+ * It reads the final pass, after children have had the chance to consume a move (a scroll), which
+ * is what cancels the press for display; a pointer that leaves the element cancels it too. It does
+ * not use `waitForUpOrCancellation`, which treats any consumed change as a cancellation: its first
+ * event is the down itself, and a `clickable` inside or below this element consumes that down in
+ * the main pass, so the press read as cancelled the moment it began (a long press never fired, and
+ * a tap never completed).
+ */
+private suspend fun AwaitPointerEventScope.awaitReleaseObserved(): Boolean {
+    while (true) {
+        val event = awaitPointerEvent(PointerEventPass.Final)
+        if (event.changes.all { it.changedToUpIgnoreConsumed() }) return true
+        val taken = event.changes.any { change ->
+            change.isOutOfBounds(size, extendedTouchPadding) ||
+                (change.isConsumed && change.positionChangeIgnoreConsumed() && change.previousPressed && change.pressed)
+        }
+        if (taken) return false
     }
 }
 
