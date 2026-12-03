@@ -203,7 +203,7 @@ fun ConveyCard(
             .onKeyEvent { event ->
                 val activates = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
                 if (activates) {
-                    if (event.type == KeyEventType.KeyUp) activate?.invoke()
+                    if (event.type == KeyEventType.KeyUp) activate()
                     true
                 } else {
                     false
@@ -216,7 +216,7 @@ fun ConveyCard(
                 if (selected) this.selected = true
                 if (reason != null) stateDescription = reason
                 onClick(label = null) {
-                    activate?.invoke()
+                    activate()
                     true
                 }
             }
