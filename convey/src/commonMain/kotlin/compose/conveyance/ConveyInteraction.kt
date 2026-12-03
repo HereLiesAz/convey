@@ -66,9 +66,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Observes presses without consuming them: [onPress] runs at the first down (before any child sees
- * it) and [onEnd] when the pointer lifts or the gesture is cancelled. `completed` is true only for
- * a lift that no one consumed, so a press that turned into a scroll, or a lift a child's click took,
- * reports false. A sibling `clickable` or drag detector is unaffected.
+ * it) and [onEnd] when the pointer lifts or the gesture is cancelled. `completed` is true for a
+ * lift and false for a cancellation: a child consumed a move (a scroll took the gesture), the
+ * pointer left the element's bounds, or the pointer-input block was restarted. A sibling
+ * `clickable` or drag detector is unaffected, and a child's click does not hide the press.
  */
 internal suspend fun PointerInputScope.observePresses(
     onPress: (Offset) -> Unit,
@@ -80,7 +81,7 @@ internal suspend fun PointerInputScope.observePresses(
         var completed = false
         try {
             // The wait runs in the final pass, after children have had the chance to consume a
-            // move (a scroll) or the lift (a click), which is what ends the press for display.
+            // move (a scroll), which is what cancels the press for display.
             completed = waitForUpOrCancellation(PointerEventPass.Final) != null
         } finally {
             onEnd(completed)

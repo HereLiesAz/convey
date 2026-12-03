@@ -2,41 +2,54 @@ package compose.conveyance
 
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /**
- * Exercises [ConveyWeightRegistry]'s no-handler path against the real platform
- * [defaultViolationHandler]. This only belongs on `desktop` (or wasmJs/iOS, which share the
- * same unconditional-throw implementation): Android's own `defaultViolationHandler` is
- * gated on `ConveyBuild.debuggable` and logs instead of throwing unless the host app is
- * debuggable (it is `false` under a plain JVM unit test), so this exact assertion would fail if
- * run as part of `commonTest` (which also runs as the Android host test) — see `ConveyWeightRegistryTest.kt`'s
- * own class doc for the fuller account.
+ * The no-handler paths against the real desktop [defaultViolationHandler], which writes to stderr.
+ * They live here because Android's actual calls `android.util.Log`, which is not mocked when
+ * `commonTest` runs as a host test.
+ *
+ * The old default threw on desktop, wasmJs and iOS (and on a debuggable Android build), so a
+ * design finding could crash a shipped app; these pin that it no longer does.
  */
 class ConveyWeightRegistryDesktopTest {
 
     @Test
-    fun aSecondHeroThrowsThroughThePlatformDefaultHandler() {
+    fun theDefaultHandlerReportsAHeroContestWithoutThrowing() {
         val registry = ConveyWeightRegistry()
+        registry.register(id = "checkout", weight = ConveyWeight.Heroic, placed = true)
+        registry.register(id = "banner", weight = ConveyWeight.Heroic, placed = true)
 
-        registry.register(id = "checkout", weight = ConveyWeight.Hero)
-
-        val failure = assertFailsWith<ConveyViolationException> {
-            registry.register(id = "banner", weight = ConveyWeight.Hero)
-        }
-        assertContains(failure.message ?: "", "2 Hero elements")
+        assertTrue(registry.reportHeroContest())
     }
 
     @Test
-    fun exceedingMaxPrimaryThrowsThroughThePlatformDefaultHandler() {
-        val registry = ConveyWeightRegistry(maxPrimary = 2)
+    fun theDefaultEmploymentHandlerReportsWithoutThrowing() {
+        val registry = ConveyEmploymentRegistry()
 
-        registry.register(id = "a", weight = ConveyWeight.Primary)
-        registry.register(id = "b", weight = ConveyWeight.Primary)
+        registry.register("label", declared = setOf(ConveyJob.Report), ambient = false)
 
-        val failure = assertFailsWith<ConveyViolationException> {
-            registry.register(id = "c", weight = ConveyWeight.Primary)
-        }
-        assertContains(failure.message ?: "", "3 Primary elements (max 2)")
+        assertEquals(1, registry.underEmployedCount)
+    }
+
+    @Test
+    fun theDefaultHandlerLogsAndReturns() {
+        defaultViolationHandler()("a finding")
+    }
+
+    @Test
+    fun strictWithNoSinkLogsThenThrows() {
+        val handler = conveyViolationHandler({ null }, strict = true)
+
+        val failure = assertFailsWith<ConveyViolationException> { handler("two titles") }
+
+        assertContains(failure.message ?: "", "two titles")
+    }
+
+    @Test
+    fun nonStrictWithNoSinkNeverThrows() {
+        conveyViolationHandler({ null }, strict = false)("one")
     }
 }

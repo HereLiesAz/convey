@@ -109,16 +109,17 @@ class ConveyGrammar private constructor(
     /**
      * This grammar with every motion collapsed to a [snap] — what a surface should use when the
      * user has asked the system to reduce motion. Meanings (and so the contract) are unchanged;
-     * only their duration is.
+     * only their duration is. The result deliberately has many meanings sharing one signature,
+     * which [Builder.meaning] would refuse; it is derived, never declared.
      */
     fun reduced(): ConveyGrammar = remap { snap() }
 
+    // Builds the entries directly rather than through [Builder.meaning]: reducing motion makes every
+    // meaning a snap on purpose, which the builder's one-signature-per-meaning rule would refuse.
     private fun remap(transform: (AnimationSpec<Float>) -> AnimationSpec<Float>): ConveyGrammar {
-        val builder = Builder()
-        entries.values.forEach { entry ->
-            builder.meaning(entry.meaning, entry.description) { transform(entry.spec) }
-        }
-        return builder.build()
+        val remapped = LinkedHashMap<String, GrammarEntry>()
+        entries.values.forEach { entry -> remapped[entry.meaning] = entry.copy(spec = transform(entry.spec)) }
+        return ConveyGrammar(remapped)
     }
 
     class Builder {
