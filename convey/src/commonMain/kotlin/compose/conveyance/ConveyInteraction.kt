@@ -35,7 +35,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.input.pointer.positionChangedIgnoreConsumed
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -107,7 +107,7 @@ private suspend fun AwaitPointerEventScope.awaitReleaseObserved(): Boolean {
         if (event.changes.all { it.changedToUpIgnoreConsumed() }) return true
         val taken = event.changes.any { change ->
             change.isOutOfBounds(size, extendedTouchPadding) ||
-                (change.isConsumed && change.positionChangeIgnoreConsumed() && change.previousPressed && change.pressed)
+                (change.isConsumed && change.positionChangedIgnoreConsumed() && change.previousPressed && change.pressed)
         }
         if (taken) return false
     }
