@@ -54,8 +54,11 @@ From the repo root:
   SDK packages above, `:convey:desktopTest`, `:convey:build` (with the wasmJs browser tests when the
   runner has Chrome or Chromium, skipped by name and reported in the step summary when it has
   none), `:hotswap:test`, and compiles both dev apps. Treat that workflow as the source of truth for
-  what CI runs. `docs/CI.md` lists every workflow and why the removed ones were removed;
-  `publish-docs.yml` is the one hand-off stub kept, and its job lives in another repository.
+  what CI runs. Its last step calls `HereLiesAz/workflows`' `ci-report` action, which is what
+  declares it as this repository's own CI to the central workflow sync (a workflow file the
+  central registry does not know is otherwise refused, and the whole sync fails).
+  `docs/CI.md` lists every workflow, the central rules they follow, and why the removed ones were
+  removed.
   **`main` is red at the time of writing:** run 47016746117 (commit `2728d634`, 2026-12-03) ran 600
   desktop tests with 2 failures, `ConveyMorphRenderTest.anExplicitContentColorStillWins` and
   `ConveyRenderTest.bodyProseWrapsInsideItsWidthInsteadOfRunningOffTheEdge`, so the steps after

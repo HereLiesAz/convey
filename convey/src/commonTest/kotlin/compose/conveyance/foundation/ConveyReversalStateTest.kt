@@ -1,6 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.SaverScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -171,13 +172,18 @@ class ConveyReversalStateTest {
 
     private val stringSaver: Saver<String, Any> = Saver(save = { it }, restore = { it as String })
 
+    /** Saver.save needs a SaverScope receiver; this one accepts everything, like a test registry. */
+    private val saverScope = object : SaverScope {
+        override fun canBeSaved(value: Any): Boolean = true
+    }
+
     @Test
     fun theSaverRoundTripsItemsAndThePendingItem() {
         val saver = conveyReversalStateSaver(stringSaver)
         val original = ConveyReversalState(listOf("a", "b", "c"))
         original.destroy("b")
 
-        val saved = with(saver) { save(original) }
+        val saved = with(saver) { saverScope.save(original) }
         assertNotNull(saved)
         val restored = saver.restore(saved)
 
@@ -193,7 +199,7 @@ class ConveyReversalStateTest {
         original.destroy("a")
         original.commit()
 
-        val restored = saver.restore(with(saver) { save(original) }!!)
+        val restored = saver.restore(with(saver) { saverScope.save(original) }!!)
 
         assertEquals(listOf("b"), restored!!.items)
         assertNull(restored.pending)

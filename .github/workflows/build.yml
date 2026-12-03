@@ -1,7 +1,9 @@
 name: Build
 
 # The in-repo build and test gate: everything it does is in this file and in the Gradle build, with
-# no external dispatch. AGENTS.md's "Building" section describes the same commands.
+# no external dispatch. AGENTS.md's "Building" section describes the same commands. The last step
+# reports to HereLiesAz/workflows' ci-status ledger, which also declares this file as target CI to
+# the central sync (docs/CI.md).
 on:
   pull_request:
   push:
@@ -10,10 +12,13 @@ on:
 
 permissions:
   contents: read
+  id-token: write # ci-report authenticates with the run's own OIDC token
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # The central Worker cancels superseded runs (HereLiesAz/workflows README, "Duplicate run
+  # cancellation"); the central sync rewrites this to false for registered workflows.
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -76,3 +81,7 @@ jobs:
             **/build/reports/tests/
             **/build/test-results/
           if-no-files-found: ignore
+
+      - name: Report to the central CI ledger
+        if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@main
