@@ -71,6 +71,9 @@ val prepareLicenseResources = tasks.register<Sync>("prepareLicenseResources") {
     into(conveyLicenseDir)
     from(texts) { into("javaResources/META-INF/licenses/compose.conveyance") }
     from(texts) { into("composeResources/files/licenses") }
+    // customDirectory replaces the module's own composeResources root rather than adding to it, so
+    // the real resources (the Azrienoch font behind Res.font.azrienoch_vf) travel in the same root.
+    from(file("src/commonMain/composeResources")) { into("composeResources") }
 }
 val licenseJavaResources = files(conveyLicenseDir.resolve("javaResources")).builtBy(prepareLicenseResources)
 
