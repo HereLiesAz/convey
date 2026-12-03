@@ -228,7 +228,9 @@ compose.conveyance
 │   ├── ConveyYield        — Replaces spinners/progress bars/skeletons: the engaged element
 │   │                        deforms (fills + compresses) proportionally or rhythmically in
 │   │                        place via Modifier.conveyYield, rather than a separate progress
-│   │                        object appearing beside it.
+│   │                        object appearing beside it. The fill is anchored at the trailing
+│   │                        edge and recedes toward the leading edge (drawYieldFill): a
+│   │                        leading-edge fill that grows end-ward reads as a download.
 │   ├── ConveyEnter        — Law 2 (Continuity) for navigation: a destination grows from the
 │   │                        Modifier.conveyOrigin-marked element that led to it (a scale/
 │   │                        translate approximation of a shared-element transition) instead of
@@ -300,9 +302,75 @@ compose.conveyance
 │   ├── ConveySegmentedControl — Selection among fixed equal-width options via one persistent
 │   │                        sliding indicator, not separate per-option highlighting.
 │   ├── ConveyTopBar       — Structural chrome: leading slot, weight-declared title, action row.
-│   └── ConveyNavigationBar — Bottom/rail navigation with the same sliding-indicator principle as
-│                            ConveySegmentedControl: a pill moves to sit behind the selected
-│                            destination's icon, rather than recoloring each in place.
+│   ├── ConveyNavigationBar — Bottom/rail navigation with the same sliding-indicator principle as
+│   │                        ConveySegmentedControl: a pill moves to sit behind the selected
+│   │                        destination's icon, rather than recoloring each in place.
+│   │
+│   │  Stateful elements. Every element below (and the eight evolved ones listed after
+│   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
+│   │  Yielding, Settled, Refused, Residue -- plus `ConveyLabels` for the words, a `ConveyStyle`
+│   │  and a `ConveyGrammar`. None keeps a hidden state of its own, none greys out, none shows a
+│   │  spinner or a confirm dialog: Blocked leans toward its gate and says why, Yielding works in
+│   │  place (trailing-edge fill, see ConveyYield), Refused shakes once. Parameter order:
+│   │  required inputs, then `modifier, state, labels, style, grammar`, then callbacks/slots.
+│   ├── ConveyField        — A text field. The label is one element that travels up on focus or
+│   │                        value; Blocked leans to its gate and says why; Yielding is async
+│   │                        validation (the bar under the field fills and breathes); Settled
+│   │                        shows a check; Refused shakes and keeps the reason in place.
+│   ├── ConveySlider       — A value in a range with locked stretches (`lockedRanges`) drawn as
+│   │                        hatched spans. The thumb resists a wall, a jump past one stops at its
+│   │                        edge, reaching in reports `onLockedAttempt` and escorts to `gate`.
+│   │                        Replaces the greyed slider and the "upgrade to unlock" modal.
+│   ├── ConveyChoice       — One-of (`ConveyChoiceMode.One`, round mark) or many-of (`Many`,
+│   │                        square mark; the mark morphs when the mode changes). A blocked
+│   │                        `ConveyChoiceOption` carries its reason on the row, shakes on press,
+│   │                        reports `onBlockedPress` and escorts to its gate.
+│   ├── ConveyStepper      — A numeric minus/plus. At a limit the press is refused (shake, and the
+│   │                        limit in words via `onRefused(ConveyStepRefusal)`), never dimmed.
+│   │                        The number rolls the way it was pushed; Yielding fills a bar along the
+│   │                        bottom edge while a write lands.
+│   ├── ConveyHold         — Replaces the "Are you sure?" dialog: confirm by holding for
+│   │                        `holdMillis`. The fill is driven by real elapsed time; releasing early
+│   │                        springs back and calls `onCancel`; completing calls `onConfirm` once.
+│   │                        Settled shrinks to a check, Residue leaves an Undo (`onUndo`).
+│   ├── ConveyRail         — Numbered steps for a flow. The current step unfolds its name,
+│   │                        completed steps tick (one overshoot each, the line between them
+│   │                        fills), a step whose `ConveyRailStep.gate` is unmet leans and escorts.
+│   │                        Does not scroll horizontally.
+│   ├── ConveyDisclosure   — Expand/collapse. The body's room is a 0..1 fraction of its natural
+│   │                        height (no measured height); plus morphs to minus. Yielding is
+│   │                        "opening content that has to load"; Blocked shows a lock and the
+│   │                        reason and calls `onBlockedPress`. Open is the `expanded` flag, not a
+│   │                        tenth state.
+│   ├── ConveySheet        — A surface that grows from the control that asked for it (`origin`, or
+│   │                        a `Modifier.conveyOrigin` key via `originKey`) and goes back into it.
+│   │                        Blocked means it cannot be left yet (`onBlockedDismiss`); Yielding is
+│   │                        working. Has no Residue: wrap what it edits in ConveyReversal if a
+│   │                        discard should be recoverable.
+│   ├── ConveyMenu         — Items rise (`ConveyMenuDirection.Up`) or fall (`Down`) out of the
+│   │                        trigger. Each `ConveyMenuItem` carries its own state and labels, so an
+│   │                        item can be Settled, Blocked (with its reason), Refused or Yielding.
+│   ├── ConveyTabs         — Tabs with one sliding indicator (morph). A `ConveyTab` with a
+│   │                        `blockedReason` is never greyed or removed from focus order: pressing
+│   │                        it reports `onBlockedPress`. An optional `badge` is part of the tab's
+│   │                        accessible text.
+│   ├── ConveyNotice       — Replaces the toast and snackbar: a status message in a layout slot, so
+│   │                        surrounding content makes room (reveal) and takes it back (dismiss).
+│   │                        Blocked escalates after `escalateAfterMillis`; Residue carries
+│   │                        `onUndo`; closing can leave a dot behind (`onReopen`).
+│   └── ConveyTell         — The `tell` meaning as a wrapper: a ghost finger drags across content in
+│                            a `ConveyTellGesture` direction, then stops. Shorter on every real use
+│                            (ConveyPracticeRegistry, keyed by `practiceKey`); silent after
+│                            `silenceAfter` uses.
+│
+│   Evolved elements (backward compatible: every added parameter has a default, so existing
+│   call sites compile and behave as before). ConveyOffer, ConveyChip, ConveySwitch,
+│   ConveySegmentedControl, ConveyBadge, ConveyCard, ConveyListItem and ConveyAvatar above gain
+│   defaulted `state`, `labels` and `style` parameters (ConveyOffer already took `state`/`labels`)
+│   and render the nine states in place: a Blocked chip, switch, card or row leans toward its gate
+│   and says why, Yielding fills (chip, card, row) or stretches the thumb (switch), Refused
+│   shakes once. Per-element state logic lives in internal functions covered by commonTest;
+│   Compose UI semantics are covered by desktopTest.
 │
 └── tokens/
     ├── ConveyMotion       — Spring presets named for what they communicate.

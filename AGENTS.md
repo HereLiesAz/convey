@@ -171,7 +171,10 @@ location instead of greying out), `ConveyReversal` (replaces confirm dialogs/und
 a destroyed item collapses to a reversible residue in place; not `ConveyGhost`, since
 the old `ConveyWeight.Ghost` tier is gone, and "Ghost" now means only this), `ConveyYield` (replaces
 spinners/progress bars — the engaged element fills and compresses in place instead of a separate
-progress object appearing beside it), `ConveyMigration` (replaces empty-state illustrations —
+progress object appearing beside it; the fill is anchored at the trailing edge and recedes toward
+the leading edge, via `drawYieldFill`, because a fill growing from the leading edge reads as a
+download. `ConveyHold`'s fill and `ConveyRail`'s completed segments deliberately still grow from
+the leading edge), `ConveyMigration` (replaces empty-state illustrations —
 an empty collection's creation control sits full-size and centered, then relocates to its
 permanent corner and shrinks on first use), `ConveyOffer` (the framework's Act, offered —
 composes `ConveyConstruct`+`ConveyEscort`+`ConveyStateHost` into one declaration with a gate, an
@@ -231,6 +234,19 @@ rewrite of `ConveyBody`, `ConveyScrollParallax` and the lexicon loading, and has
 repeated since), and a first batch of concrete visual components:
 `ConveyListItem`, `ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyChip`, `ConveySwitch`,
 `ConveySegmentedControl`, `ConveyTopBar`, and `ConveyNavigationBar` (see LIBRARY.md for each).
+Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
+`ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
+`ConveyMenu`, `ConveyTabs`, `ConveyNotice` and `ConveyTell`; the eight elements above (`ConveyOffer`,
+`ConveyChip`, `ConveySwitch`, `ConveySegmentedControl`, `ConveyBadge`, `ConveyCard`,
+`ConveyListItem`, `ConveyAvatar`) were evolved to take the same defaulted `state`/`labels`/`style`
+parameters without breaking any existing call site. See LIBRARY.md for each. Known gaps: the
+indeterminate Yielding loop still runs when the `yield` meaning is a snap under reduced motion;
+`ConveySheet` has no Residue; `ConveyRail` does not scroll; `ConveyHold`'s screen-reader long-click
+action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; the twelve new
+elements have pure-logic tests but no Compose UI semantics tests (the evolved ones do); the evolved
+elements do not yet declare `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
+`dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy has
+not been compiled.
 `ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/
 phase state, onClick label, live region, keyboard focus and activation) — covered by Compose UI
 tests in `convey/src/desktopTest/` (`runComposeUiTest`, desktop target only: the compose-ui-test
