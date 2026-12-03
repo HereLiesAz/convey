@@ -548,7 +548,7 @@ internal fun Modifier.evolvedYieldFill(
     }
     drawBehind {
         if (fraction.value > 0f) {
-            drawRect(color = color, size = Size(size.width * fraction.value, size.height))
+            drawYieldFill(color, fraction.value)
         }
     }
 }
