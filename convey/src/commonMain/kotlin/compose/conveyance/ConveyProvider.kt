@@ -156,13 +156,12 @@ val LocalConveyViolationHandler: ProvidableCompositionLocal<(String) -> Unit> =
  * A [ConveyGrammar] extended with product-specific meanings.
  * Merges this grammar with the additions defined in [block].
  * Throws if any meaning in [block] repeats a name already in the grammar, or shares an animation
- * signature with a meaning that is.
+ * signature with a meaning that is. The existing meanings are taken as they are, so a derived
+ * grammar such as [ConveyGrammar.reduced] (every meaning a snap) can be extended too.
  */
 fun ConveyGrammar.extend(block: ConveyGrammar.Builder.() -> Unit): ConveyGrammar {
     val builder = ConveyGrammar.Builder()
-    this.entries.values.forEach { entry ->
-        builder.meaning(entry.meaning, entry.description) { entry.spec }
-    }
+    this.entries.values.forEach { entry -> builder.adopt(entry) }
     builder.block()
     return builder.build()
 }

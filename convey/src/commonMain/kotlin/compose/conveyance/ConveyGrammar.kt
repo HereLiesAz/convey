@@ -159,6 +159,15 @@ class ConveyGrammar private constructor(
             )
         }
 
+        /**
+         * Takes an entry an existing grammar already holds, without the checks [meaning] makes.
+         * [extend] uses it: a derived grammar (for example [reduced], where every meaning is a snap)
+         * is valid as it stands, and re-declaring its entries would refuse the shared signature.
+         */
+        internal fun adopt(entry: GrammarEntry) {
+            entries[entry.meaning] = entry
+        }
+
         internal fun build(): ConveyGrammar = ConveyGrammar(entries)
     }
 
