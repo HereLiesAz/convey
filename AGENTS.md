@@ -299,6 +299,12 @@ rewrite of `ConveyBody`, `ConveyScrollParallax` and the lexicon loading, and has
 repeated since), and a first batch of concrete visual components:
 `ConveyListItem`, `ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyChip`, `ConveySwitch`,
 `ConveySegmentedControl`, `ConveyTopBar`, and `ConveyNavigationBar` (see LIBRARY.md for each).
+`ConveyScrubField` is a number you drag: the finger pulls a dot out of the field on a line, the
+dot lingers on release and springs home on `delight` while the field gulps it, and a tap types a
+number. Its sizing, constraint, travel, formatting, parsing and commit rules are pure functions
+tested in `commonTest`'s `ConveyScrubFieldTest`; `desktopTest`'s `ConveyScrubFieldDesktopTest` drives
+the drag, typing, a refusal and the accessibility actions headlessly. It is in both dev galleries
+(`ScrubGallery`); how the spring looks has not been judged on a screen.
 Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
 `ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
 `ConveyMenu`, `ConveyTabs`, `ConveyNotice` and `ConveyTell`; the eight elements above (`ConveyOffer`,
