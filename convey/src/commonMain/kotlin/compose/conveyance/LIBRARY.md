@@ -351,7 +351,8 @@ compose.conveyance
 │   │                        driving idle motion and per-word Azrienoch weight, with a scroll-linked
 │   │                        entrance. The classification always applies; the motion is bounded by
 │   │                        ConveyMotionPolicy (maxMotion defaults to Economy), and nothing moves
-│   │                        under Rest.
+│   │                        under Rest. Wrapped lines sit on a 1.5x line pitch (the Body step's
+│   │                        16sp/24sp), in the per-word layout and the plain-text fallback alike.
 │   ├── ConveyScrollParallax — Scroll position -> transform: Modifier.conveyScrollParallax with a
 │   │                        ConveyParallaxViewport, read in the draw phase so a scroll recomposes
 │   │                        nothing. The LayoutCoordinates overload is deprecated.
