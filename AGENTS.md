@@ -122,7 +122,9 @@ map and public-API-level detail):
 - `ConveyInteraction` — ripple, press, long-press, swipe, grammar-driven. They observe the pointer
   without consuming it (`observePresses`, initial pass), so ripple, press and a click can share one
   element. `conveyPress(onClick = ...)` publishes a button role, focus and keyboard activation;
-  `conveyLongPress` times from the press on the frame clock; `conveySwipe` shows an offset that is a
+  `conveyLongPress` times from the press on the frame clock, and once it fires it consumes that
+  press's release (initial pass) so a `clickable` on the same element does not also click;
+  `conveySwipe` shows an offset that is a
   function of finger travel (`ConveySwipeMath`), works on either axis, and a cancelled drag never fires.
   Pointer hit areas are extended to Compose's 48dp minimum touch target, not by layout.
 - `ConveyTransform` — scale/lift/rotate/slide transforms, grammar-driven; dp offsets are converted to
