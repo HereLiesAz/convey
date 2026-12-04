@@ -318,8 +318,10 @@ hanging item can be taken back). `ConveySummons` reads `foundation/ConveyActRegi
 `ConveyTether` needs `Act.crossesNetwork`, which conveyance-core 0.5.5 lacks: until the pin moves,
 `ConveyAct.kt`'s internal `Act.conveyCrossesNetwork` derives it from the verb (a send). Differences
 from the web: no automatic network detection (Compose has no portable signal), a refusal's reason
-is laid out under the item rather than overlaid, and Summons searches an offer's purpose but not
-its content text. Pure rules are tested in `commonTest` (`ConveyFuseTest`, `ConveyShoalTest`,
+is laid out under the item rather than overlaid, Summons searches an offer's purpose but not its
+content text, and Summons has no document-wide shortcut (convey-web's `/`): Compose has no
+document key listener, and an ancestor's key handler cannot tell a text field's typing from a
+command. Both skip an offer that is not on screen. Pure rules are tested in `commonTest` (`ConveyFuseTest`, `ConveyShoalTest`,
 `ConveySummonsTest`, `ConveyTetherTest`) and the composables headlessly in `desktopTest` (the
 same names with `Desktop`); none has been judged on a screen.
 Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,

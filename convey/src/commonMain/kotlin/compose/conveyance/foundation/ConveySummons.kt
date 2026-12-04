@@ -227,7 +227,10 @@ fun ConveySummons(
 ) {
     val scope = rememberCoroutineScope()
     val entries = registry?.entries.orEmpty()
-    val candidates = entries.map { conveySummonsTermsOf(it.act, it.purpose) }
+    // An offer not placed on screen with an area cannot be lifted where it lives, so it is not a
+    // match (convey-web: hidden, inert or not rendered); it still recedes with the rest.
+    val shown = entries.filter { e -> e.bounds?.let { it.width > 0f && it.height > 0f } == true }
+    val candidates = shown.map { conveySummonsTermsOf(it.act, it.purpose) }
     // Resolved words (word to term, or null for none), until the registered acts change.
     val actsKey = entries.map { it.act.id.value to it.purpose }
     val resolved = remember(actsKey) { mutableStateMapOf<String, String?>() }
@@ -236,7 +239,7 @@ fun ConveySummons(
 
     val query = state.query
     val found = conveySummonsMatch(query, candidates, aliases)
-    val matches = found.matches.map { entries[it] }
+    val matches = found.matches.map { shown[it] }
     val pending = found.unknown.any { resolving[it] == true }
 
     var status by remember { mutableStateOf("") }

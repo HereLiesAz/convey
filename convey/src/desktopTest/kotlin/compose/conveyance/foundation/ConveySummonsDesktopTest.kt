@@ -2,6 +2,8 @@ package compose.conveyance.foundation
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -88,5 +90,33 @@ class ConveySummonsDesktopTest {
         onNodeWithContentDescription("Find an act").performTextInput("zzz")
         waitForIdle()
         onNode(hasLiveText("No act matches “zzz”")).assertExists()
+    }
+
+    @Test
+    fun anOfferThatIsNotOnScreenIsNotMatched() = runComposeUiTest {
+        lateinit var state: ConveySummonsState
+        setContent {
+            ConveySystem {
+                state = rememberConveySummonsState()
+                Column {
+                    ConveySummons(state = state)
+                    ConveyOffer(act = deleteDraft, purpose = "Delete draft", phase = ConveyOfferPhase.Invite, onInvoke = {}) { Text("Delete draft") }
+                    // Measured but never placed: registered, with nowhere to be lifted.
+                    ConveyOffer(
+                        act = deleteAccount,
+                        purpose = "Delete account",
+                        phase = ConveyOfferPhase.Invite,
+                        onInvoke = {},
+                        modifier = Modifier.layout { m, c ->
+                            m.measure(c)
+                            layout(0, 0) {}
+                        },
+                    ) { Text("Delete account") }
+                }
+            }
+        }
+        onNodeWithContentDescription("Find an act").performTextInput("delete")
+        waitForIdle()
+        assertEquals(listOf("draft.delete"), state.results.map { it.act.id.value })
     }
 }

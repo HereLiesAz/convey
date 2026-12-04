@@ -431,7 +431,8 @@ compose.conveyance
 │   │                        match changes nothing and shakes the field once. An optional suspend
 │   │                        `resolver` maps unknown words to known terms. An act's words are its
 │   │                        verb, id, consequence fields and the offer's purpose (convey-web also
-│   │                        reads invite text).
+│   │                        reads invite text). An offer not placed on screen is not matched.
+│   │                        No document-wide shortcut, unlike convey-web's `/`.
 │   ├── ConveyTether       — Replaces offline banners and retry toasts. `ConveyTetherState.send(id,
 │   │                        act)` takes a network act (a send) online or not: online it flies at
 │   │                        once (`onSend`); offline the item hangs 15 % of the gap (at most 16 dp)
