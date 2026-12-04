@@ -313,7 +313,7 @@ tested in `commonTest`'s `ConveyScrubFieldTest`; `desktopTest`'s `ConveyScrubFie
 the drag, typing, a refusal, a blur commit, a perpendicular swipe left to a parent scroll and the
 accessibility actions headlessly. It is in both dev galleries
 (`ScrubGallery`); how the spring looks has not been judged on a screen.
-Four mechanisms invented in convey-web are ported at parity (same rules, numbers and words):
+Six mechanisms invented in convey-web are ported at parity (same rules, numbers and words):
 `ConveyFuse` (an irreversible act's commit held while a fuse burns along the element's edge;
 touch reverts, burning out commits and seals), `ConveyShoal` (multi-select without checkboxes:
 long press, lean toward the centroid, an acts slot under the mass, a bulk destroy collapsing to
@@ -328,8 +328,23 @@ from the web: no automatic network detection (Compose has no portable signal), a
 is laid out under the item rather than overlaid, Summons searches an offer's purpose but not its
 content text, and Summons has no document-wide shortcut (convey-web's `/`): Compose has no
 document key listener, and an ancestor's key handler cannot tell a text field's typing from a
-command. Both skip an offer that is not on screen. Pure rules are tested in `commonTest` (`ConveyFuseTest`, `ConveyShoalTest`,
-`ConveySummonsTest`, `ConveyTetherTest`) and the composables headlessly in `desktopTest` (the
+command. Both skip an offer that is not on screen. `ConveyDogEar` (replaces "Discard unsaved changes?": leaving with edits keeps the draft and folds the
+row's top-right corner; a tap, Enter or Space presses it flat and commits, a drag past 40 dp or Delete
+tears it into a Ghost for 10 s that restores or lets the discard stand) and `ConveyPalimpsest` (replaces
+sync-conflict modals: `compare(ours, theirs)` prints only the fields that differ twice, out of register,
+in the field's own type; hover, focus or a press pulls them a line apart, a drag three quarters of the way
+back, a tap or Enter keeps one, and the other is a 22 % Ghost for 10 s that reopens the conflict or commits).
+Differences from the web for these two: a `ConveyDogEar` draft is an immutable value of the caller's type
+rather than a structured clone, a row is named by `Item(name = ...)` rather than read from its text, a
+palimpsest field's text is the `Field(text = ...)` argument and a kept value stands in for it until `text`
+changes, and the palimpsest's hover target is the field's own box (the web's layer reaches half a line past
+it; focus and a press separate the sheets too). Not done: dog-ear folds are not tab-ordered beside their rows
+(each is a focusable corner of its own row), a second finger is not refused during a tear, and the
+palimpsest has no inputs or rich text as fields and no more than two versions. `ConveyDogEarState.fold` throws
+`IllegalArgumentException` for a blank id or an act that destroys (as `ConveyFuseState.start` does); a blank
+or duplicate palimpsest `Field` key and a blank dog-ear `Item` id go to the system's violation handler.
+Pure rules are tested in `commonTest` (`ConveyFuseTest`, `ConveyShoalTest`,
+`ConveySummonsTest`, `ConveyTetherTest`, `ConveyDogEarTest`, `ConveyPalimpsestTest`) and the composables headlessly in `desktopTest` (the
 same names with `Desktop`); none has been judged on a screen.
 Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
 `ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,

@@ -460,6 +460,33 @@ compose.conveyance
 │   │                        also press a control inside it. Compose has no
 │   │                        portable network signal, so `online` is the caller's to set.
 │   │
+│   ├── ConveyDogEar       — Replaces "Discard unsaved changes?". `ConveyDogEarState.fold(id, draft)`
+│   │                        keeps an immutable draft and folds the top-right corner of the
+│   │                        `Item(id, name)` it came from (`reveal`; `conveyDogEarSize`: 30 % of the
+│   │                        row's shorter side, 12 to 28 dp). `resume(id)` hands the draft back and
+│   │                        opens the fold (`navigate`). A tap, Enter or Space presses it flat
+│   │                        (`confirm`) and calls `onCommit` (an optional `alter`/`create`/`send` act
+│   │                        words it: "Draft sent"). Dragging past 40 dp or Delete/Backspace tears it
+│   │                        off (`dismiss`): the torn corner is a Ghost for 10 s that restores on a
+│   │                        press, holds while focused and calls `onDiscard` at the end. Each fold is
+│   │                        a button ("Draft kept for “Groceries”. Press to save it, Delete to
+│   │                        discard it"); a polite live region says kept/saved/discarded/back; focus
+│   │                        returns to the row. A draft needs no composed row. Not done: folds are
+│   │                        not tab-ordered beside their rows, no refusal of a second finger.
+│   ├── ConveyPalimpsest   — Replaces sync-conflict modals. `ConveyPalimpsestState.compare(ours,
+│   │                        theirs)` doubles only the `Field(key, text)`s whose values differ once
+│   │                        whitespace is collapsed: both are printed over the field in its own type,
+│   │                        out of register (`conveyPalimpsestOffsets`: 0.12 em by 0.08 em, theirs at
+│   │                        55 % ink). Hover, focus or a press separates them half a line each way
+│   │                        (`reveal`, back on `dismiss`) with each version's label. Dragging one
+│   │                        75 % of the way home, or a tap/Enter on it, keeps it (`confirm`); the
+│   │                        other stays as a 22 % Ghost for 10 s that reopens the conflict on a press,
+│   │                        holds while focused, and calls `onCommit` at the end (also on comparing
+│   │                        again and on leaving composition). A short drag swings back (`morph`).
+│   │                        Words: "2 fields differ: Time, Place", "Yours: 7 pm. Press to keep".
+│   │                        Not done: inputs and rich text as fields, more than two versions; the
+│   │                        pointer separates only over the field's own box.
+│   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
 │   │  Yielding, Settled, Refused, Residue -- plus `ConveyLabels` for the words, a `ConveyStyle`
