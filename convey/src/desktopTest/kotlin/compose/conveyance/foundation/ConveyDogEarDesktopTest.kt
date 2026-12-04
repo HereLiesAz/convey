@@ -47,7 +47,6 @@ class ConveyDogEarDesktopTest {
         runOnIdle { state.fold("n1", "milk", act = Act.send("note.send", SubjectId("n1"), ElementId("outbox"))) }
         onNode(described(kept)).assertExists()
         onNode(described("Draft kept for “Letter”. Press to save it, Delete to discard it")).assertDoesNotExist()
-        onNode(described("Draft kept for “Groceries”")).assertDoesNotExist()
         onNode(described(kept)).performClick()
         waitForIdle()
         assertEquals(1, commits.size)

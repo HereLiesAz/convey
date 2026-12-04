@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.ConveyMotionPolicyProvider
@@ -58,12 +59,12 @@ class ConveyPalimpsestDesktopTest {
         }
         runOnIdle { state.compare(yours, adas) }
         waitForIdle()
-        onNode(described("Ada’s: 8 pm. Press to keep")).performClick()
+        onNode(described("Ada’s: 8 pm. Press to keep")).performSemanticsAction(SemanticsActions.OnClick)
         waitForIdle()
         assertEquals(listOf(Triple("time", ConveyPalimpsestSide.Theirs, "8 pm")), chosen)
         onNode(described("Time: Ada’s kept")).assertExists()
         onNode(described("Yours: 7 pm, not kept. Press to show both again")).assertExists()
-        onNode(described("Yours: 7 pm, not kept. Press to show both again")).performClick()
+        onNode(described("Yours: 7 pm, not kept. Press to show both again")).performSemanticsAction(SemanticsActions.OnClick)
         waitForIdle()
         assertEquals(ConveyPalimpsestPhase.Doubled, state.stateOf("time"))
         onNode(described("Time: both versions shown")).assertExists()
@@ -101,7 +102,7 @@ class ConveyPalimpsestDesktopTest {
         }
         runOnIdle { state.compare(yours, adas) }
         waitForIdle()
-        onNode(described("Ada’s: 8 pm. Press to keep")).performClick()
+        onNode(described("Ada’s: 8 pm. Press to keep")).performSemanticsAction(SemanticsActions.OnClick)
         waitForIdle()
         assertEquals(ConveyPalimpsestPhase.Chosen, state.stateOf("time"))
         onNode(described("Time: Ada’s kept")).assertExists()
