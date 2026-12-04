@@ -7,16 +7,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -28,7 +35,7 @@ import kotlin.test.assertEquals
  * toggles without reaching the row's own click, the acts appear with the selection, and a bulk
  * destroy leaves one Ghost that restores. Not a judgement of how the lean looks.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class ConveyShoalDesktopTest {
 
     private fun hasLiveText(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(text))
@@ -108,11 +115,30 @@ class ConveyShoalDesktopTest {
         }
         onNodeWithText("Delete").performClick()
         waitForIdle()
-        // Focus was nowhere in the batch or the acts, so the Ghost does not take it (and hold the window).
+        // A press focuses the clickable on desktop, but a pointer delete is not a keyboard one: the
+        // Ghost does not take focus (which would hold the window).
         onNodeWithContentDescription("Restore 2 items").assertIsNotFocused()
         mainClock.advanceTimeBy(1_500L)
         waitUntil(timeoutMillis = 5_000L) { commits.isNotEmpty() }
         assertEquals(listOf(listOf("a", "b")), commits)
+    }
+
+    @Test
+    fun aKeyboardDeleteMovesFocusToTheGhost() = runComposeUiTest {
+        var selected by mutableStateOf(setOf("a", "b"))
+        setContent {
+            ConveyShoal(
+                ids = listOf("a", "b", "c"),
+                selected = selected,
+                onSelect = { selected = it.selected.toSet() },
+                acts = { Text("Delete", Modifier.clickable { destroySelection() }) },
+            ) { id, _ -> Text("Row $id", Modifier.width(200.dp).height(40.dp)) }
+        }
+        onNodeWithText("Delete").performSemanticsAction(SemanticsActions.RequestFocus)
+        onNodeWithText("Delete").performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        // Focus follows the subject: the deleted batch's residue, not the vanished acts.
+        onNodeWithContentDescription("Restore 2 items").assertIsFocused()
     }
 
     @Test

@@ -50,6 +50,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.isCtrlPressed
@@ -343,9 +344,10 @@ private val ACTS_GAP = 8.dp
  *   [acts] collapses the selection into one residue where the first of them was,
  *   [conveyGhostThickness] tall and drawing one hairline per item ("Undo · 3"). Restoring it
  *   brings every item back, selected again; letting the window pass calls [state]'s `onCommit`
- *   with the ids. The window holds while the Ghost has focus. The Ghost takes focus only when focus
- *   was in a destroyed item or in [acts] (a keyboard delete); after a pointer delete focus stays
- *   where it was and the window runs out on its own. A reversible destroy offered from
+ *   with the ids. The window holds while the Ghost has focus. The Ghost takes focus only after a
+ *   keyboard delete (a key was the last input, and focus was in a destroyed item or in [acts]);
+ *   after a pointer delete focus is left alone and the window runs out on its own, even though the
+ *   press may have focused the act it pressed. A reversible destroy offered from
  *   [acts] with `ConveyOffer(act = ...)` is inside this reversal, so it is not reported.
  *
  * **Selection without checkboxes.** A long press (600 ms) or a Ctrl/Cmd-click on an item starts a
@@ -414,11 +416,14 @@ fun ConveyShoal(
     val ghostFocus = remember { FocusRequester() }
     var ghostWanted by remember { mutableStateOf(false) }
     var ghostHasFocus by remember { mutableStateOf(false) }
-    // Where focus is when a batch is destroyed: in one of its items, or in the acts slot. Only then
-    // does the Ghost take focus (as convey-web's does); a Ghost focused after a pointer delete would
-    // hold its window open forever, since focus holds it.
+    // Where focus is when a batch is destroyed: in one of its items, or in the acts slot, and
+    // whether the last input inside the shoal was a key. Only a keyboard delete moves focus to the
+    // Ghost. A press focuses a clickable on desktop (and a tabindex element in a browser), so focus
+    // alone does not say the person is on the keyboard, and a Ghost focused after a pointer delete
+    // would hold its window open forever, since focus holds it.
     val itemsWithFocus = remember { mutableSetOf<String>() }
     var actsHaveFocus by remember { mutableStateOf(false) }
+    val lastInputWasKey = remember { booleanArrayOf(true) }
 
     fun request(ids: List<String>, reason: ConveyShoalReason, id: String? = null) {
         latestOnSelect(ConveyShoalSelect(ids, reason, id))
@@ -444,7 +449,7 @@ fun ConveyShoal(
                     status = "$count removed. Undo available."
                     val remaining = latestSelection.filter { it !in batch }
                     announcedCount = remaining.size
-                    ghostWanted = actsHaveFocus || batch.any { it in itemsWithFocus }
+                    ghostWanted = lastInputWasKey[0] && (actsHaveFocus || batch.any { it in itemsWithFocus })
                     itemsWithFocus.removeAll(batch.toSet())
                     request(remaining, ConveyShoalReason.Destroy)
                 }
@@ -497,11 +502,13 @@ fun ConveyShoal(
     Box(
         // Invite (the shared acts), Identify (selected from not) and Receive (the Ghost) are derived
         // jobs: the shoal can show each of them, so it credits them rather than declaring them.
-        modifier = modifier.conveyEmploymentOf(
-            declared = setOf(ConveyJob.Group, ConveyJob.Report),
-            derived = setOf(ConveyJob.Invite, ConveyJob.Identify, ConveyJob.Receive),
-            ambient = false,
-        ),
+        modifier = modifier
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Group, ConveyJob.Report),
+                derived = setOf(ConveyJob.Invite, ConveyJob.Identify, ConveyJob.Receive),
+                ambient = false,
+            )
+            .shoalInputModality { lastInputWasKey[0] = it },
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing),
@@ -593,7 +600,11 @@ fun ConveyShoal(
             ) {
                 val scope = remember(selection, state) { ConveyShoalActsScope(selection, state) }
                 CompositionLocalProvider(LocalConveyReversalContext provides ConveyReversalContext(act = null)) {
-                    Box(Modifier.onFocusChanged { actsHaveFocus = it.hasFocus }) { acts(scope) }
+                    Box(
+                        Modifier
+                            .shoalInputModality { lastInputWasKey[0] = it }
+                            .onFocusChanged { actsHaveFocus = it.hasFocus },
+                    ) { acts(scope) }
                 }
             }
         }
@@ -609,6 +620,23 @@ fun ConveyShoal(
         )
     }
 }
+
+/**
+ * Reports each input inside: true for a key pressed while focus is inside, false for a pointer
+ * press. Both only observe; nothing is consumed. The acts slot carries its own, since it is drawn
+ * below the shoal's bounds.
+ */
+private fun Modifier.shoalInputModality(onInput: (keyboard: Boolean) -> Unit): Modifier = this
+    .pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            onInput(false)
+        }
+    }
+    .onPreviewKeyEvent { event ->
+        if (event.type == KeyEventType.KeyDown) onInput(true)
+        false
+    }
 
 internal enum class ShoalKey { Next, Previous, ExtendNext, ExtendPrevious, First, Last, Toggle, Clear, All }
 

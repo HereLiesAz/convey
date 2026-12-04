@@ -434,8 +434,8 @@ compose.conveyance
 │   │                        `ConveyShoalActsScope.destroySelection()` collapses the batch into one
 │   │                        Ghost (`conveyGhostThickness`: 40 dp + 4 dp per further item, at most 100)
 │   │                        that restores on click and commits through `onCommit` at the window's end.
-│   │                        The Ghost takes focus (which holds the window) only when focus was in
-│   │                        the batch or the acts.
+│   │                        The Ghost takes focus (which holds the window) only after a keyboard
+│   │                        delete from the batch or the acts, not after a pointer press.
 │   ├── ConveySummons      — Replaces the command palette, help centre and "No results". A search
 │   │                        field over the system's ConveyActRegistry: every ConveyOffer(act = ...)
 │   │                        inside a ConveySystem registers there, so the list of things to do is
