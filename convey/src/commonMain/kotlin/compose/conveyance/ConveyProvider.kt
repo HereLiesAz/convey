@@ -9,8 +9,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
+import compose.conveyance.foundation.ConveyActRegistry
 import compose.conveyance.foundation.ConveyEscortRegistry
 import compose.conveyance.foundation.ConveyOriginRegistry
+import compose.conveyance.foundation.LocalConveyActRegistry
 import compose.conveyance.foundation.LocalConveyEscortRegistry
 import compose.conveyance.foundation.LocalConveyOriginRegistry
 import kotlinx.coroutines.flow.collectLatest
@@ -90,6 +92,7 @@ fun ConveySystem(
     val practice = remember { ConveyPracticeRegistry() }
     val escorts = remember { ConveyEscortRegistry() }
     val origins = remember { ConveyOriginRegistry() }
+    val acts = remember { ConveyActRegistry() }
     // Assigned during composition, not in a SideEffect: a child's DisposableEffect runs before the
     // parent's SideEffect on the first pass, and its first finding must already use these.
     weights.enforce = enforceHierarchy
@@ -116,6 +119,7 @@ fun ConveySystem(
         LocalConveyPracticeRegistry provides practice,
         LocalConveyEscortRegistry provides escorts,
         LocalConveyOriginRegistry provides origins,
+        LocalConveyActRegistry provides acts,
         LocalConveyViolationHandler provides handler,
     ) {
         if (motionPolicy != null) {
