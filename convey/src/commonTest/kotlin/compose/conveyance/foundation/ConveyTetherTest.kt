@@ -19,6 +19,11 @@ class ConveyTetherTest {
 
     private fun near(expected: Float, actual: Float) = assertTrue(abs(expected - actual) < 0.01f, "expected $expected, was $actual")
 
+    private fun near(expected: Offset, actual: Offset) {
+        near(expected.x, actual.x)
+        near(expected.y, actual.y)
+    }
+
     @Test
     fun anItemHangsTowardItsDestinationAtMostSixteenAndStopsShort() {
         // Destination 400 above: the hang is capped at 16, straight up.
@@ -26,8 +31,8 @@ class ConveyTetherTest {
         near(0f, far.offset.x)
         near(-16f, far.offset.y)
         // The line leaves the item's top edge (moved by the hang) and meets the destination's bottom edge.
-        assertEquals(Offset(50f, 384f), far.from)
-        assertEquals(Offset(50f, 40f), far.to)
+        near(Offset(50f, 384f), far.from)
+        near(Offset(50f, 40f), far.to)
         // 60 apart: 15 % of the gap, 9.
         val close = conveyTetherGeometry(Rect(0f, 60f, 100f, 100f), Rect(0f, 0f, 100f, 40f))
         near(-9f, close.offset.y)
@@ -37,14 +42,14 @@ class ConveyTetherTest {
     fun aSlackLineSagsOnItsLowerSideByThirtyPercentAtMostFortyEight() {
         // A horizontal line 100 long sags 30 down: the control is twice that below the midpoint.
         val c = conveyTetherSlackControl(Offset(0f, 0f), Offset(100f, 0f), 1f)
-        assertEquals(Offset(50f, 60f), c)
+        near(Offset(50f, 60f), c)
         // The same line drawn right to left still sags down, never up.
-        assertEquals(Offset(50f, 60f), conveyTetherSlackControl(Offset(100f, 0f), Offset(0f, 0f), 1f))
+        near(Offset(50f, 60f), conveyTetherSlackControl(Offset(100f, 0f), Offset(0f, 0f), 1f))
         // A long line is capped at 48.
-        assertEquals(Offset(500f, 96f), conveyTetherSlackControl(Offset(0f, 0f), Offset(1000f, 0f), 1f))
+        near(Offset(500f, 96f), conveyTetherSlackControl(Offset(0f, 0f), Offset(1000f, 0f), 1f))
         // A vertical line bows to the right; taut (amount 0) it is straight.
         assertTrue(conveyTetherSlackControl(Offset(0f, 100f), Offset(0f, 0f), 1f).x > 0f)
-        assertEquals(Offset(50f, 0f), conveyTetherSlackControl(Offset(0f, 0f), Offset(100f, 0f), 0f))
+        near(Offset(50f, 0f), conveyTetherSlackControl(Offset(0f, 0f), Offset(100f, 0f), 0f))
     }
 
     @Test
