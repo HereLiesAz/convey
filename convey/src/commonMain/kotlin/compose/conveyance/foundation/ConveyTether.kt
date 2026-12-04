@@ -61,7 +61,6 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
-import compose.conveyance.conveyCrossesNetwork
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.coroutineScope
@@ -251,14 +250,15 @@ class ConveyTetherState(
 
     /**
      * Sends the item [id]: flies it now when [online], hangs it when not. [act], when given, must
-     * cross the network (a `send`), or this throws: there is nothing for the line to hang from.
+     * cross the network (core's `Act.crossesNetwork`: true for a `send` unless declared otherwise,
+     * and for any act declared so), or this throws: there is nothing for the line to hang from.
      * Sending an item that already hangs or flies only re-reads the connection; sending a refused
      * item forgets its reason and tries again.
      */
     fun send(id: String, act: Act? = null) {
         require(id.isNotBlank()) { "A tethered item needs an id." }
         if (act != null) {
-            require(act.conveyCrossesNetwork) {
+            require(act.crossesNetwork) {
                 "\"${act.id.value}\" does not cross the network: a tether holds an act that needs a remote party."
             }
         }

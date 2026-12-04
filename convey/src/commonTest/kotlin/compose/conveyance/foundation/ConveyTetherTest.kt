@@ -107,6 +107,17 @@ class ConveyTetherTest {
     }
 
     @Test
+    fun theActDeclaresWhetherItCrossesTheNetwork() {
+        val tether = ConveyTetherState()
+        tether.send("m1", Act.alter("note.sync", SubjectId("m1"), "body", ElementId("note"), crossesNetwork = true))
+        assertEquals(ConveyTetherPhase.Flying, tether.phaseOf("m1"))
+        assertFailsWith<IllegalArgumentException> {
+            tether.send("m2", Act.send("m2.local", SubjectId("m2"), ElementId("outbox"), crossesNetwork = false))
+        }
+        assertEquals(ConveyTetherPhase.Idle, tether.phaseOf("m2"))
+    }
+
+    @Test
     fun onlyAHangingItemCanBeTakenBack() {
         val cancelled = mutableListOf<String>()
         val tether = ConveyTetherState(online = false, onCancel = { id, _ -> cancelled += id })
