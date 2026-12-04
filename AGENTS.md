@@ -346,6 +346,7 @@ or duplicate palimpsest `Field` key and a blank dog-ear `Item` id go to the syst
 Pure rules are tested in `commonTest` (`ConveyFuseTest`, `ConveyShoalTest`,
 `ConveySummonsTest`, `ConveyTetherTest`, `ConveyDogEarTest`, `ConveyPalimpsestTest`) and the composables headlessly in `desktopTest` (the
 same names with `Desktop`); none has been judged on a screen.
+All six have a captioned demo in both dev galleries (`InventionsGallery`, owned state in the gallery, motion policy read by the elements); it compiles in CI but has not been judged on a screen.
 Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
 `ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
 `ConveyMenu`, `ConveyTabs`, `ConveyNotice` and `ConveyTell`; the eight elements above (`ConveyOffer`,
