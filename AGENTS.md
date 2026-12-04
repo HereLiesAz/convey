@@ -78,8 +78,9 @@ From the repo root:
   `convey/build.gradle.kts`).
 - `:convey` depends on `conveyance-core` from HereLiesAz/Conveyance (the `Act` model), as an `api`
   dependency of `commonMain`, resolved from JitPack (`com.github.HereLiesAz.Conveyance:conveyance-core`,
-  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.5` tag, the
-  first released by HereLiesAz/workflows (core is unchanged from `0.5.4`, the first with the Act API); moving to a later release is that one line).
+  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.6` tag
+  (released by HereLiesAz/workflows; `0.5.4` was the first with the Act API, `0.5.6` adds
+  `Act.crossesNetwork`); moving to a later release is that one line).
   `settings.gradle.kts` adds `maven("https://jitpack.io")` filtered to `com\.github\.HereLiesAz.*`.
   Both builds use Kotlin 2.4.21; a klib from a newer Kotlin than this one would not link on wasmJs
   or iOS, so keep the pins together. Core's JitPack build (Linux) has no iOS klibs, so the macOS
@@ -318,8 +319,7 @@ toward its destination while offline; the caller sets `online`, reports `land`/`
 hanging item can be taken back). `ConveySummons` reads `foundation/ConveyActRegistry`: every
 `ConveyOffer(act = ...)` inside a `ConveySystem` registers its act, purpose and bounds there
 (`LocalConveyActRegistry`). Shared internal helpers are in `foundation/ConveyInventionSupport.kt`.
-`ConveyTether` needs `Act.crossesNetwork`, which conveyance-core 0.5.5 lacks: until the pin moves,
-`ConveyAct.kt`'s internal `Act.conveyCrossesNetwork` derives it from the verb (a send). Differences
+`ConveyTether` refuses an act whose core `Act.crossesNetwork` (conveyance-core 0.5.6) is false. Differences
 from the web: no automatic network detection (Compose has no portable signal), a refusal's reason
 is laid out under the item rather than overlaid, Summons searches an offer's purpose but not its
 content text, and Summons has no document-wide shortcut (convey-web's `/`): Compose has no

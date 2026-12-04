@@ -63,7 +63,7 @@ it appears in this library's published metadata and a consumer compiles against 
 |---|---|
 | Coordinate | `com.github.HereLiesAz.Conveyance:conveyance-core` (JitPack's spelling for a module of a multi-module repository) |
 | Version | `conveyanceCore` in `gradle/libs.versions.toml`, the one place it is written |
-| Pinned to | `0.5.5`, the first Conveyance release made by HereLiesAz/workflows (`conveyance-core` is unchanged from `0.5.4`, the first tag carrying the Act API). Moving to a later release is that line and nothing else |
+| Pinned to | `0.5.6`, released by HereLiesAz/workflows (`0.5.4` was the first tag carrying the Act API; `0.5.6` adds `Act.crossesNetwork`, which `ConveyTether` reads). Moving to a later release is that line and nothing else |
 | Repository | `maven("https://jitpack.io")` in `settings.gradle.kts`, filtered to groups matching `com\.github\.HereLiesAz.*` so nothing else is looked up there |
 
 Both libraries are built by Kotlin 2.4.21, which matters for the klib targets (wasmJs, iOS): a klib
