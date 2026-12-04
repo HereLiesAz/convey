@@ -101,8 +101,10 @@ fun <T> ConveyNavigationBar(
         }
 
         Row(modifier = Modifier.fillMaxSize().selectableGroup()) {
-            destinations.forEach { destination ->
-                val isSelected = destination == selected
+            destinations.forEachIndexed { index, destination ->
+                // The same destination the indicator sits behind, including its fallback to the
+                // first when [selected] is not among [destinations].
+                val isSelected = index == selectedIndex
                 Column(
                     modifier = Modifier
                         .weight(1f)

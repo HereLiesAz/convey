@@ -142,8 +142,25 @@ internal suspend fun Animatable<Float, AnimationVector1D>.playRefuseShake(gramma
     snapTo(0f)
     val total = grammar.refuseMillis().toInt()
     if (total <= 0) return
-    for ((target, percent) in refuseShakeSteps(amplitudePx)) {
-        animateTo(target, tween((total * percent / 100).coerceAtLeast(1)))
+    val steps = refuseShakeSteps(amplitudePx)
+    val durations = refuseShakeDurations(total, steps.map { it.second })
+    for ((step, millis) in steps.zip(durations)) {
+        if (millis > 0) animateTo(step.first, tween(millis)) else snapTo(step.first)
+    }
+}
+
+/**
+ * Splits [total] milliseconds by [percents] so the parts add up to exactly [total]: each step
+ * ends at its cumulative share, rounded, so rounding never adds or loses time. A part may be 0
+ * (a very short `refuse`), and that step is a snap.
+ */
+internal fun refuseShakeDurations(total: Int, percents: List<Int>): List<Int> {
+    var cumulative = 0
+    var spent = 0
+    return percents.mapIndexed { i, percent ->
+        cumulative += percent
+        val end = if (i == percents.lastIndex) total else (total * cumulative + 50) / 100
+        (end - spent).also { spent = end }
     }
 }
 

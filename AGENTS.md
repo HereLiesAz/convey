@@ -315,9 +315,13 @@ Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `Con
 parameters without breaking any existing call site. See LIBRARY.md for each. The indeterminate
 Yielding loop follows `ConveyMotionPolicy` (loops under `Full`, one pass under `Economy`, none
 under `Rest`, and none when the `yield` meaning is a snap), resting on a half-strength full-width
-tint where it may not loop, as convey-web's `<convey-yield>` does. Every refusal shake (the state
+tint where it may not loop, as convey-web's `<convey-yield>` does; under `Rest` the compression
+and the fill are set at once rather than animated. The evolved elements' sweep (`evolvedYieldFill`:
+offer, chip, card, list item) follows the same rule. `ConveyEnter` appears at once under a `Rest`
+policy. Every refusal shake (the state
 engine's, `ConveyEscorted`'s, `ConveyOffer`'s escort) is the one `playRefuseShake`, timed by the
-grammar's `refuse` (260 ms by default, none under reduced motion); the escort's own shake used to
+grammar's `refuse` (260 ms by default, none under reduced motion; its four steps always add up to
+exactly that duration); the escort's own shake used to
 be a hand-timed 160 ms. `ConveyOffer` credits its own jobs (Progress, Report, Confirm, Warn, plus
 Interrupt when it can be interrupted, and the derived Invite). `ConveyNavigationBar` is a selectable
 group of `Role.Tab` nodes with `selected`. `ConveyOriginRegistry` keeps the 256 most recently laid

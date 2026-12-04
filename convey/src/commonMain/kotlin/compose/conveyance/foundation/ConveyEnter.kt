@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyMotionPolicy
+import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
 
 /**
@@ -71,6 +73,7 @@ fun ConveyEnter(
     content: @Composable () -> Unit,
 ) {
     val navigateSpec = grammar["navigate"]
+    val policy = rememberConveyMotionPolicy()
     val progress = remember { Animatable(0f) }
     // Keyed on [key] like the origin: one ConveyEnter reused for another destination (the same
     // slot, a new key) measures itself again and grows from the new origin.
@@ -78,10 +81,12 @@ fun ConveyEnter(
     val originBounds = remember(key) { registry.boundsFor(key) }
 
     LaunchedEffect(key, ownBounds) {
-        if (ownBounds != null && originBounds != null) {
+        if (ownBounds != null && originBounds != null && policy != ConveyMotionPolicy.Rest) {
             progress.snapTo(0f)
             progress.animateTo(1f, navigateSpec)
         } else {
+            // Under Rest the destination is simply there (a grammar a ConveySystem reduced is a
+            // snap already; this covers a Rest policy provided without one).
             // No recorded origin (e.g. a deep link straight to this destination) -- nothing to
             // grow from, so there is nothing dishonest about just appearing.
             progress.snapTo(1f)

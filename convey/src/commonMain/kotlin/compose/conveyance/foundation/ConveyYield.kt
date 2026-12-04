@@ -65,7 +65,13 @@ sealed interface ConveyYield {
     /** Engaged, with a known completion fraction. The element deforms proportionally to [progress] (coerced to `0f..1f`). */
     data class Determinate(val progress: Float) : ConveyYield
 
-    /** Engaged, with no known completion fraction. The element deforms rhythmically, looping every [period]ms, until the state changes away from [Indeterminate]. */
+    /**
+     * Engaged, with no known completion fraction. The element deforms rhythmically, one fill and
+     * unfill every [period]ms, for as long as the motion policy allows: until the state changes
+     * under [ConveyMotionPolicy.Full], one pass under [ConveyMotionPolicy.Economy], none under
+     * [ConveyMotionPolicy.Rest]. Where it stops, it rests on a steady half-strength tint until the
+     * state changes away from [Indeterminate]. See [conveyYield].
+     */
     data class Indeterminate(val period: Long = 1100L) : ConveyYield
 }
 
@@ -84,7 +90,8 @@ sealed interface ConveyYield {
  * [ConveyMotionPolicy.Full], plays one pass under [ConveyMotionPolicy.Economy], and under
  * [ConveyMotionPolicy.Rest] does not move at all. Where it may not loop, the fill rests
  * full-width at half its strength, a steady "working" tint, until the state changes, the same
- * rule convey-web's `<convey-yield>` follows.
+ * rule convey-web's `<convey-yield>` follows. Under Rest nothing animates: the compression and
+ * the fill are set at once, on entry and on exit.
  *
  * @param fillColor The deformation's fill color. Unspecified (the default) is the ambient
  *   [LocalContentColor] at a low alpha: always a different colour from the element's own
@@ -109,20 +116,26 @@ fun Modifier.conveyYield(
     val policy = rememberConveyMotionPolicy().atMost(maxMotion)
 
     LaunchedEffect(yield, policy) {
+        val still = policy == ConveyMotionPolicy.Rest
+        // Under Rest every change lands at once; otherwise it is the hand-timed transition.
+        suspend fun Animatable<Float, *>.go(target: Float, millis: Int) {
+            if (still) snapTo(target) else animateTo(target, tween(millis))
+        }
         // A resting tint unfills at the strength it was drawn at, so leaving it does not flash.
         if (yield !is ConveyYield.Idle) resting = false
         when (yield) {
             ConveyYield.Idle -> {
-                fraction.animateTo(0f, tween(150))
+                fraction.go(0f, 150)
                 resting = false
-                scale.animateTo(1f, tween(150))
+                scale.go(1f, 150)
             }
             is ConveyYield.Determinate -> {
-                scale.animateTo(0.97f, tween(150))
-                fraction.animateTo(yield.progress.coerceIn(0f, 1f), tween(200))
+                scale.go(if (still) 1f else 0.97f, 150)
+                fraction.go(yield.progress.coerceIn(0f, 1f), 200)
             }
             is ConveyYield.Indeterminate -> {
-                scale.animateTo(0.97f, tween(150))
+                // Compression is motion: under Rest the element keeps its size and only the tint shows.
+                scale.go(if (still) 1f else 0.97f, 150)
                 val halfPeriod = (yield.period / 2).toInt().coerceAtLeast(1)
                 val passes = yieldLoopPasses(policy)
                 var done = 0
@@ -151,6 +164,15 @@ fun Modifier.conveyYield(
             }
         }
 }
+
+/** The signature before [maxMotion] was added, kept so code compiled against it still links. */
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+fun Modifier.conveyYield(
+    yield: ConveyYield,
+    fillColor: Color = Color.Unspecified,
+    shape: Shape = RectangleShape,
+    announce: Boolean = true,
+): Modifier = conveyYield(yield, fillColor, shape, announce, ConveyMotionPolicy.Full)
 
 /**
  * The fill [conveyYield] draws: [requested], or the ambient content colour washed to a quarter

@@ -105,6 +105,9 @@ class ConveyEmploymentRegistry(
         entries.remove(id)
     }
 
+    /** Every registered element's credited jobs, for tests that compose a component and read what it earned. */
+    internal fun creditedByElement(): Map<Any, Set<ConveyJob>> = entries.mapValues { it.value.credited }
+
     /** The distinct jobs [id] earns, or null when it is not registered. */
     fun creditedJobs(id: Any): Set<ConveyJob>? = entries[id]?.credited
 

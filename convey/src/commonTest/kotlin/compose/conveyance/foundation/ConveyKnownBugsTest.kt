@@ -27,6 +27,17 @@ class ConveyKnownBugsTest {
     }
 
     @Test
+    fun theShakeStepsAddUpToExactlyTheRefuseDurationWhateverItIs() {
+        val percents = refuseShakeSteps(6f).map { it.second }
+        for (total in listOf(0, 1, 2, 3, 7, 99, 101, 259, 260, 1000)) {
+            val parts = refuseShakeDurations(total, percents)
+            assertEquals(total, parts.sum(), "a $total ms refuse shakes for $total ms: $parts")
+            assertTrue(parts.all { it >= 0 }, "$parts")
+        }
+        assertEquals(listOf(52, 78, 65, 65), refuseShakeDurations(260, percents))
+    }
+
+    @Test
     fun theDefaultGrammarShakesForItsRefuseDurationAndAReducedOneDoesNot() {
         assertEquals(260L, ConveyGrammar.Default.refuseMillis())
         assertEquals(0L, ConveyGrammar.Default.reduced().refuseMillis(), "reduced motion plays no shake")
