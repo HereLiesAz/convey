@@ -22,7 +22,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -236,5 +239,33 @@ class ConveyKnownBugsDesktopTest {
         shown.value = false
         waitForIdle()
         assertEquals<Rect?>(bounds, registry.boundsFor("row"), "the row a detail grew from is usually gone by then; its origin must stay")
+    }
+
+    @Test
+    fun anEntranceUnderWayFinishesAtOnceWhenThePolicyTurnsToRest() = runComposeUiTest {
+        val registry = ConveyOriginRegistry()
+        registry.register("detail", Rect(0f, 0f, 10f, 10f))
+        val policy = mutableStateOf(ConveyMotionPolicy.Full)
+        mainClock.autoAdvance = false
+        setContent {
+            ConveyMotionPolicyProvider(policy.value) {
+                ConveyEnter(key = "detail", registry = registry) {
+                    Box(Modifier.size(200.dp).testTag("destination"))
+                }
+            }
+        }
+        mainClock.advanceTimeBy(64)
+        val growing = onNodeWithTag("destination").getUnclippedBoundsInRoot()
+        assertTrue(growing.right - growing.left < 199.dp, "precondition: the entrance is still growing ($growing)")
+
+        policy.value = ConveyMotionPolicy.Rest
+        mainClock.advanceTimeBy(32)
+        val rested = onNodeWithTag("destination").getUnclippedBoundsInRoot()
+        assertTrue(abs((rested.right - rested.left - 200.dp).value) < 0.5f, "under Rest the destination is simply there ($rested)")
+
+        policy.value = ConveyMotionPolicy.Full
+        mainClock.advanceTimeBy(32)
+        val after = onNodeWithTag("destination").getUnclippedBoundsInRoot()
+        assertTrue(abs((after.right - after.left - 200.dp).value) < 0.5f, "a policy change alone does not replay a finished entrance ($after)")
     }
 }

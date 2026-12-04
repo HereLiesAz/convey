@@ -80,10 +80,15 @@ fun ConveyEnter(
     var ownBounds by remember(key) { mutableStateOf<Rect?>(null) }
     val originBounds = remember(key) { registry.boundsFor(key) }
 
-    LaunchedEffect(key, ownBounds) {
+    // Remembers the key whose entrance has started, so a policy change alone (the effect restarts
+    // on it) finishes or keeps the entrance rather than replaying it from the origin.
+    val entered = remember { mutableStateOf<Any?>(null) }
+    LaunchedEffect(key, ownBounds, policy) {
+        val fresh = entered.value != key
+        if (ownBounds != null) entered.value = key
         if (ownBounds != null && originBounds != null && policy != ConveyMotionPolicy.Rest) {
-            progress.snapTo(0f)
-            progress.animateTo(1f, navigateSpec)
+            if (fresh) progress.snapTo(0f)
+            if (progress.value < 1f) progress.animateTo(1f, navigateSpec)
         } else {
             // Under Rest the destination is simply there (a grammar a ConveySystem reduced is a
             // snap already; this covers a Rest policy provided without one).
