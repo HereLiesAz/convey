@@ -56,13 +56,16 @@ private fun Path.corner(oval: Rect, startDegrees: Float) {
     if (oval.width > 0f && oval.height > 0f) arcTo(oval, startDegrees, 90f, forceMoveTo = false)
 }
 
-/** The part `[from, to]` (fractions of its length, clamped) of [perimeter], or null when empty. */
-internal fun conveyPerimeterSegment(perimeter: Path, from: Float, to: Float): Path? {
+/**
+ * The part `[from, to]` (fractions of its length, clamped) of [perimeter], or null when empty.
+ * [closed] measures the path as closed (an outline); false measures an open line as drawn.
+ */
+internal fun conveyPerimeterSegment(perimeter: Path, from: Float, to: Float, closed: Boolean = true): Path? {
     val a = from.coerceIn(0f, 1f)
     val b = to.coerceIn(0f, 1f)
     if (b <= a) return null
     val measure = PathMeasure()
-    measure.setPath(perimeter, forceClosed = true)
+    measure.setPath(perimeter, forceClosed = closed)
     val length = measure.length
     if (length <= 0f) return null
     val out = Path()
