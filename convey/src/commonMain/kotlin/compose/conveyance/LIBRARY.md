@@ -402,8 +402,12 @@ compose.conveyance
 │   │                        under the finger along `axis` (Horizontal/Vertical/Both), narrowed by
 │   │                        `direction` (Bidirectional/Up/Down/Left/Right); right and up count up.
 │   │                        On release the dot lingers 120 ms, springs home on `delight` and the
-│   │                        field gulps it (`confirm`). Tap or Enter types a number; text it cannot
-│   │                        take is refused in place. `ConveyScrubSize.Diameter` derives font, dot
+│   │                        field gulps it (`confirm`). A press is a drag only once it passes the
+│   │                        slop along the field's axis; one that goes across first is left to a
+│   │                        parent scroll. Tap or Enter types a number (the default format keeps
+│   │                        the range start's decimals, so 0.5..10.5 by 1 shows 1.5, not 2); text
+│   │                        it cannot take is refused in place. A blur commits without taking focus
+│   │                        back. `ConveyScrubSize.Diameter` derives font, dot
 │   │                        and line from the diameter; `ConveyScrubSize.Type` derives the diameter
 │   │                        from font size and padding. Dot and line take the outline colour, or
 │   │                        the fill colour when there is no outline, drawn or not.
@@ -418,7 +422,8 @@ compose.conveyance
 │   │                        while the caller holds the commit. A tap, Enter, Space or Escape reverts
 │   │                        (`navigate`); burning out calls `onCommit`, plays a Confirm haptic and
 │   │                        seals the edge (`confirm`). Focus pauses it. Smooth under Full, stepped
-│   │                        once a second under Economy and Rest. Leaving composition while burning
+│   │                        once a second under Economy and Rest and under a style with
+│   │                        `reduceMotion`. Leaving composition while burning
 │   │                        commits. A reversible destroy is refused (it belongs in ConveyReversal).
 │   ├── ConveyShoal        — Replaces checkboxes and bulk-confirm dialogs. Long press (600 ms) or
 │   │                        Ctrl/Cmd-click starts a selection; then a click toggles, Shift-click
@@ -429,6 +434,8 @@ compose.conveyance
 │   │                        `ConveyShoalActsScope.destroySelection()` collapses the batch into one
 │   │                        Ghost (`conveyGhostThickness`: 40 dp + 4 dp per further item, at most 100)
 │   │                        that restores on click and commits through `onCommit` at the window's end.
+│   │                        The Ghost takes focus (which holds the window) only after a keyboard
+│   │                        delete from the batch or the acts, not after a pointer press.
 │   ├── ConveySummons      — Replaces the command palette, help centre and "No results". A search
 │   │                        field over the system's ConveyActRegistry: every ConveyOffer(act = ...)
 │   │                        inside a ConveySystem registers there, so the list of things to do is
@@ -449,7 +456,8 @@ compose.conveyance
 │   │                        The caller reports `land(id)` (line into the destination, `confirm`) or
 │   │                        `refuse(id, reason)` (line back into the item, one shake, the reason
 │   │                        laid out under it). A hanging item is a button: a tap, Enter, Space or
-│   │                        a drag back past 40 dp takes it back (`onCancel`). Compose has no
+│   │                        a drag back past 40 dp takes it back (`onCancel`), and the tap does not
+│   │                        also press a control inside it. Compose has no
 │   │                        portable network signal, so `online` is the caller's to set.
 │   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after

@@ -171,6 +171,28 @@ class ConveyDesignSolverTest {
     }
 
     @Test
+    fun theDefiningLinesExplicitColumnIsUsedInsteadOfACarvedOne() {
+        val explicit = ConveyDesignColumn(120f, 380f)
+        val solved = ConveyDesignSolver.solveBlock(
+            listOf(ConveyDesignLine("Tag", ConveyDesignLevel.Header1, ConveyDesignAlignment.Left, explicitColumn = explicit)),
+            fullWidth = 400f,
+        )
+        assertEquals(explicit, solved[0].column)
+    }
+
+    @Test
+    fun aLaterLineIsNeverMirroredAwayFromItsExplicitColumnEvenOneTooNarrowToFill() {
+        val explicit = ConveyDesignColumn(10f, 14f)
+        val lines = listOf(
+            ConveyDesignLine("Tag", ConveyDesignLevel.Header1, ConveyDesignAlignment.Left),
+            ConveyDesignLine("A sentence far too long for four pixels", ConveyDesignLevel.Body, ConveyDesignAlignment.Left, explicitColumn = explicit),
+        )
+        val solved = ConveyDesignSolver.solveBlock(lines, fullWidth = 400f)
+        assertFalse(solved[1].mirrored)
+        assertEquals(explicit, solved[1].column)
+    }
+
+    @Test
     fun solvePageMakesTheSecondBlockTreatTheFullScreenAsItsMeasureWhenTheFirstBlockDoesNotSpanIt() {
         // Block 1 is a short, left-aligned tagline that leaves most of the screen empty. Per
         // `design.cross-block`, block 2 should target that leftover the same way a second LINE would.

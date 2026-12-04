@@ -278,6 +278,41 @@ internal fun conveyScrubDecimals(step: Float): Int {
     return 6
 }
 
+/**
+ * How many decimals the `start + n * step` grid needs: the more precise of [step]'s
+ * ([conveyScrubDecimals]) and [rangeStart]'s own (at most 6). A range starting at 0.5 with a step
+ * of 1 holds 1.5, which the step's 0 decimals would show as "2" and a commit would then read as 2.5.
+ */
+internal fun conveyScrubGridDecimals(rangeStart: Float, step: Float): Int {
+    val origin = abs(rangeStart)
+    if (!origin.isFinite() || origin == 0f) return conveyScrubDecimals(step)
+    return max(conveyScrubDecimals(step), conveyScrubDecimals(origin))
+}
+
+/** Whether a press that has travelled [total] (px) is a scrub, someone else's gesture, or not yet either. */
+internal enum class ConveyScrubSlop { Waiting, Scrub, Elsewhere }
+
+/**
+ * Reads [total] against [slop] along the axes [axis] moves on. A Horizontal field claims the press
+ * once it travels [slop] sideways, and leaves it ([ConveyScrubSlop.Elsewhere]) when it travels
+ * [slop] up or down first, so a scrolling parent keeps a perpendicular swipe. A Both field claims
+ * any travel past [slop].
+ */
+internal fun conveyScrubSlop(total: Offset, axis: ConveyScrubAxis, slop: Float): ConveyScrubSlop {
+    val along = when (axis) {
+        ConveyScrubAxis.Horizontal -> abs(total.x)
+        ConveyScrubAxis.Vertical -> abs(total.y)
+        ConveyScrubAxis.Both -> total.getDistance()
+    }
+    if (along > slop) return ConveyScrubSlop.Scrub
+    val across = when (axis) {
+        ConveyScrubAxis.Horizontal -> abs(total.y)
+        ConveyScrubAxis.Vertical -> abs(total.x)
+        ConveyScrubAxis.Both -> 0f
+    }
+    return if (across > slop) ConveyScrubSlop.Elsewhere else ConveyScrubSlop.Waiting
+}
+
 /** [value] written with [decimals] places, trailing zeros (and a bare point) removed, and no "-0". */
 internal fun conveyScrubFormat(value: Float, decimals: Int): String {
     var factor = 1L
@@ -372,9 +407,15 @@ internal fun conveyScrubOutlineShape(shape: ConveyScrubShape, diameter: Dp): Sha
  *   the field's centre line, with a single direction it stops at the field's centre rather than
  *   cross to the forbidden side. It is placed from the field's centre as laid out now, so a
  *   longer number that widens the field does not move it off the finger.
+ * - A press claims the drag only once it travels past the touch slop along an axis the field moves
+ *   on (`conveyScrubSlop`). A press that crosses the slop the other way first is left to a parent,
+ *   so a horizontal field inside a vertical scroll does not stop the scroll, and it does not open
+ *   the editor either.
  * - Tap (or Enter, or the accessibility click) to type a number. Enter or Done, or moving focus
- *   away, commits it; Escape cancels. Text that is not a number, or that the direction forbids,
- *   is refused in place (one shake, `refuse`) and the number is restored.
+ *   away, commits it; Escape cancels. Enter, Done and Escape put focus back on the field; moving
+ *   focus away leaves it where it went. Typing during the return puts the dot and the field home
+ *   at once. Text that is not a number, or that the direction forbids, is refused in place (one
+ *   shake, `refuse`) and the number is restored.
  * - [size] decides every measurement: by [ConveyScrubSize.Diameter], or by
  *   [ConveyScrubSize.Type]'s font size and padding (see [conveyScrubMetrics]). A number wider
  *   than the field widens it into a pill (or a wider rectangle); it never shrinks the type.
@@ -420,7 +461,9 @@ internal fun conveyScrubOutlineShape(shape: ConveyScrubShape, diameter: Dp): Sha
  * @param valueRange The values the field can hold. Must be finite.
  * @param step Distance between allowed values from the range's start; 0 is continuous.
  * @param valuePerDp How much one dp of drag changes the value.
- * @param format Writes a value for display and for the screen reader.
+ * @param format Writes a value for display and for the screen reader. The default writes as many
+ *   decimals as the grid needs (`conveyScrubGridDecimals`: the step's or the range start's), so
+ *   the text it puts in the editor commits back to the same value.
  * @param parse Reads typed text; null means "not a number".
  * @param onValueChangeFinished Called when a drag ends or typed text is accepted.
  */
@@ -444,7 +487,7 @@ fun ConveyScrubField(
     valueRange: ClosedFloatingPointRange<Float> = 0f..100f,
     step: Float = 1f,
     valuePerDp: Float = 0.5f,
-    format: (Float) -> String = { conveyScrubFormat(it, conveyScrubDecimals(step)) },
+    format: (Float) -> String = { conveyScrubFormat(it, conveyScrubGridDecimals(valueRange.start, step)) },
     parse: (String) -> Float? = ::conveyScrubParse,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
@@ -496,14 +539,22 @@ fun ConveyScrubField(
     }
 
     fun startEditing() {
+        // Typing interrupts a return: the dot and the field go home at once (convey-web's #home),
+        // so neither the tether nor the gulp is left where the cancelled spring stopped them.
         returning?.cancel()
+        scope.launch {
+            dotX.snapTo(0f)
+            dotY.snapTo(0f)
+            gulp.snapTo(1f)
+        }
         val text = format(latestValue)
         draft = TextFieldValue(text, selection = TextRange(0, text.length))
         editHadFocus = false
         editing = true
     }
 
-    fun finishEditing(commit: Boolean) {
+    // [refocus] is false for a blur: focus is already on its way somewhere else and stays there.
+    fun finishEditing(commit: Boolean, refocus: Boolean = true) {
         if (!editing) return
         editing = false
         if (commit) {
@@ -515,7 +566,7 @@ fun ConveyScrubField(
                 ConveyScrubCommit.Refuse -> refusals++
             }
         }
-        fieldFocus.requestFocus()
+        if (refocus) fieldFocus.requestFocus()
     }
 
     LaunchedEffect(editing) { if (editing) editFocus.requestFocus() }
@@ -644,17 +695,28 @@ fun ConveyScrubField(
                         val slop = viewConfiguration.touchSlop
                         val downWindow = fieldCoords[0]?.takeIf { it.isAttached }?.localToWindow(down.position)
                         var dragged = false
+                        // A press that travels across the field's axis first is a parent's (a scroll).
+                        var elsewhere = false
                         var start = latestValue
                         var total = Offset.Zero
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Main)
                             val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!pointer.pressed) {
-                                pointer.consume()
+                                if (!elsewhere) pointer.consume()
                                 break
                             }
+                            if (elsewhere) continue
                             total += pointer.positionChangeIgnoreConsumed()
-                            if (!dragged && total.getDistance() > slop) {
+                            if (!dragged) {
+                                when (conveyScrubSlop(total, axis, slop)) {
+                                    ConveyScrubSlop.Waiting -> continue
+                                    ConveyScrubSlop.Elsewhere -> {
+                                        elsewhere = true
+                                        continue
+                                    }
+                                    ConveyScrubSlop.Scrub -> Unit
+                                }
                                 dragged = true
                                 dragging = true
                                 returning?.cancel()
@@ -682,7 +744,7 @@ fun ConveyScrubField(
                                 release()
                             }
                             latestOnFinished?.invoke()
-                        } else {
+                        } else if (!elsewhere) {
                             startEditing()
                         }
                     }
@@ -751,7 +813,7 @@ fun ConveyScrubField(
                             if (it.isFocused) {
                                 editHadFocus = true
                             } else if (editHadFocus) {
-                                finishEditing(commit = true)
+                                finishEditing(commit = true, refocus = false)
                             }
                         },
                 )

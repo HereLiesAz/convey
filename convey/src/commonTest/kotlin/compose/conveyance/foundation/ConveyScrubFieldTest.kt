@@ -174,6 +174,36 @@ class ConveyScrubFieldTest {
     }
 
     @Test
+    fun gridDecimalsKeepARangeStartsOwnDecimals() {
+        assertEquals(1, conveyScrubGridDecimals(0.5f, 1f))
+        assertEquals(2, conveyScrubGridDecimals(0f, 0.25f))
+        assertEquals(3, conveyScrubGridDecimals(-2.125f, 1f))
+        assertEquals(0, conveyScrubGridDecimals(20f, 5f))
+        // A range from 0.5 by 1 holds 1.5: the default text says so, and committing it unchanged keeps it.
+        val half = 0.5f..10.5f
+        val shown = conveyScrubFormat(1.5f, conveyScrubGridDecimals(half.start, 1f))
+        assertEquals("1.5", shown)
+        assertEquals(
+            ConveyScrubCommit.Accept(1.5f),
+            conveyScrubCommit(shown, 1.5f, half, 1f, ConveyScrubDirection.Bidirectional, ::conveyScrubParse),
+        )
+    }
+
+    @Test
+    fun aPressIsClaimedOnlyAlongTheFieldsAxis() {
+        val slop = 8f
+        assertEquals(ConveyScrubSlop.Waiting, conveyScrubSlop(Offset(3f, 4f), ConveyScrubAxis.Horizontal, slop))
+        assertEquals(ConveyScrubSlop.Scrub, conveyScrubSlop(Offset(9f, 2f), ConveyScrubAxis.Horizontal, slop))
+        // A vertical swipe over a horizontal field is the parent's (a scroll), not a scrub.
+        assertEquals(ConveyScrubSlop.Elsewhere, conveyScrubSlop(Offset(2f, -12f), ConveyScrubAxis.Horizontal, slop))
+        assertEquals(ConveyScrubSlop.Elsewhere, conveyScrubSlop(Offset(12f, 2f), ConveyScrubAxis.Vertical, slop))
+        assertEquals(ConveyScrubSlop.Scrub, conveyScrubSlop(Offset(0f, 9f), ConveyScrubAxis.Vertical, slop))
+        // A field that moves both ways claims any travel past the slop.
+        assertEquals(ConveyScrubSlop.Scrub, conveyScrubSlop(Offset(6f, 6f), ConveyScrubAxis.Both, slop))
+        assertEquals(ConveyScrubSlop.Waiting, conveyScrubSlop(Offset(5f, 5f), ConveyScrubAxis.Both, slop))
+    }
+
+    @Test
     fun formatDropsTrailingZerosAndNegativeZero() {
         assertEquals("42", conveyScrubFormat(42f, 0))
         assertEquals("42", conveyScrubFormat(42f, 2))

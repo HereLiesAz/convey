@@ -365,10 +365,13 @@ object ConveyDesignSolver {
 
     /**
      * Solves an entire block: the first line is the defining line (hierarchy-balance mode,
-     * nominal axes, carves the column grid from its own natural width and alignment); every other
+     * nominal axes, carves the column grid from its own natural width and alignment, or takes its
+     * [ConveyDesignLine.explicitColumn]); every other
      * line without its own [ConveyDesignLine.explicitColumn] inherits a target column from it and
      * either fills it (column-fill mode) or, if too narrow even at every lever's extreme, is
-     * mirrored to the opposite edge. [measure] defaults to [approximateMeasure]; pass a real one
+     * mirrored to the opposite edge. A line with its own explicit column is never mirrored: an
+     * explicit column always wins, so the line fills it when it can and otherwise keeps its nominal
+     * axes there. [measure] defaults to [approximateMeasure]; pass a real one
      * (see [rememberConveyDesignMeasure]) to size against actual rendered glyph metrics instead —
      * column carving and column-fill both use whichever is given, so the two stay consistent.
      *
@@ -397,7 +400,7 @@ object ConveyDesignSolver {
 
         val definingLine = lines[0]
         val definingWidth = naturalWidths[0]
-        val definingColumn = carveDefiningColumn(definingLine, definingWidth, fullWidth)
+        val definingColumn = definingLine.explicitColumn ?: carveDefiningColumn(definingLine, definingWidth, fullWidth)
         val mirroredDefiningColumn = ConveyDesignColumn(fullWidth - definingColumn.end, fullWidth - definingColumn.start)
 
         val solved = ArrayList<ConveyDesignSolvedLine>(lines.size)
@@ -411,6 +414,20 @@ object ConveyDesignSolver {
 
             if (target == null) {
                 solved.add(ConveyDesignSolvedLine(line, nominal, naturalW, ConveyDesignColumn(0f, fullWidth), mirrored = false))
+                continue
+            }
+
+            if (line.explicitColumn != null) {
+                // An explicit column always wins, so the mirror fallback never moves it. The line
+                // fills the column when it can and otherwise keeps its nominal axes there.
+                val fit = solveToWidth(line.text, nominal, target.width, measure = measure)
+                solved.add(
+                    if (fit == null) {
+                        ConveyDesignSolvedLine(line, nominal, naturalW, target, mirrored = false)
+                    } else {
+                        ConveyDesignSolvedLine(line, fit, measure(line.text, fit.fontSizeSp, fit.condensation, fit.trackingSp, fit.weight), target, mirrored = false)
+                    }
+                )
                 continue
             }
 
