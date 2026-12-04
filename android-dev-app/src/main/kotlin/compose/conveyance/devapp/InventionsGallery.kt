@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,32 +20,45 @@ import androidx.compose.ui.unit.sp
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.SubjectId
+import compose.conveyance.foundation.ConveyDogEar
+import compose.conveyance.foundation.ConveyDogEarPhase
 import compose.conveyance.foundation.ConveyFuse
 import compose.conveyance.foundation.ConveyFusePhase
 import compose.conveyance.foundation.ConveyOffer
 import compose.conveyance.foundation.ConveyOfferPhase
+import compose.conveyance.foundation.ConveyPalimpsest
+import compose.conveyance.foundation.ConveyPalimpsestVersion
 import compose.conveyance.foundation.ConveyShoal
 import compose.conveyance.foundation.ConveySummons
 import compose.conveyance.foundation.ConveyTether
 import compose.conveyance.foundation.ConveyTetherPhase
+import compose.conveyance.foundation.rememberConveyDogEarState
 import compose.conveyance.foundation.rememberConveyFuseState
+import compose.conveyance.foundation.rememberConveyPalimpsestState
 import compose.conveyance.foundation.rememberConveyTetherState
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.delay
 
 private val ink = TextStyle(color = ConveyColor.OnSurface, fontSize = 16.sp)
+private val captionInk = TextStyle(color = ConveyColor.OnSurfaceVariant, fontSize = 14.sp)
+
+/** One line naming the mechanism, what it replaces and the canon clause it answers to. */
+@Composable
+private fun Caption(text: String) = Text(text, style = captionInk)
 
 /**
- * Dev-only gallery for the four mechanisms ported from convey-web: a fuse on a sent message, a
- * shoal of five rows with a bulk delete, a summons over three offers, and a tether with an online
- * switch. Compiled Android only; not a test.
+ * Dev-only gallery for the six mechanisms ported from convey-web: a fuse on a sent message, a
+ * shoal of five rows with a bulk delete, a summons over three offers, a tether with an online
+ * switch, a dog-ear on two rows and a palimpsest over two versions of an invitation. Every state
+ * is owned here; the elements read the motion policy themselves. Compiled Android only; not a test.
  */
 @Composable
 fun InventionsGallery() {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Text("Fuse, Shoal, Summons, Tether", style = TextStyle(color = ConveyColor.OnSurface, fontSize = 22.sp))
+        Text("Fuse, Shoal, Summons, Tether, Dog-ear, Palimpsest", style = TextStyle(color = ConveyColor.OnSurface, fontSize = 22.sp))
 
+        Caption("ConveyFuse replaces confirm-before-send dialogs and undo snackbars (reversibility.irreversible-opt-out). Send, then touch the bubble within the burn to take it back.")
         // Fuse: send lights it; a touch on the bubble reverts.
         val fuse = rememberConveyFuseState()
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -62,6 +76,7 @@ fun InventionsGallery() {
             }
         }
 
+        Caption("ConveyShoal replaces checkboxes and bulk-confirm dialogs. Long press or Ctrl/Cmd-click a row, click others, Delete leaves one Ghost.")
         // Shoal: long press a row, then click to add; Delete collapses the batch into one Ghost.
         val rows = remember { listOf("Invoice 101", "Invoice 102", "Invoice 103", "Invoice 104", "Invoice 105") }
         var selected by remember { mutableStateOf(emptySet<String>()) }
@@ -74,6 +89,7 @@ fun InventionsGallery() {
             acts = { Text("Delete", style = ink, modifier = Modifier.clickable { destroySelection() }.padding(8.dp)) },
         ) { id, _ -> Text(id, style = ink, modifier = Modifier.padding(8.dp)) }
 
+        Caption("ConveySummons replaces the command palette and \"No results\" (locate, identify, separate). The field finds the offers below, where they are.")
         // Summons: type "send", "rename" or "archive".
         ConveySummons(placeholder = "send, rename, archive")
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -97,6 +113,7 @@ fun InventionsGallery() {
             ) { Text("Archive", style = ink, modifier = Modifier.padding(12.dp)) }
         }
 
+        Caption("ConveyTether replaces offline banners and retry toasts. Send while offline and the message hangs on a slack line; go online and it flies.")
         // Tether: switch offline, send, then come back online; the send lands 800 ms later.
         var landing by remember { mutableStateOf(emptyList<String>()) }
         val tether = rememberConveyTetherState(online = false, onSend = { id, _ -> landing = landing + id })
@@ -128,5 +145,87 @@ fun InventionsGallery() {
                 TetherItem("draft") { Text("Back by nine", style = ink, modifier = Modifier.padding(12.dp)) }
             }
         }
+
+        Caption("ConveyDogEar replaces \"Discard unsaved changes?\" (one-element.per-element). Leave a row with edits and its corner folds; press the fold to save, Delete to tear it off.")
+        var dogEarLog by remember { mutableStateOf("Nothing left yet") }
+        val dogEar = rememberConveyDogEarState<String>(
+            onCommit = { id, draft, _ -> dogEarLog = "Saved $id: $draft" },
+            onDiscard = { id, draft, _ -> dogEarLog = "Discarded $id: $draft" },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                "Leave Groceries with edits",
+                style = ink,
+                modifier = Modifier.clickable { dogEar.fold("groceries", "milk, eggs, bread") }.padding(8.dp),
+            )
+            Text(
+                "Leave Letter with edits",
+                style = ink,
+                modifier = Modifier.clickable { dogEar.fold("letter", "Dear Ada,") }.padding(8.dp),
+            )
+            if (dogEar.stateOf("groceries") != ConveyDogEarPhase.Flat) {
+                Text(
+                    "Reopen Groceries",
+                    style = ink,
+                    modifier = Modifier
+                        .clickable { dogEarLog = "Reopened groceries: ${dogEar.resume("groceries")}" }
+                        .padding(8.dp),
+                )
+            }
+        }
+        ConveyDogEar(
+            dogEar,
+            label = "Draft",
+            ground = ConveyColor.Surface,
+            flap = ConveyColor.SurfaceContainerHigh,
+            color = ConveyColor.OnSurface,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Item("groceries", name = "Groceries", modifier = Modifier.fillMaxWidth()) {
+                    Text("Groceries", style = ink, modifier = Modifier.padding(16.dp))
+                }
+                Item("letter", name = "Letter", modifier = Modifier.fillMaxWidth()) {
+                    Text("Letter", style = ink, modifier = Modifier.padding(16.dp))
+                }
+            }
+        }
+        Text(dogEarLog, style = captionInk)
+
+        Caption("ConveyPalimpsest replaces sync-conflict modals (one-element.per-element). Sync prints only the field the versions disagree on twice; press an impression to keep it.")
+        var invitationTime by remember { mutableStateOf("7 pm") }
+        var palimpsestLog by remember { mutableStateOf("Both copies agree") }
+        val palimpsest = rememberConveyPalimpsestState(
+            onChoose = { field, side, value -> palimpsestLog = "Keeping $field = $value (${side.name.lowercase()})" },
+            onCommit = { field, _, value ->
+                if (field == "time") invitationTime = value
+                palimpsestLog = "Wrote $field = $value"
+            },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                "Sync (Ada changed the time)",
+                style = ink,
+                modifier = Modifier
+                    .clickable {
+                        val yours = ConveyPalimpsestVersion("Yours", mapOf("title" to "Dinner", "time" to invitationTime))
+                        val adas = ConveyPalimpsestVersion("Ada\u2019s", mapOf("title" to "Dinner", "time" to "8 pm"))
+                        val differing = palimpsest.compare(yours, adas)
+                        palimpsestLog = if (differing.isEmpty()) "Both copies agree" else "Differs: ${differing.joinToString()}"
+                    }
+                    .padding(8.dp),
+            )
+            Text(
+                "Reset to 7 pm",
+                style = ink,
+                modifier = Modifier.clickable { invitationTime = "7 pm"; palimpsestLog = "Both copies agree" }.padding(8.dp),
+            )
+        }
+        ConveyPalimpsest(palimpsest) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Field("title", "Dinner", label = "Title", style = ink)
+                Field("time", invitationTime, label = "Time", style = ink)
+            }
+        }
+        Text(palimpsestLog, style = captionInk)
     }
 }
