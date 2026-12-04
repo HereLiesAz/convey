@@ -402,8 +402,12 @@ compose.conveyance
 │   │                        under the finger along `axis` (Horizontal/Vertical/Both), narrowed by
 │   │                        `direction` (Bidirectional/Up/Down/Left/Right); right and up count up.
 │   │                        On release the dot lingers 120 ms, springs home on `delight` and the
-│   │                        field gulps it (`confirm`). Tap or Enter types a number; text it cannot
-│   │                        take is refused in place. `ConveyScrubSize.Diameter` derives font, dot
+│   │                        field gulps it (`confirm`). A press is a drag only once it passes the
+│   │                        slop along the field's axis; one that goes across first is left to a
+│   │                        parent scroll. Tap or Enter types a number (the default format keeps
+│   │                        the range start's decimals, so 0.5..10.5 by 1 shows 1.5, not 2); text
+│   │                        it cannot take is refused in place. A blur commits without taking focus
+│   │                        back. `ConveyScrubSize.Diameter` derives font, dot
 │   │                        and line from the diameter; `ConveyScrubSize.Type` derives the diameter
 │   │                        from font size and padding. Dot and line take the outline colour, or
 │   │                        the fill colour when there is no outline, drawn or not.

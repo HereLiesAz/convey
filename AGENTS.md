@@ -305,7 +305,8 @@ repeated since), and a first batch of concrete visual components:
 dot lingers on release and springs home on `delight` while the field gulps it, and a tap types a
 number. Its sizing, constraint, travel, formatting, parsing and commit rules are pure functions
 tested in `commonTest`'s `ConveyScrubFieldTest`; `desktopTest`'s `ConveyScrubFieldDesktopTest` drives
-the drag, typing, a refusal and the accessibility actions headlessly. It is in both dev galleries
+the drag, typing, a refusal, a blur commit, a perpendicular swipe left to a parent scroll and the
+accessibility actions headlessly. It is in both dev galleries
 (`ScrubGallery`); how the spring looks has not been judged on a screen.
 Four mechanisms invented in convey-web are ported at parity (same rules, numbers and words):
 `ConveyFuse` (an irreversible act's commit held while a fuse burns along the element's edge;
