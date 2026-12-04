@@ -1,6 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
 
 /**
@@ -61,7 +63,7 @@ fun Modifier.conveyStateMotion(
     val leanX = remember { Animatable(0f) }
     val scale = remember { Animatable(1f) }
     val leanPx = with(density) { lean.toPx() }
-    val shakePx = with(density) { 6.dp.toPx() }
+    val shakePx = with(density) { RefuseShakeAmplitude.toPx() }
 
     LaunchedEffect(state, g, leanPx) {
         leanX.animateTo(if (state == ConveyState.Blocked) leanPx else 0f, g["morph"])
@@ -83,13 +85,7 @@ fun Modifier.conveyStateMotion(
             shake.snapTo(0f)
             return@LaunchedEffect
         }
-        val total = g.refuseMillis().toInt()
-        if (total <= 0) return@LaunchedEffect
-        shake.snapTo(0f)
-        shake.animateTo(-shakePx, tween((total * 20 / 100).coerceAtLeast(1)))
-        shake.animateTo(shakePx, tween((total * 30 / 100).coerceAtLeast(1)))
-        shake.animateTo(-shakePx / 2, tween((total * 25 / 100).coerceAtLeast(1)))
-        shake.animateTo(0f, tween((total * 25 / 100).coerceAtLeast(1)))
+        shake.playRefuseShake(g, shakePx)
     }
 
     this
@@ -100,6 +96,7 @@ fun Modifier.conveyStateMotion(
         }
         .conveyYield(
             yield = if (state == ConveyState.Yielding) ConveyYield.Indeterminate(g.yieldPeriodMillis()) else ConveyYield.Idle,
+            maxMotion = g.yieldMaxMotion(),
             fillColor = yieldFill,
             // Whatever carries the motion publishes its own state description.
             announce = false,
@@ -134,6 +131,32 @@ fun Modifier.conveyFocusRing(
             }
         }
 }
+
+/**
+ * The Refuse signature, played once on this offset: left, right, back past the centre, home,
+ * timed as fractions (20/30/25/25 %) of [grammar]'s `refuse` meaning. A snap `refuse` (reduced
+ * motion) plays nothing and leaves the offset at 0. Every refusal in the library shakes through
+ * this one function, so the state engine, [ConveyEscorted] and [ConveyOffer]'s escort agree.
+ */
+internal suspend fun Animatable<Float, AnimationVector1D>.playRefuseShake(grammar: ConveyGrammar, amplitudePx: Float) {
+    snapTo(0f)
+    val total = grammar.refuseMillis().toInt()
+    if (total <= 0) return
+    for ((target, percent) in refuseShakeSteps(amplitudePx)) {
+        animateTo(target, tween((total * percent / 100).coerceAtLeast(1)))
+    }
+}
+
+/** The Refuse shake's keyframes for [amplitudePx]: each target offset and its share (percent) of the `refuse` duration. */
+internal fun refuseShakeSteps(amplitudePx: Float): List<Pair<Float, Int>> =
+    listOf(-amplitudePx to 20, amplitudePx to 30, -amplitudePx / 2 to 25, 0f to 25)
+
+/** The Refuse shake's amplitude. */
+internal val RefuseShakeAmplitude = 6.dp
+
+/** The motion ceiling a `yield` loop driven by this grammar gets: a snap `yield` (reduced motion) may not loop. */
+internal fun ConveyGrammar.yieldMaxMotion(): ConveyMotionPolicy =
+    if (this["yield"] is SnapSpec) ConveyMotionPolicy.Rest else ConveyMotionPolicy.Full
 
 /** The period of this grammar's `yield` motion in milliseconds. A snap (reduced motion) falls back to the library's 1100 ms. */
 internal fun ConveyGrammar.yieldPeriodMillis(): Long = when (val spec = this["yield"]) {

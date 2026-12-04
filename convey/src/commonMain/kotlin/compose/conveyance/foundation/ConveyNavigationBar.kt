@@ -15,12 +15,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
@@ -35,6 +39,9 @@ import compose.conveyance.tokens.ConveySize
  * indicator principle as [ConveySegmentedControl]: which destination is current is shown by one
  * persistent pill moving to sit behind the selected icon, not by separately recoloring each
  * destination in place.
+ *
+ * The bar is a selectable group and each destination a [Role.Tab] node that is `selected` while
+ * current, so assistive technology hears which destination is open, not only sees the pill.
  *
  * ```kotlin
  * ConveyNavigationBar(
@@ -93,14 +100,15 @@ fun <T> ConveyNavigationBar(
             )
         }
 
-        Row(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxSize().selectableGroup()) {
             destinations.forEach { destination ->
                 val isSelected = destination == selected
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .conveyPress(grammar = grammar, onClick = { onSelect(destination) }),
+                        .conveyPress(grammar = grammar, role = Role.Tab, onClick = { onSelect(destination) })
+                        .semantics { selected = isSelected },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {

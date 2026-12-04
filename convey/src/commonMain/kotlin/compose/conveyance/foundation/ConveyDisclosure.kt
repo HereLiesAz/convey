@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyDensity
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
@@ -229,6 +230,7 @@ fun ConveyDisclosure(
                             active = phase.loading,
                             color = style.tone.accent,
                             periodMillis = grammar.yieldPeriodMillis(),
+                            maxMotion = grammar.yieldMaxMotion(),
                             modifier = Modifier.graphicsLayer { alpha = loadAlpha.coerceIn(0f, 1f) },
                         )
                     }
@@ -295,7 +297,13 @@ private fun ConveyDisclosureGlyph(open: Float, lock: Float, color: Color) {
 }
 
 @Composable
-private fun ConveyDisclosureLoadBar(active: Boolean, color: Color, periodMillis: Long, modifier: Modifier = Modifier) {
+private fun ConveyDisclosureLoadBar(
+    active: Boolean,
+    color: Color,
+    periodMillis: Long,
+    maxMotion: ConveyMotionPolicy,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -304,6 +312,7 @@ private fun ConveyDisclosureLoadBar(active: Boolean, color: Color, periodMillis:
                 yield = if (active) ConveyYield.Indeterminate(periodMillis) else ConveyYield.Idle,
                 fillColor = color,
                 announce = false,
+                maxMotion = maxMotion,
             ),
     )
 }
@@ -415,6 +424,7 @@ internal fun ConveyShapedYieldFill(
     shape: Shape,
     color: Color,
     periodMillis: Long,
+    maxMotion: ConveyMotionPolicy,
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
     Box(
@@ -425,6 +435,7 @@ internal fun ConveyShapedYieldFill(
                 fillColor = color,
                 shape = shape,
                 announce = false,
+                maxMotion = maxMotion,
             ),
     )
 }

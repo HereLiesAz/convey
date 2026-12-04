@@ -1,7 +1,6 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -16,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -149,7 +149,8 @@ fun Modifier.conveyGateLocation(
 
 /**
  * Wraps an act's control with [gate]. While [ConveyGate.isSatisfied] is false, pressing
- * performs the Refuse signature — a brief resistant shake — and escorts the surface to the
+ * performs the Refuse signature — a brief resistant shake, timed by [grammar]'s `refuse` and
+ * skipped when that is a snap (reduced motion) — and escorts the surface to the
  * gate's registered location, rather than doing nothing or rendering a disabled appearance.
  * While satisfied, pressing invokes [onClick] normally.
  *
@@ -175,6 +176,7 @@ fun ConveyEscorted(
     val satisfied = gate.isSatisfied()
     val scope = rememberCoroutineScope()
     val shake = remember { Animatable(0f) }
+    val shakePx = with(LocalDensity.current) { RefuseShakeAmplitude.toPx() }
 
     Box(
         modifier = modifier
@@ -185,9 +187,7 @@ fun ConveyEscorted(
                     onClick()
                 } else {
                     scope.launch {
-                        shake.animateTo(-6f, tween(40))
-                        shake.animateTo(6f, tween(60))
-                        shake.animateTo(0f, tween(60))
+                        shake.playRefuseShake(grammar, shakePx)
                         registry.escortTo(gate.identity)
                     }
                 }
