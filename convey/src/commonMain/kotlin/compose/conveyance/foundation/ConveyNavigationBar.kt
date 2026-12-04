@@ -108,7 +108,7 @@ fun <T> ConveyNavigationBar(
                         .weight(1f)
                         .fillMaxHeight()
                         .conveyPress(grammar = grammar, role = Role.Tab, onClick = { onSelect(destination) })
-                        .semantics { selected = isSelected },
+                        .semantics { this.selected = isSelected },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
