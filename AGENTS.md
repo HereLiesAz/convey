@@ -305,6 +305,23 @@ number. Its sizing, constraint, travel, formatting, parsing and commit rules are
 tested in `commonTest`'s `ConveyScrubFieldTest`; `desktopTest`'s `ConveyScrubFieldDesktopTest` drives
 the drag, typing, a refusal and the accessibility actions headlessly. It is in both dev galleries
 (`ScrubGallery`); how the spring looks has not been judged on a screen.
+Four mechanisms invented in convey-web are ported at parity (same rules, numbers and words):
+`ConveyFuse` (an irreversible act's commit held while a fuse burns along the element's edge;
+touch reverts, burning out commits and seals), `ConveyShoal` (multi-select without checkboxes:
+long press, lean toward the centroid, an acts slot under the mass, a bulk destroy collapsing to
+one Ghost), `ConveySummons` (a search field that lifts matching offers where they live and
+escorts to or presses the chosen one) and `ConveyTether` (a network act hangs on a slack line
+toward its destination while offline; the caller sets `online`, reports `land`/`refuse`, and a
+hanging item can be taken back). `ConveySummons` reads `foundation/ConveyActRegistry`: every
+`ConveyOffer(act = ...)` inside a `ConveySystem` registers its act, purpose and bounds there
+(`LocalConveyActRegistry`). Shared internal helpers are in `foundation/ConveyInventionSupport.kt`.
+`ConveyTether` needs `Act.crossesNetwork`, which conveyance-core 0.5.5 lacks: until the pin moves,
+`ConveyAct.kt`'s internal `Act.conveyCrossesNetwork` derives it from the verb (a send). Differences
+from the web: no automatic network detection (Compose has no portable signal), a refusal's reason
+is laid out under the item rather than overlaid, and Summons searches an offer's purpose but not
+its content text. Pure rules are tested in `commonTest` (`ConveyFuseTest`, `ConveyShoalTest`,
+`ConveySummonsTest`, `ConveyTetherTest`) and the composables headlessly in `desktopTest` (the
+same names with `Desktop`); none has been judged on a screen.
 Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
 `ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
 `ConveyMenu`, `ConveyTabs`, `ConveyNotice` and `ConveyTell`; the eight elements above (`ConveyOffer`,

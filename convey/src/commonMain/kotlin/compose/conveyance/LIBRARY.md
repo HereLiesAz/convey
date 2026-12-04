@@ -327,7 +327,9 @@ compose.conveyance
 │   │                        declared weight, its requires gate the press and a refused press
 │   │                        escorts to the first unmet gate's livesAt, onInvoke receives the
 │   │                        act. A reversible destroy offered outside a ConveyReversal (or in
-│   │                        another act's) is reported through the system's handler.
+│   │                        another act's) is reported through the system's handler. Inside a
+│   │                        ConveySystem it also registers itself, its act, purpose and bounds
+│   │                        in LocalConveyActRegistry, which ConveySummons reads.
 │   ├── ConveyMigration    — Replaces empty-state illustrations and their explanatory paragraphs:
 │   │                        an empty collection's creation control sits full-size, centered, in
 │   │                        the space the collection will occupy; on first use it relocates to
@@ -397,6 +399,49 @@ compose.conveyance
 │   │                        and line from the diameter; `ConveyScrubSize.Type` derives the diameter
 │   │                        from font size and padding. Dot and line take the outline colour, or
 │   │                        the fill colour when there is no outline, drawn or not.
+│   │
+│   │  Four mechanisms first built in convey-web and ported here at parity (same rules, numbers
+│   │  and words; differences named per entry):
+│   ├── ConveyFuse         — Replaces confirm-before-send dialogs and undo snackbars for an
+│   │                        irreversible act whose commit can wait (Act.send, destroyIrreversibly).
+│   │                        `ConveyFuseState.start(act)` lights it: a fuse burns along the element's
+│   │                        own edge (clockwise from the top-left, following `shape`) for
+│   │                        `conveyFuseLengthMillis(act)` (the residue window by scope, 4/10/30/60 s)
+│   │                        while the caller holds the commit. A tap, Enter, Space or Escape reverts
+│   │                        (`navigate`); burning out calls `onCommit`, plays a Confirm haptic and
+│   │                        seals the edge (`confirm`). Focus pauses it. Smooth under Full, stepped
+│   │                        once a second under Economy and Rest. Leaving composition while burning
+│   │                        commits. A reversible destroy is refused (it belongs in ConveyReversal).
+│   ├── ConveyShoal        — Replaces checkboxes and bulk-confirm dialogs. Long press (600 ms) or
+│   │                        Ctrl/Cmd-click starts a selection; then a click toggles, Shift-click
+│   │                        extends; Space, Shift+arrows, Home/End, Ctrl/Cmd+A, Escape on the keyboard.
+│   │                        Controlled (`selected`/`onSelect`). Selected items lean toward the
+│   │                        selection's centroid (`conveyShoalLean`, on `morph`) and carry a 1 dp
+│   │                        outline; the `acts` slot appears under the mass (`reveal`/`dismiss`).
+│   │                        `ConveyShoalActsScope.destroySelection()` collapses the batch into one
+│   │                        Ghost (`conveyGhostThickness`: 40 dp + 4 dp per further item, at most 100)
+│   │                        that restores on click and commits through `onCommit` at the window's end.
+│   ├── ConveySummons      — Replaces the command palette, help centre and "No results". A search
+│   │                        field over the system's ConveyActRegistry: every ConveyOffer(act = ...)
+│   │                        inside a ConveySystem registers there, so the list of things to do is
+│   │                        derived from the surface. Typing lifts each match where it lives
+│   │                        (`reveal`) and recedes the rest (`dismiss`); arrows move between matches,
+│   │                        Enter chooses: it escorts (scroll, focus, one `tell` pulse), or presses
+│   │                        the real offer once the act has been practised `fluentAfter` times. No
+│   │                        match changes nothing and shakes the field once. An optional suspend
+│   │                        `resolver` maps unknown words to known terms. An act's words are its
+│   │                        verb, id, consequence fields and the offer's purpose (convey-web also
+│   │                        reads invite text).
+│   ├── ConveyTether       — Replaces offline banners and retry toasts. `ConveyTetherState.send(id,
+│   │                        act)` takes a network act (a send) online or not: online it flies at
+│   │                        once (`onSend`); offline the item hangs 15 % of the gap (at most 16 dp)
+│   │                        toward its destination on a slack line (`reveal`). Setting `online`
+│   │                        back to true tightens every line (`morph`) and flies them in order.
+│   │                        The caller reports `land(id)` (line into the destination, `confirm`) or
+│   │                        `refuse(id, reason)` (line back into the item, one shake, the reason
+│   │                        laid out under it). A hanging item is a button: a tap, Enter, Space or
+│   │                        a drag back past 40 dp takes it back (`onCancel`). Compose has no
+│   │                        portable network signal, so `online` is the caller's to set.
 │   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
