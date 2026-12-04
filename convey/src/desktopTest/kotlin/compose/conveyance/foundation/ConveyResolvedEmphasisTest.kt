@@ -142,4 +142,33 @@ class ConveyResolvedEmphasisTest {
         assertEquals(ConveyWeight.Secondary, published())
         assertEquals(ConveyWeight.Secondary, seenByContent)
     }
+
+    @Test
+    fun anExpressiveBadgePresentsTheResolvedLevelAndIsRestoredWhenTheContenderLeaves() = runComposeUiTest {
+        var contender by mutableStateOf(false)
+        setContent {
+            ConveySystem(onViolation = {}) {
+                Column {
+                    ConveyExpressiveBadge(
+                        label = "New",
+                        shapeName = "circle",
+                        weight = ConveyWeight.Heroic,
+                        modifier = Modifier.testTag("badge"),
+                    )
+                    if (contender) Contender()
+                }
+            }
+        }
+
+        fun published() = onNodeWithTag("badge").fetchSemanticsNode().config.getOrNull(ConveyResolvedWeightKey)
+
+        waitForIdle()
+        assertEquals(ConveyWeight.Heroic, published())
+        contender = true
+        waitForIdle()
+        assertEquals(ConveyWeight.Primary, published(), "a second visible Heroic demotes the badge one rung")
+        contender = false
+        waitForIdle()
+        assertEquals(ConveyWeight.Heroic, published(), "restored when the contender leaves")
+    }
 }

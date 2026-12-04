@@ -120,7 +120,7 @@ fun main() = application {
                     style = TextStyle(color = ConveyColor.OnSurface, fontSize = 18.sp),
                 )
                 Text(
-                    text = "ConveyBody (Part XII) -- scroll the box below",
+                    text = "ConveyBody (body.premise to body.limits) -- scroll the box below",
                     style = TextStyle(color = ConveyColor.OnSurfaceVariant, fontSize = 14.sp),
                 )
                 ConveyBody(

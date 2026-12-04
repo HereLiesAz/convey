@@ -144,8 +144,12 @@ map and public-API-level detail):
   colour or size), with one exception: `ConveyExpressiveOffer`'s default colours are
   `ConveyColor.containerFor` of the *resolved* weight, so it repaints one rung down while a second
   Heroic is on screen (`ConveyKnownBugsDesktopTest` reads the pixel). The expressive badges/tile
-  do not claim a weight (they never enter the contest, as in convey-web) and colour from the
-  declared one (`ConveyResolvedEmphasisTest` covers Offer and Card). The registry counts only elements that are
+  (`ConveyExpressiveBadge`, `ConveyExpressiveCompoundBadge`, `ConveyExpressiveTile`) now claim
+  their `weight` as `ConveyCard` does and colour from the resolved level, so they repaint one rung
+  down during a contest (outside a system, the declaration); this is a difference from convey-web,
+  whose badges still do not register and paint the declared weight
+  (`ConveyResolvedEmphasisTest` covers Offer, Card and the badge; `ConveyKnownBugsDesktopTest`
+  reads the badge's pixel). The registry counts only elements that are
   placed on screen with a non-empty area (`Modifier.conveyWeight` reports that), and each `ConveySystem` has its own
   registry; outside a system nothing is tracked. A contest is reported once, after it has outlasted
   `ConveyWeightRegistry.SETTLE_MILLIS` (a screen transition overlaps two Heroics for a moment).
