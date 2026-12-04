@@ -55,6 +55,7 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -284,6 +285,14 @@ internal fun conveyFuseNextStepMillis(burntMillis: Long, totalMillis: Long): Lon
     }
 }
 
+/**
+ * Whether the burn moves by the frame: only under [ConveyMotionPolicy.Full] and when the
+ * surface's [compose.conveyance.ConveyStyle.reduceMotion] is off. Otherwise it steps once a second,
+ * so the edge still tells the time left without travelling.
+ */
+internal fun conveyFuseSmooth(policy: ConveyMotionPolicy, reduceMotion: Boolean): Boolean =
+    policy == ConveyMotionPolicy.Full && !reduceMotion
+
 /** The burnt fraction a stepped edge shows: the one at the last whole second left. */
 internal fun conveyFuseSteppedFraction(burntMillis: Long, totalMillis: Long): Float {
     if (totalMillis <= 0L) return 0f
@@ -348,13 +357,16 @@ fun rememberConveyFuseState(
  *   haptic is the commit voice (`haptics.voices`) unless the motion policy is
  *   [ConveyMotionPolicy.Rest]. The edge seals into one closed hairline, drawn closing on
  *   `confirm`, and the element is honestly dead (`gate.gated-vs-dead`): no role, no focus, nothing
- *   greyed (dead is not greyed), its content left readable to everyone.
+ *   greyed (dead is not greyed), its content left readable to everyone. That is the fuse's own
+ *   control; controls the caller put in the content are the caller's to keep or drop once it
+ *   commits, as in convey-web's `<convey-fuse>`.
  *
  * **How the burn is drawn.** The unburnt part of the perimeter, starting at the top-left and
  * running clockwise, stroked 2 dp in [color]; the burn point is its leading end. Under
- * [ConveyMotionPolicy.Full] it moves by the frame; under `Economy` and `Rest` it steps once a
- * second, so the edge still says how much time is left without traversal (`grammar.reduced`) and
- * never lies about the commit. No colour carries meaning.
+ * [ConveyMotionPolicy.Full] it moves by the frame; under `Economy` and `Rest`, and inside a
+ * [compose.conveyance.ConveySystem] whose style has `reduceMotion`, it steps once a second, so the
+ * edge still says how much time is left without traversal (`grammar.reduced`) and never lies
+ * about the commit. No colour carries meaning.
  *
  * **Words.** While burning, the element is a [Role.Button] whose click label is "Cancel sending
  * message" and whose state is the whole seconds left ("7 seconds left"), refreshed each second;
@@ -392,7 +404,8 @@ fun ConveyFuse(
     content: @Composable () -> Unit,
 ) {
     val policy = rememberConveyMotionPolicy()
-    SideEffect { state.smooth = policy == ConveyMotionPolicy.Full }
+    val reduceMotion = LocalConveyStyle.current.reduceMotion
+    SideEffect { state.smooth = conveyFuseSmooth(policy, reduceMotion) }
     val ink = if (color == Color.Unspecified) LocalContentColor.current else color
     val haptics = LocalHapticFeedback.current
     val phase = state.phase

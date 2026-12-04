@@ -4,6 +4,7 @@ import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Scope
 import com.hereliesaz.conveyance.SubjectId
+import compose.conveyance.ConveyMotionPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -84,6 +85,15 @@ class ConveyFuseTest {
         state.burn(3_000L)
         state.start(send)
         assertEquals(7_000L, state.remainingMillis)
+    }
+
+    @Test
+    fun theBurnMovesByTheFrameOnlyUnderFullMotionWithoutAStyleThatReducesIt() {
+        assertEquals(true, conveyFuseSmooth(ConveyMotionPolicy.Full, reduceMotion = false))
+        // ConveyStyle(reduceMotion = true) steps the edge even when the platform allows full motion.
+        assertEquals(false, conveyFuseSmooth(ConveyMotionPolicy.Full, reduceMotion = true))
+        assertEquals(false, conveyFuseSmooth(ConveyMotionPolicy.Economy, reduceMotion = false))
+        assertEquals(false, conveyFuseSmooth(ConveyMotionPolicy.Rest, reduceMotion = false))
     }
 
     @Test

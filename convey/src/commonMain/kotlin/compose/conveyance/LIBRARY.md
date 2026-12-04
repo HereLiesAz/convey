@@ -422,7 +422,8 @@ compose.conveyance
 │   │                        while the caller holds the commit. A tap, Enter, Space or Escape reverts
 │   │                        (`navigate`); burning out calls `onCommit`, plays a Confirm haptic and
 │   │                        seals the edge (`confirm`). Focus pauses it. Smooth under Full, stepped
-│   │                        once a second under Economy and Rest. Leaving composition while burning
+│   │                        once a second under Economy and Rest and under a style with
+│   │                        `reduceMotion`. Leaving composition while burning
 │   │                        commits. A reversible destroy is refused (it belongs in ConveyReversal).
 │   ├── ConveyShoal        — Replaces checkboxes and bulk-confirm dialogs. Long press (600 ms) or
 │   │                        Ctrl/Cmd-click starts a selection; then a click toggles, Shift-click
