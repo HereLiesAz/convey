@@ -72,3 +72,13 @@ val Gate.conveyEscortIdentity: String get() = livesAt.value
  * when [Gate.satisfied] is (a condition that throws is unmet, as core says).
  */
 fun Gate.toConveyGate(): ConveyGate = ConveyGate(identity = conveyEscortIdentity, isSatisfied = { satisfied })
+
+/**
+ * Whether [this] act is complete only once a remote party has it: true for a send, false for
+ * every other verb. `ConveyTether` reads it and refuses an act for which it is false.
+ *
+ * This is the default convey-web's `ConveyAct.crossesNetwork` has, and the one conveyance-core is
+ * gaining as `Act.crossesNetwork` (declared per act). Until convey depends on a core release that
+ * carries it, this derives it from the verb; afterwards this returns core's value.
+ */
+internal val Act.conveyCrossesNetwork: Boolean get() = verb == Verb.Send

@@ -3,8 +3,12 @@ package compose.conveyance.foundation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -14,7 +18,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -264,6 +272,7 @@ fun ConveyOffer(
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
 ) {
     ConveyOfferHost(
+        act = null,
         purpose = purpose,
         phase = phase,
         onInvoke = onInvoke,
@@ -319,6 +328,7 @@ internal class OfferGating(val satisfied: Boolean, val escortTo: String?)
  */
 @Composable
 internal fun ConveyOfferHost(
+    act: Act?,
     purpose: String,
     phase: ConveyOfferPhase,
     onInvoke: () -> Unit,
@@ -351,12 +361,19 @@ internal fun ConveyOfferHost(
         val shake = remember { Animatable(0f) }
         val shakePx = with(LocalDensity.current) { RefuseShakeAmplitude.toPx() }
 
+        // An act offered inside a system registers where it lives, for ConveySummons.
+        val registry = if (act != null) LocalConveyActRegistry.current else null
+        val entry = if (act != null && registry != null) remember(registry, act) { ConveyActEntry(act, purpose) } else null
+
         val onClick: () -> Unit = click@{
             val gate = gating()
             when (offerPress(phase, state, canInterrupt = onInterrupt != null, gateSatisfied = gate.satisfied)) {
                 OfferPress.Ignore -> return@click
                 OfferPress.Interrupt -> onInterrupt?.invoke()
-                OfferPress.Invoke -> onInvoke()
+                OfferPress.Invoke -> {
+                    onInvoke()
+                    if (act != null) registry?.reportInvoke(act)
+                }
                 OfferPress.Refuse -> {
                     onRefuse?.invoke()
                     val escortTo = gate.escortTo
@@ -368,6 +385,31 @@ internal fun ConveyOfferHost(
                     }
                 }
             }
+        }
+
+        val summons = if (entry != null && registry != null) {
+            val bringIntoView = remember { BringIntoViewRequester() }
+            val focus = remember { FocusRequester() }
+            SideEffect {
+                entry.purpose = purpose
+                entry.press = onClick
+                entry.reveal = { bringIntoView.bringIntoView() }
+                entry.escort = {
+                    bringIntoView.bringIntoView()
+                    focus.requestFocus()
+                }
+            }
+            DisposableEffect(registry, entry) {
+                registry.register(entry)
+                onDispose { registry.unregister(entry) }
+            }
+            Modifier
+                .onGloballyPositioned { entry.bounds = it.boundsInRoot() }
+                .bringIntoViewRequester(bringIntoView)
+                .conveySummonsPosture(entry, grammar)
+                .focusRequester(focus)
+        } else {
+            Modifier
         }
 
         val shape = resolveShape(targetShape, ConveyShape.Medium, style) { it.control }
@@ -393,6 +435,7 @@ internal fun ConveyOfferHost(
             targetHeight = evolvedControlHeight(style, targetHeight),
             grammar = grammar,
             modifier = modifier
+                .then(summons)
                 .then(emphasis.modifier)
                 .conveyEmploymentOf(
                     declared = conveyOfferJobs(canInterrupt = onInterrupt != null),
@@ -500,6 +543,7 @@ fun ConveyOffer(
     }
 
     ConveyOfferHost(
+        act = act,
         purpose = purpose,
         phase = phase,
         onInvoke = { onInvoke(act) },

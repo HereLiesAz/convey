@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         ElementGallery()
                         ScrubGallery()
+                        InventionsGallery()
                         Text(
                             text = "Azrienoch",
                             style = TextStyle(
