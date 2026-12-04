@@ -130,7 +130,7 @@ class ConveyConstructRegistry {
         appendLine("║ ConveyConstruct Audit — Surface Element Map")
         appendLine("╠══════════════════════════════════════════════")
 
-        val heroes = entries.filter { it.weight == ConveyWeight.Hero }
+        val heroes = entries.filter { it.weight == ConveyWeight.Heroic }
         val primaries = entries.filter { it.weight == ConveyWeight.Primary }
         val secondaries = entries.filter { it.weight == ConveyWeight.Secondary }
 
@@ -146,7 +146,7 @@ class ConveyConstructRegistry {
         secondaries.forEach { appendLine("║ ○ SECOND   ${it.purpose}") }
 
         val undeclared = entries.filter {
-            it.weight == ConveyWeight.Primary || it.weight == ConveyWeight.Hero
+            it.weight == ConveyWeight.Primary || it.weight == ConveyWeight.Heroic
         }.filter { it.produces == ConveyOutcome.Unspecified }
 
         if (undeclared.isNotEmpty()) {

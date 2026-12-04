@@ -106,6 +106,37 @@ class ConveyKnownBugsDesktopTest {
         )
     }
 
+    /** The centre pixel of a 96dp heroic expressive badge, with or without a second Heroic on screen. */
+    private fun badgeFill(contender: Boolean, system: Boolean = true): Int {
+        val scene = ImageComposeScene(width = 200, height = 200, density = Density(1f)) {
+            val body = @androidx.compose.runtime.Composable {
+                Column {
+                    ConveyExpressiveBadge(label = "", shapeName = "circle", weight = ConveyWeight.Heroic, size = 96.dp)
+                    if (contender) Box(Modifier.size(40.dp).conveyWeight(ConveyWeight.Heroic))
+                }
+            }
+            if (system) ConveySystem(onViolation = {}) { body() } else body()
+        }
+        try {
+            return scene.settled().getRGB(48, 48)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun anExpressiveBadgePaintsTheWeightItResolvesToNotTheOneItDeclared() {
+        val alone = badgeFill(contender = false)
+        assertTrue(near(alone, ConveyColor.containerFor(ConveyWeight.Heroic)), "alone it paints Heroic: ${Integer.toHexString(alone)}")
+        val demoted = badgeFill(contender = true)
+        assertTrue(
+            near(demoted, ConveyColor.containerFor(ConveyWeight.Primary)),
+            "a second Heroic demotes it, and it repaints one rung down: ${Integer.toHexString(demoted)}",
+        )
+        val outside = badgeFill(contender = false, system = false)
+        assertTrue(near(outside, ConveyColor.containerFor(ConveyWeight.Heroic)), "outside a system it paints its declaration")
+    }
+
     @Test
     fun aSelectedDestinationThatIsNotListedFallsBackToTheFirstForTheIndicatorAndForAssistiveTechnology() = runComposeUiTest {
         setContent {
