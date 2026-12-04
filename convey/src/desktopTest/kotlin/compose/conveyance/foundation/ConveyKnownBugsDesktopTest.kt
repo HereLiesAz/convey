@@ -22,10 +22,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -242,30 +239,41 @@ class ConveyKnownBugsDesktopTest {
     }
 
     @Test
-    fun anEntranceUnderWayFinishesAtOnceWhenThePolicyTurnsToRest() = runComposeUiTest {
+    fun anEntranceUnderWayFinishesAtOnceWhenThePolicyTurnsToRest() {
         val registry = ConveyOriginRegistry()
         registry.register("detail", Rect(0f, 0f, 10f, 10f))
         val policy = mutableStateOf(ConveyMotionPolicy.Full)
-        mainClock.autoAdvance = false
-        setContent {
+        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f)) {
             ConveyMotionPolicyProvider(policy.value) {
-                ConveyEnter(key = "detail", registry = registry) {
-                    Box(Modifier.size(200.dp).testTag("destination"))
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    ConveyEnter(key = "detail", registry = registry) {
+                        Box(Modifier.size(200.dp).background(Color.White))
+                    }
                 }
             }
         }
-        mainClock.advanceTimeBy(64)
-        val growing = onNodeWithTag("destination").getUnclippedBoundsInRoot()
-        assertTrue(growing.right - growing.left < 199.dp, "precondition: the entrance is still growing ($growing)")
+        try {
+            var t = 0L
+            fun width(untilMillis: Long): Int {
+                while (t < untilMillis) {
+                    t += 16
+                    scene.render(t * 1_000_000L)
+                }
+                val box = compose.conveyance.Pixels.inkBounds(scene.frame(t * 1_000_000L), Color.Black.toArgb())
+                return box?.width ?: 0
+            }
+            val growing = width(64)
+            assertTrue(growing in 1..195, "precondition: the entrance is still growing ($growing px)")
 
-        policy.value = ConveyMotionPolicy.Rest
-        mainClock.advanceTimeBy(32)
-        val rested = onNodeWithTag("destination").getUnclippedBoundsInRoot()
-        assertTrue(abs((rested.right - rested.left - 200.dp).value) < 0.5f, "under Rest the destination is simply there ($rested)")
+            policy.value = ConveyMotionPolicy.Rest
+            val rested = width(t + 32)
+            assertTrue(rested >= 199, "under Rest the destination is simply there ($rested px)")
 
-        policy.value = ConveyMotionPolicy.Full
-        mainClock.advanceTimeBy(32)
-        val after = onNodeWithTag("destination").getUnclippedBoundsInRoot()
-        assertTrue(abs((after.right - after.left - 200.dp).value) < 0.5f, "a policy change alone does not replay a finished entrance ($after)")
+            policy.value = ConveyMotionPolicy.Full
+            val after = width(t + 48)
+            assertTrue(after >= 199, "a policy change alone does not replay a finished entrance ($after px)")
+        } finally {
+            scene.close()
+        }
     }
 }
