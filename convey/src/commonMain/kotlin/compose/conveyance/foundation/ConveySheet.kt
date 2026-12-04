@@ -257,7 +257,7 @@ private fun ConveySheetLoadBar(grammar: ConveyGrammar, color: Color) {
         modifier = Modifier
             .fillMaxWidth()
             .height(4.dp)
-            .conveyYield(ConveyYield.Indeterminate(grammar.yieldPeriodMillis()), fillColor = color, announce = false),
+            .conveyYield(ConveyYield.Indeterminate(grammar.yieldPeriodMillis()), fillColor = color, announce = false, maxMotion = grammar.yieldMaxMotion()),
     )
 }
 

@@ -1,7 +1,6 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -15,7 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -33,12 +34,14 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.Consequence
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyResolvedWeight
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.LocalConveyViolationHandler
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyEscortIdentity
 import compose.conveyance.presentedConveyWeight
 import compose.conveyance.toConveyWeight
@@ -297,14 +300,34 @@ fun ConveyOffer(
 }
 
 /**
+ * The jobs an offer does that the library cannot derive (`employment.four-jobs`): it shows its
+ * work in place (Progress), says which phase it is in (Report), lands its success (Confirm) and
+ * its failure (Warn), and, given an interrupt, can be stopped mid-flight (Interrupt). Invite is
+ * derived from its being pressable. Every [ConveyOffer] is therefore employed without its caller
+ * typing a job.
+ */
+internal fun conveyOfferJobs(canInterrupt: Boolean): Set<ConveyJob> = buildSet {
+    add(ConveyJob.Progress)
+    add(ConveyJob.Report)
+    add(ConveyJob.Confirm)
+    add(ConveyJob.Warn)
+    if (canInterrupt) add(ConveyJob.Interrupt)
+}
+
+/**
  * Whether an offer's gate lets a press through, and where a refused press escorts: a
  * [ConveyEscortRegistry] identity, or null for no escort (and no shake).
  */
 internal class OfferGating(val satisfied: Boolean, val escortTo: String?)
 
-/** The one implementation behind both [ConveyOffer] overloads. [gating] is read at press time. */
+/**
+ * The one implementation behind both [ConveyOffer] overloads. [gating] is read at press time.
+ * [weightColors], when given, supplies the fill and content colours for the *resolved* weight
+ * wherever [targetColor]/[targetContentColor] are unspecified, so a hero-of-the-hill demotion
+ * repaints the offer ([ConveyExpressiveOffer] uses it).
+ */
 @Composable
-private fun ConveyOfferHost(
+internal fun ConveyOfferHost(
     act: Act?,
     purpose: String,
     phase: ConveyOfferPhase,
@@ -328,6 +351,7 @@ private fun ConveyOfferHost(
     labels: ConveyLabels,
     style: ConveyStyle,
     onRefuse: (() -> Unit)?,
+    weightColors: ((ConveyWeight) -> Pair<Color, Color>)? = null,
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
 ) {
     ConveyConstruct(purpose = purpose, weight = weight, produces = outcome) {
@@ -335,6 +359,7 @@ private fun ConveyOfferHost(
         val emphasis = presentedConveyWeight(weight)
         val scope = rememberCoroutineScope()
         val shake = remember { Animatable(0f) }
+        val shakePx = with(LocalDensity.current) { RefuseShakeAmplitude.toPx() }
 
         // An act offered inside a system registers where it lives, for ConveySummons.
         val registry = if (act != null) LocalConveyActRegistry.current else null
@@ -354,9 +379,7 @@ private fun ConveyOfferHost(
                     val escortTo = gate.escortTo
                     if (escortTo != null) {
                         scope.launch {
-                            shake.animateTo(-6f, tween(40))
-                            shake.animateTo(6f, tween(60))
-                            shake.animateTo(0f, tween(60))
+                            shake.playRefuseShake(grammar, shakePx)
                             escortRegistry.escortTo(escortTo)
                         }
                     }
@@ -391,15 +414,16 @@ private fun ConveyOfferHost(
 
         val shape = resolveShape(targetShape, ConveyShape.Medium, style) { it.control }
         val quiet = state == ConveyState.Blocked || state == ConveyState.Refused
-        val fill = if (quiet) {
-            ConveyColor.SurfaceContainerHigh
-        } else {
-            resolveToneColor(targetColor, Color.Unspecified, style) { it.accent }
+        val weighted = weightColors?.invoke(emphasis.resolved)
+        val fill = when {
+            quiet -> ConveyColor.SurfaceContainerHigh
+            weighted != null && !targetColor.isSpecified -> weighted.first
+            else -> resolveToneColor(targetColor, Color.Unspecified, style) { it.accent }
         }
-        val onFill = if (quiet) {
-            ConveyColor.OnSurface
-        } else {
-            resolveToneColor(targetContentColor, Color.Unspecified, style) { it.onAccent }
+        val onFill = when {
+            quiet -> ConveyColor.OnSurface
+            weighted != null && !targetContentColor.isSpecified -> weighted.second
+            else -> resolveToneColor(targetContentColor, Color.Unspecified, style) { it.onAccent }
         }
 
         ConveyStateHost(
@@ -413,6 +437,11 @@ private fun ConveyOfferHost(
             modifier = modifier
                 .then(summons)
                 .then(emphasis.modifier)
+                .conveyEmploymentOf(
+                    declared = conveyOfferJobs(canInterrupt = onInterrupt != null),
+                    derived = setOf(ConveyJob.Invite),
+                    ambient = false,
+                )
                 // The engine moves the act through the caller-owned [state]. Its own yield fill is
                 // not shape-aware, so the fill is drawn inside the host, where the clip applies.
                 .conveyStateMotion(state = state, lean = 14.dp, yieldFill = Color.Transparent, grammar = grammar)

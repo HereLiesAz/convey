@@ -236,6 +236,7 @@ fun ConveyMenu(
                 shape = shape,
                 color = style.tone.onAccent.copy(alpha = 0.22f),
                 periodMillis = grammar.yieldPeriodMillis(),
+                maxMotion = grammar.yieldMaxMotion(),
             )
             Text(
                 text = labels.forState(state) ?: label,

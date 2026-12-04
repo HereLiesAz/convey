@@ -140,9 +140,11 @@ map and public-API-level detail):
   `ConveyResolvedWeightKey`), demoted while a second Heroic is on screen and restored when it
   leaves; `ConveyCard`/`ConveyListItem`/`ConveyTopBar` keep their weight claims for compatibility
   and present resolved the same way. No component draws anything from the level (emphasis is not
-  colour or size); the expressive badges/tile and `ConveyExpressiveOffer`'s default colours still
-  map the *declared* weight to colour (`ConveyColor.containerFor`), a known gap
-  (`ConveyResolvedEmphasisTest` covers Offer and Card). The registry counts only elements that are
+  colour or size), with one exception: `ConveyExpressiveOffer`'s default colours are
+  `ConveyColor.containerFor` of the *resolved* weight, so it repaints one rung down while a second
+  Heroic is on screen (`ConveyKnownBugsDesktopTest` reads the pixel). The expressive badges/tile
+  do not claim a weight (they never enter the contest, as in convey-web) and colour from the
+  declared one (`ConveyResolvedEmphasisTest` covers Offer and Card). The registry counts only elements that are
   placed on screen with a non-empty area (`Modifier.conveyWeight` reports that), and each `ConveySystem` has its own
   registry; outside a system nothing is tracked. A contest is reported once, after it has outlasted
   `ConveyWeightRegistry.SETTLE_MILLIS` (a screen transition overlaps two Heroics for a moment).
@@ -329,15 +331,27 @@ Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `Con
 `ConveyMenu`, `ConveyTabs`, `ConveyNotice` and `ConveyTell`; the eight elements above (`ConveyOffer`,
 `ConveyChip`, `ConveySwitch`, `ConveySegmentedControl`, `ConveyBadge`, `ConveyCard`,
 `ConveyListItem`, `ConveyAvatar`) were evolved to take the same defaulted `state`/`labels`/`style`
-parameters without breaking any existing call site. See LIBRARY.md for each. Known gaps: the
-indeterminate Yielding loop still runs when the `yield` meaning is a snap under reduced motion;
+parameters without breaking any existing call site. See LIBRARY.md for each. The indeterminate
+Yielding loop follows `ConveyMotionPolicy` (loops under `Full`, one pass under `Economy`, none
+under `Rest`, and none when the `yield` meaning is a snap), resting on a half-strength full-width
+tint where it may not loop, as convey-web's `<convey-yield>` does; under `Rest` the compression
+and the fill are set at once rather than animated. The evolved elements' sweep (`evolvedYieldFill`:
+offer, chip, card, list item) follows the same rule. `ConveyEnter` appears at once under a `Rest`
+policy. Every refusal shake (the state
+engine's, `ConveyEscorted`'s, `ConveyOffer`'s escort) is the one `playRefuseShake`, timed by the
+grammar's `refuse` (260 ms by default, none under reduced motion; its four steps always add up to
+exactly that duration); the escort's own shake used to
+be a hand-timed 160 ms. `ConveyOffer` credits its own jobs (Progress, Report, Confirm, Warn, plus
+Interrupt when it can be interrupted, and the derived Invite). `ConveyNavigationBar` is a selectable
+group of `Role.Tab` nodes with `selected`. `ConveyOriginRegistry` keeps the 256 most recently laid
+out origins (`capacity`), and `ConveyEnter` re-measures when its `key` changes. Known gaps:
 `ConveySheet` has no Residue; `ConveyRail` does not scroll; `ConveyHold`'s screen-reader long-click
 action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; the twelve new
 elements have pure-logic tests but no Compose UI semantics tests (of the evolved ones, `ConveyOffer`,
 `ConveyChip`, `ConveySwitch`, `ConveySegmentedControl` and `ConveyBadge` have them; `ConveyCard`
 has only `ConveyResolvedEmphasisTest`'s resolved-weight check, `ConveyListItem` and `ConveyAvatar`
-have none); the evolved
-elements do not yet declare `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
+have none); of the evolved
+elements only `ConveyOffer` declares `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
 `dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy
 compiles (CI's `:android-dev-app:assembleDebug`) but has not been run on a device.
 `ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/

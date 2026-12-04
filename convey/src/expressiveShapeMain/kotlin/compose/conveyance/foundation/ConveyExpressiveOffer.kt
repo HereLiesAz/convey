@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Shape
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyExpressiveShape
 import compose.conveyance.tokens.ConveyPolygonShape
@@ -33,14 +34,12 @@ import compose.conveyance.tokens.ConveyPolygonShape
  * [ConveyYield] already exists in this library for a workload that needs to show live progress;
  * this composable's own busy shape is a static waypoint, not a second progress indicator.
  *
- * [targetColor]/[targetContentColor] default to [weight]'s own [ConveyColor.containerFor]/
- * [ConveyColor.contentFor] rather than [ConveyOffer]'s own `Color.Unspecified` default -- a
- * morphing outline with no fill has nothing for the morph to visibly read against.
- *
- * Known gap: [ConveyOffer] claims [weight] and presents the resolved level, but these two colour
- * defaults are computed from the *declared* [weight] before the claim exists, so they do not follow
- * a hero-of-the-hill demotion, and colour is the only channel they put emphasis on (canon retired
- * hue as rank, `channels.hue-rank`). Content can read the resolved level from
+ * [targetColor]/[targetContentColor] default to Unspecified, which paints the offer with
+ * [ConveyColor.containerFor]/[ConveyColor.contentFor] of the weight the outline *resolves* to,
+ * not the declared [weight] (`emphasis.declared-vs-resolved`): while a second Heroic is on
+ * screen the offer repaints one rung down, and back when it leaves. A morphing outline with no
+ * fill has nothing for the morph to visibly read against, hence a fill at all. An explicit colour
+ * always wins. Content can also read the resolved level from
  * [compose.conveyance.LocalConveyResolvedWeight].
  */
 @Composable
@@ -52,8 +51,8 @@ fun ConveyExpressiveOffer(
     busyShapeName: String = "cookie9Sided",
     resolvedShapeName: String = "heart",
     weight: ConveyWeight = ConveyWeight.Secondary,
-    targetColor: Color = ConveyColor.containerFor(weight),
-    targetContentColor: Color = ConveyColor.contentFor(weight),
+    targetColor: Color = Color.Unspecified,
+    targetContentColor: Color = Color.Unspecified,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     modifier: Modifier = Modifier,
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
@@ -68,16 +67,31 @@ fun ConveyExpressiveOffer(
         ConveyOfferPhase.Invite, ConveyOfferPhase.Failure, ConveyOfferPhase.Interrupted -> rest
     }
 
-    ConveyOffer(
+    ConveyOfferHost(
+        act = null,
         purpose = purpose,
         phase = phase,
         onInvoke = onInvoke,
         weight = weight,
+        outcome = ConveyOutcome.Unspecified,
+        gating = { OfferGating(satisfied = true, escortTo = null) },
+        onInterrupt = null,
+        escortRegistry = LocalConveyEscortRegistry.current,
         targetShape = shape,
         targetColor = targetColor,
         targetContentColor = targetContentColor,
+        targetWidth = null,
+        targetHeight = null,
         grammar = grammar,
         modifier = modifier,
+        onClickLabel = null,
+        contentDescription = null,
+        phaseDescription = ::defaultConveyOfferPhaseDescription,
+        state = ConveyState.Rest,
+        labels = ConveyLabels(),
+        style = LocalConveyStyle.current,
+        onRefuse = null,
+        weightColors = { resolved -> ConveyColor.containerFor(resolved) to ConveyColor.contentFor(resolved) },
         content = content,
     )
 }

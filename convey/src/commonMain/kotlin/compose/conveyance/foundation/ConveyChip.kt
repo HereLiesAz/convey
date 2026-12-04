@@ -68,6 +68,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyMotionPolicy
+import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.ConveyDensity
 import compose.conveyance.ConveyShapeSet
 import compose.conveyance.ConveyStyle
@@ -523,32 +525,44 @@ internal fun evolvedControlHeight(
     else -> style.density.controlHeight.coerceAtLeast(floor)
 }
 
-/** Draws a fill sweeping across the element while [active]: the in-place "working" look. */
+/**
+ * Draws a fill sweeping across the element while [active]: the in-place "working" look. The sweep
+ * follows [ConveyMotionPolicy] as [conveyYield] does (capped by [ConveyGrammar.yieldMaxMotion], so
+ * a snap `yield` rests): it loops under Full, plays one pass under Economy and none under Rest,
+ * then rests full-width at half strength, the same steady "working" tint, until [active] ends.
+ */
 internal fun Modifier.evolvedYieldFill(
     active: Boolean,
     color: Color,
     grammar: ConveyGrammar,
 ): Modifier = composed {
     val fraction = remember { Animatable(0f) }
-    LaunchedEffect(active, grammar) {
-        val spec = grammar["yield"]
-        when {
-            !active -> fraction.snapTo(0f)
-            // Reduced motion: every meaning is a snap, so a loop would spin without ever
-            // suspending. Show a still, half-filled element instead.
-            spec is SnapSpec<*> -> fraction.snapTo(0.5f)
-            else -> {
-                fraction.snapTo(0f)
-                while (true) {
-                    fraction.animateTo(1f, spec)
-                    fraction.animateTo(0f, spec)
-                }
-            }
+    var resting by remember { mutableStateOf(false) }
+    val policy = rememberConveyMotionPolicy().atMost(grammar.yieldMaxMotion())
+    LaunchedEffect(active, grammar, policy) {
+        resting = false
+        if (!active) {
+            fraction.snapTo(0f)
+            return@LaunchedEffect
         }
+        val spec = grammar["yield"]
+        val passes = yieldLoopPasses(policy)
+        // Under Rest the cap above already holds for a snap `yield`, so a pass never spins
+        // without suspending.
+        fraction.snapTo(0f)
+        var done = 0
+        while (passes == null || done < passes) {
+            fraction.animateTo(1f, spec)
+            fraction.animateTo(0f, spec)
+            done++
+        }
+        fraction.snapTo(1f)
+        resting = true
     }
     drawBehind {
         if (fraction.value > 0f) {
-            drawYieldFill(color, fraction.value)
+            val fill = if (resting) color.copy(alpha = color.alpha * YIELD_REST_STRENGTH) else color
+            drawYieldFill(fill, fraction.value)
         }
     }
 }

@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyMotionPolicy
+import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
 
 /**
@@ -71,15 +73,25 @@ fun ConveyEnter(
     content: @Composable () -> Unit,
 ) {
     val navigateSpec = grammar["navigate"]
+    val policy = rememberConveyMotionPolicy()
     val progress = remember { Animatable(0f) }
-    var ownBounds by remember { mutableStateOf<Rect?>(null) }
+    // Keyed on [key] like the origin: one ConveyEnter reused for another destination (the same
+    // slot, a new key) measures itself again and grows from the new origin.
+    var ownBounds by remember(key) { mutableStateOf<Rect?>(null) }
     val originBounds = remember(key) { registry.boundsFor(key) }
 
-    LaunchedEffect(ownBounds) {
-        if (ownBounds != null && originBounds != null) {
-            progress.snapTo(0f)
-            progress.animateTo(1f, navigateSpec)
+    // Remembers the key whose entrance has started, so a policy change alone (the effect restarts
+    // on it) finishes or keeps the entrance rather than replaying it from the origin.
+    val entered = remember { mutableStateOf<Any?>(null) }
+    LaunchedEffect(key, ownBounds, policy) {
+        val fresh = entered.value != key
+        if (ownBounds != null) entered.value = key
+        if (ownBounds != null && originBounds != null && policy != ConveyMotionPolicy.Rest) {
+            if (fresh) progress.snapTo(0f)
+            if (progress.value < 1f) progress.animateTo(1f, navigateSpec)
         } else {
+            // Under Rest the destination is simply there (a grammar a ConveySystem reduced is a
+            // snap already; this covers a Rest policy provided without one).
             // No recorded origin (e.g. a deep link straight to this destination) -- nothing to
             // grow from, so there is nothing dishonest about just appearing.
             progress.snapTo(1f)
@@ -122,17 +134,39 @@ fun Modifier.conveyOrigin(
     }
 }
 
-/** Tracks the last recorded on-screen bounds of every [Modifier.conveyOrigin]-marked element. */
+/**
+ * Tracks the last recorded on-screen bounds of every [Modifier.conveyOrigin]-marked element.
+ *
+ * An origin is kept after its element leaves the screen (that is the point: the row a detail
+ * view grows from is usually gone by the time the detail enters), so the registry does not
+ * forget an origin on dispose. It keeps the [capacity] most recently laid-out origins instead and
+ * forgets the oldest, so a long scrolling list does not grow it without bound.
+ */
 @Stable
-class ConveyOriginRegistry {
-    private val bounds = mutableMapOf<Any, Rect>()
-
-    internal fun register(key: Any, rect: Rect) {
-        bounds[key] = rect
+class ConveyOriginRegistry(val capacity: Int = DEFAULT_CAPACITY) {
+    init {
+        require(capacity > 0) { "ConveyOriginRegistry needs a capacity of at least 1, got $capacity" }
     }
 
-    /** The last recorded bounds for [key], or null if nothing marked with it has laid out yet. */
+    private val bounds = LinkedHashMap<Any, Rect>()
+
+    internal fun register(key: Any, rect: Rect) {
+        // Re-inserting moves the key to the newest end, so eviction drops the least recently laid out.
+        bounds.remove(key)
+        bounds[key] = rect
+        while (bounds.size > capacity) bounds.remove(bounds.keys.first())
+    }
+
+    /** The last recorded bounds for [key], or null if nothing marked with it has laid out yet (or it was evicted). */
     fun boundsFor(key: Any): Rect? = bounds[key]
+
+    /** How many origins are remembered. */
+    val size: Int get() = bounds.size
+
+    companion object {
+        /** The default [capacity]: far more origins than one screen holds. */
+        const val DEFAULT_CAPACITY: Int = 256
+    }
 }
 
 /**

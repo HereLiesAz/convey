@@ -112,7 +112,7 @@ check the semantics these publish:
   (`ConveyInteractionDesktopTest`).
 
 Everything else (the twelve stateful elements such as `ConveyField` and `ConveySlider`, and
-`ConveyCard`, `ConveyListItem`, `ConveyAvatar`, `ConveyTopBar`, `ConveyNavigationBar`) has no
+`ConveyCard`, `ConveyListItem`, `ConveyAvatar`, `ConveyTopBar`) has no
 semantics test, so do not assume a screen built from it is usable with a screen reader.
 Per-component status is in [LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md).
 

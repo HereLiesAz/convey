@@ -285,7 +285,8 @@ compose.conveyance
 │   ├── ConveyMorphControl — A control that becomes a structurally different control on demand.
 │   ├── ConveyEscort       — Replaces disabled controls: a ConveyGate knows where its blocking
 │   │                        condition lives, and a blocked ConveyEscorted performs a Refuse
-│   │                        shake then carries the surface to that location instead of doing
+│   │                        shake (timed by the grammar's `refuse`, none under reduced
+│   │                        motion) then carries the surface to that location instead of doing
 │   │                        nothing or greying out. Modifier.conveyGateLocation(ElementId)
 │   │                        marks the element a core Gate livesAt.
 │   ├── ConveyReversal     — Replaces confirm dialogs/undo snackbars: a destroyed item collapses
@@ -302,11 +303,15 @@ compose.conveyance
 │   │                        object appearing beside it. The fill is anchored at the trailing
 │   │                        edge and recedes toward the leading edge (drawYieldFill): a
 │   │                        leading-edge fill that grows end-ward reads as a download.
+│   │                        The indeterminate loop follows ConveyMotionPolicy (`maxMotion`
+│   │                        caps it): it loops under Full, plays once under Economy, and
+│   │                        under Rest rests on a half-strength full-width tint.
 │   ├── ConveyEnter        — `continuity.antecedent` for navigation: a destination grows from the
 │   │                        Modifier.conveyOrigin-marked element that led to it (a scale/
 │   │                        translate approximation of a shared-element transition) instead of
 │   │                        appearing via cross-fade or teleport. Not visually verified against
-│   │                        a real display -- see the doc comment.
+│   │                        a real display -- see the doc comment. ConveyOriginRegistry keeps
+│   │                        the `capacity` (256) most recently laid-out origins.
 │   ├── ConveyOffer        — The framework's Act, offered: composes ConveyConstruct (purpose/
 │   │                        weight/outcome) + ConveyEscort (gate) + ConveyStateHost, and claims
 │   │                        its weight (emphasis is the Act's), presenting the resolved level
@@ -322,6 +327,8 @@ compose.conveyance
 │   │                        succeeded / failed / interrupted) and a polite live region. Never
 │   │                        marked disabled: a gated act still escorts, a settled one no-ops.
 │   │                        Optional `contentDescription` names an icon-only act.
+│   │                        Credits its own jobs (employment.four-jobs): Progress, Report,
+│   │                        Confirm, Warn, Interrupt when interruptible, and the derived Invite.
 │   │                        ConveyOffer(act = ..., purpose, phase, onInvoke = { act -> })
 │   │                        builds the same offer from a core Act: its emphasis is the
 │   │                        declared weight, its requires gate the press and a refused press
@@ -389,7 +396,8 @@ compose.conveyance
 │   │                        a compatibility claim, presented resolved to the title.
 │   ├── ConveyNavigationBar — Bottom/rail navigation with the same sliding-indicator principle as
 │   │                        ConveySegmentedControl: a pill moves to sit behind the selected
-│   │                        destination's icon, rather than recoloring each in place.
+│   │                        destination's icon, rather than recoloring each in place. A
+│   │                        selectable group of Role.Tab nodes, the current one `selected`.
 │   ├── ConveyScrubField   — A number you drag. Dragging pulls a dot out of the field on a line,
 │   │                        under the finger along `axis` (Horizontal/Vertical/Both), narrowed by
 │   │                        `direction` (Bidirectional/Up/Down/Left/Right); right and up count up.
