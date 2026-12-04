@@ -343,7 +343,9 @@ private val ACTS_GAP = 8.dp
  *   [acts] collapses the selection into one residue where the first of them was,
  *   [conveyGhostThickness] tall and drawing one hairline per item ("Undo · 3"). Restoring it
  *   brings every item back, selected again; letting the window pass calls [state]'s `onCommit`
- *   with the ids. The window holds while the Ghost has focus. A reversible destroy offered from
+ *   with the ids. The window holds while the Ghost has focus. The Ghost takes focus only when focus
+ *   was in a destroyed item or in [acts] (a keyboard delete); after a pointer delete focus stays
+ *   where it was and the window runs out on its own. A reversible destroy offered from
  *   [acts] with `ConveyOffer(act = ...)` is inside this reversal, so it is not reported.
  *
  * **Selection without checkboxes.** A long press (600 ms) or a Ctrl/Cmd-click on an item starts a
@@ -412,6 +414,11 @@ fun ConveyShoal(
     val ghostFocus = remember { FocusRequester() }
     var ghostWanted by remember { mutableStateOf(false) }
     var ghostHasFocus by remember { mutableStateOf(false) }
+    // Where focus is when a batch is destroyed: in one of its items, or in the acts slot. Only then
+    // does the Ghost take focus (as convey-web's does); a Ghost focused after a pointer delete would
+    // hold its window open forever, since focus holds it.
+    val itemsWithFocus = remember { mutableSetOf<String>() }
+    var actsHaveFocus by remember { mutableStateOf(false) }
 
     fun request(ids: List<String>, reason: ConveyShoalReason, id: String? = null) {
         latestOnSelect(ConveyShoalSelect(ids, reason, id))
@@ -437,7 +444,8 @@ fun ConveyShoal(
                     status = "$count removed. Undo available."
                     val remaining = latestSelection.filter { it !in batch }
                     announcedCount = remaining.size
-                    ghostWanted = true
+                    ghostWanted = actsHaveFocus || batch.any { it in itemsWithFocus }
+                    itemsWithFocus.removeAll(batch.toSet())
                     request(remaining, ConveyShoalReason.Destroy)
                 }
                 ConveyShoalBatchEnd.Restore -> {
@@ -537,6 +545,7 @@ fun ConveyShoal(
                         onToggle = { toggle(id) },
                         onExtend = { extend(id) },
                         onFocused = { active = id },
+                        onFocusWithin = { has -> if (has) itemsWithFocus.add(id) else itemsWithFocus.remove(id) },
                         onKey = { keyAction ->
                             val order = latestLive
                             val at = order.indexOf(id)
@@ -584,7 +593,7 @@ fun ConveyShoal(
             ) {
                 val scope = remember(selection, state) { ConveyShoalActsScope(selection, state) }
                 CompositionLocalProvider(LocalConveyReversalContext provides ConveyReversalContext(act = null)) {
-                    acts(scope)
+                    Box(Modifier.onFocusChanged { actsHaveFocus = it.hasFocus }) { acts(scope) }
                 }
             }
         }
@@ -619,6 +628,7 @@ private fun ShoalItem(
     onToggle: () -> Unit,
     onExtend: () -> Unit,
     onFocused: () -> Unit,
+    onFocusWithin: (Boolean) -> Unit,
     onKey: (ShoalKey) -> String?,
     clearAvailable: () -> Boolean,
     content: @Composable () -> Unit,
@@ -693,7 +703,10 @@ private fun ShoalItem(
             .focusRequester(requester)
             // One tab stop for the whole collection (roving); the arrows move it.
             .focusProperties { canFocus = isTabStop }
-            .onFocusChanged { if (it.isFocused) onFocused() }
+            .onFocusChanged {
+                if (it.isFocused) onFocused()
+                onFocusWithin(it.hasFocus)
+            }
             .semantics {
                 this.selected = selected
                 collectionItemInfo = CollectionItemInfo(rowIndex = position, rowSpan = 1, columnIndex = 0, columnSpan = 1)

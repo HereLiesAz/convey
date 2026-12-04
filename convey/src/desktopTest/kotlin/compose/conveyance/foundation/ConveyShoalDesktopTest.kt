@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -89,6 +90,29 @@ class ConveyShoalDesktopTest {
         onNodeWithText("Row a").assertExists()
         assertEquals(setOf("a", "b"), selected, "restored items come back selected")
         assertEquals(emptyList(), commits)
+    }
+
+    @Test
+    fun aPointerDeleteLeavesFocusAloneAndTheWindowRunsOut() = runComposeUiTest {
+        var selected by mutableStateOf(setOf("a", "b"))
+        val commits = mutableListOf<List<String>>()
+        setContent {
+            val state = rememberConveyShoalState(windowMillis = 1_000L, onCommit = { commits += it })
+            ConveyShoal(
+                ids = listOf("a", "b", "c"),
+                selected = selected,
+                onSelect = { selected = it.selected.toSet() },
+                state = state,
+                acts = { Text("Delete", Modifier.clickable { destroySelection() }) },
+            ) { id, _ -> Text("Row $id", Modifier.width(200.dp).height(40.dp)) }
+        }
+        onNodeWithText("Delete").performClick()
+        waitForIdle()
+        // Focus was nowhere in the batch or the acts, so the Ghost does not take it (and hold the window).
+        onNodeWithContentDescription("Restore 2 items").assertIsNotFocused()
+        mainClock.advanceTimeBy(1_500L)
+        waitUntil(timeoutMillis = 5_000L) { commits.isNotEmpty() }
+        assertEquals(listOf(listOf("a", "b")), commits)
     }
 
     @Test
