@@ -17,7 +17,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key as composeKey
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -538,10 +537,9 @@ class ConveyPalimpsestScope internal constructor(internal val state: ConveyPalim
                 ) {
                     // Ours is printed over theirs.
                     for (side in listOf(ConveyPalimpsestSide.Theirs, ConveyPalimpsestSide.Ours)) {
-                        composeKey(side) {
+                        androidx.compose.runtime.key(side) {
                             val ghost = c.phase == ConveyPalimpsestPhase.Chosen && c.ghostSide == side
                             val keptAndSettled = c.phase == ConveyPalimpsestPhase.Chosen && c.chosen == side && registered
-                            if (keptAndSettled) return@composeKey
                             val who = c.label(side)
                             val value = c.value(side)
                             val impressionLabel = conveyPalimpsestImpressionLabel(who, value, ghost)
@@ -552,6 +550,7 @@ class ConveyPalimpsestScope internal constructor(internal val state: ConveyPalim
                                 side == ConveyPalimpsestSide.Theirs -> 0.55f
                                 else -> 1f
                             }
+                            if (!keptAndSettled) {
                             Box(
                                 Modifier
                                     .matchParentSize()
@@ -630,6 +629,7 @@ class ConveyPalimpsestScope internal constructor(internal val state: ConveyPalim
                                             .alpha(0.8f),
                                     )
                                 }
+                            }
                             }
                         }
                     }
