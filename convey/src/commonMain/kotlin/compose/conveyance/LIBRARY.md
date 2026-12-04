@@ -486,6 +486,25 @@ compose.conveyance
 │   │                        Words: "2 fields differ: Time, Place", "Yours: 7 pm. Press to keep".
 │   │                        Not done: inputs and rich text as fields, more than two versions; the
 │   │                        pointer separates only over the field's own box.
+│   ├── ConveyAperture     — Replaces permission pre-prompts. A six-blade iris sits where the feed will
+│   │                        be; nothing is asked on load, pressing it is the ask. Blades (`conveyApertureOpening`:
+│   │                        hexagon of inradius `1.5 sin angle`) turn 0 closed, 4 on the hover/focus tell
+│   │                        (skipped under Rest), 9 asking (`reveal`), 92 open (`reveal`). `request` returns
+│   │                        the grant or throws `ConveyPermissionDenied`/`ConveyPermissionMissing`; a
+│   │                        refusal shuts it, shakes once (`refuse`) and says why ("Camera blocked. Allow
+│   │                        it in this device's settings"); pressing it again escorts to `escortTo`.
+│   │                        `ConveyApertureState.gate` is satisfied while open, so an act can require it.
+│   │                        The app reports `granted()`/`denied()`/`promptable()`/`startDenied()`.
+│   │                        Content composes only while open. Jobs: Warn, Report; derived Invite,
+│   │                        Locate, Receive.
+│   ├── ConveyUnderstudy   — Replaces onboarding carousels. An empty collection shows one example of
+│   │                        itself (`example`, with `Step`s), performs it once (grows from the
+│   │                        `conveyOrigin(origin)` control, pulses each step, all on `tell`), rests at
+│   │                        55 % with a dashed edge (`dismiss`) and reads aloud ("Example note:
+│   │                        Groceries. Swipe to archive"); it is not operable. The first real item folds
+│   │                        it to a 28 dp Ghost strip for 10 s (press to bring it back, focus holds the
+│   │                        window, the end calls `onDismiss`); a list that starts full never shows it.
+│   │                        Jobs: Report; derived Invite, Identify, Locate.
 │   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
