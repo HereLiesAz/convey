@@ -185,7 +185,7 @@ internal fun yieldFillColor(requested: Color, ambientContent: Color): Color =
 private const val YIELD_WASH_ALPHA = 0.25f
 
 /** How strong the steady "working" tint is, relative to the moving fill, where the loop may not run. */
-private const val YIELD_REST_STRENGTH = 0.5f
+internal const val YIELD_REST_STRENGTH = 0.5f
 
 /**
  * How many passes (fill then unfill) the indeterminate loop plays under [policy] before it rests

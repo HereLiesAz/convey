@@ -529,7 +529,7 @@ internal fun evolvedControlHeight(
  * Draws a fill sweeping across the element while [active]: the in-place "working" look. The sweep
  * follows [ConveyMotionPolicy] as [conveyYield] does (capped by [ConveyGrammar.yieldMaxMotion], so
  * a snap `yield` rests): it loops under Full, plays one pass under Economy and none under Rest,
- * then rests half-filled, still, until [active] ends.
+ * then rests full-width at half strength, the same steady "working" tint, until [active] ends.
  */
 internal fun Modifier.evolvedYieldFill(
     active: Boolean,
@@ -537,8 +537,10 @@ internal fun Modifier.evolvedYieldFill(
     grammar: ConveyGrammar,
 ): Modifier = composed {
     val fraction = remember { Animatable(0f) }
+    var resting by remember { mutableStateOf(false) }
     val policy = rememberConveyMotionPolicy().atMost(grammar.yieldMaxMotion())
     LaunchedEffect(active, grammar, policy) {
+        resting = false
         if (!active) {
             fraction.snapTo(0f)
             return@LaunchedEffect
@@ -554,11 +556,13 @@ internal fun Modifier.evolvedYieldFill(
             fraction.animateTo(0f, spec)
             done++
         }
-        fraction.snapTo(0.5f)
+        fraction.snapTo(1f)
+        resting = true
     }
     drawBehind {
         if (fraction.value > 0f) {
-            drawYieldFill(color, fraction.value)
+            val fill = if (resting) color.copy(alpha = color.alpha * YIELD_REST_STRENGTH) else color
+            drawYieldFill(fill, fraction.value)
         }
     }
 }
