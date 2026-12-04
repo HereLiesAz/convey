@@ -460,7 +460,9 @@ them are published, and none change what `:convey:build` produces:
   failure, only a logged warning — see that file's comment if this needs touching again.
 - `android-dev-app` — the same idea for an actual Android device: a real, installable
   `com.android.application` module (`convey` itself can't be `adb install`ed, it's a library) with
-  a `MainActivity` hosting the same gallery. Needs a matching `jvmTarget`/`compileOptions` pin to `JVM_11`, same as `convey`'s own
+  a `MainActivity` hosting a similar gallery (the same element, inventions and scrub galleries, the
+  sentence, SVO-scene, body and expressive demos; it leaves out `dev-app`'s Azrienoch axis sliders
+  and its standalone `ConveyKineticText`/`ConveyLife` demo). Needs a matching `jvmTarget`/`compileOptions` pin to `JVM_11`, same as `convey`'s own
   `androidLibrary` target. (Under AGP 8 it also needed its own `org.jetbrains.kotlin.android`
   plugin — without it Gradle registered no `compileDebugKotlin` task and silently dropped
   `MainActivity.kt`, producing an APK with no launcher activity; AGP 9 has built-in Kotlin, so
