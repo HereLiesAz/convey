@@ -1,6 +1,23 @@
 package compose.conveyance.dev
 
 import androidx.compose.foundation.clickable
+import compose.conveyance.foundation.rememberConveyUnderstudyState
+import compose.conveyance.foundation.rememberConveyApertureState
+import compose.conveyance.foundation.conveyOrigin
+import compose.conveyance.foundation.conveyGateLocation
+import compose.conveyance.foundation.ConveyUnderstudy
+import compose.conveyance.foundation.ConveyPermissionDenied
+import compose.conveyance.foundation.ConveyGate
+import compose.conveyance.foundation.ConveyAperturePhase
+import compose.conveyance.foundation.ConveyAperture
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,15 +65,15 @@ private val captionInk = TextStyle(color = ConveyColor.OnSurfaceVariant, fontSiz
 private fun Caption(text: String) = Text(text, style = captionInk)
 
 /**
- * Dev-only gallery for the six mechanisms ported from convey-web: a fuse on a sent message, a
+ * Dev-only gallery for the eight mechanisms ported from convey-web: a fuse on a sent message, a
  * shoal of five rows with a bulk delete, a summons over three offers, a tether with an online
- * switch, a dog-ear on two rows and a palimpsest over two versions of an invitation. Every state
+ * switch, a dog-ear on two rows, a palimpsest over two versions of an invitation, an aperture that is granted and one that is refused, and an understudy over an empty list of notes. Every state
  * is owned here; the elements read the motion policy themselves. Compiled desktop only; not a test.
  */
 @Composable
 fun InventionsGallery() {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Text("Fuse, Shoal, Summons, Tether, Dog-ear, Palimpsest", style = TextStyle(color = ConveyColor.OnSurface, fontSize = 22.sp))
+        Text("Fuse, Shoal, Summons, Tether, Dog-ear, Palimpsest, Aperture, Understudy", style = TextStyle(color = ConveyColor.OnSurface, fontSize = 22.sp))
 
         Caption("ConveyFuse replaces confirm-before-send dialogs and undo snackbars (reversibility.irreversible-opt-out). Send, then touch the bubble within the burn to take it back.")
         // Fuse: send lights it; a touch on the bubble reverts.
@@ -227,5 +244,60 @@ fun InventionsGallery() {
             }
         }
         Text(palimpsestLog, style = captionInk)
+
+        Caption("ConveyAperture replaces permission pre-prompts (one-element.per-element). Nothing is asked on load: press the iris to ask. The camera is granted; the microphone is refused, and pressing it again escorts to where the setting is.")
+        val camera = rememberConveyApertureState(permission = "camera", request = { delay(600); "stream" })
+        val microphone = rememberConveyApertureState(permission = "microphone", request = { delay(600); throw ConveyPermissionDenied() })
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ConveyAperture(camera, Modifier.size(240.dp, 160.dp), color = ConveyColor.OnSurface) {
+                Box(Modifier.fillMaxSize().background(ConveyColor.SurfaceContainerHigh), contentAlignment = Alignment.Center) {
+                    Text("Camera feed", style = ink)
+                }
+            }
+            ConveyAperture(microphone, Modifier.size(240.dp, 160.dp), color = ConveyColor.OnSurface, escortTo = "microphone-help")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (camera.phase == ConveyAperturePhase.Open) {
+                Text("Close the camera", style = ink, modifier = Modifier.clickable { camera.close() }.padding(8.dp))
+            }
+            Text(
+                "Microphone: Settings, Privacy, Microphone",
+                style = captionInk,
+                modifier = Modifier.conveyGateLocation(ConveyGate("microphone-help") { true }).padding(8.dp),
+            )
+        }
+
+        Caption("ConveyUnderstudy replaces onboarding carousels and empty-state tours (one-element.per-element). The empty list shows one example, performs it once and rests; the first real note folds it to a Ghost you can bring back.")
+        var understudyRound by remember { mutableIntStateOf(0) }
+        key(understudyRound) {
+            var notes by remember { mutableIntStateOf(0) }
+            val understudy = rememberConveyUnderstudyState()
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("New note", style = ink, modifier = Modifier.conveyOrigin("new-note").clickable { notes++ }.padding(8.dp))
+                Text("Start over", style = ink, modifier = Modifier.clickable { understudyRound++ }.padding(8.dp))
+            }
+            ConveyUnderstudy(
+                understudy,
+                itemCount = notes,
+                name = "Groceries",
+                label = "note",
+                origin = "new-note",
+                color = ConveyColor.OnSurface,
+                modifier = Modifier.fillMaxWidth(),
+                items = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                        repeat(notes) { Text("Letter to Ada ${it + 1}", style = ink, modifier = Modifier.fillMaxWidth().background(ConveyColor.SurfaceContainerHigh).padding(14.dp)) }
+                    }
+                },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().background(ConveyColor.SurfaceContainerHigh).padding(14.dp)) {
+                    Text("Groceries", style = ink)
+                    Text("Eggs, oats, lemons", style = captionInk)
+                    Step("swipe to archive") {
+                        Text("Archive", style = captionInk, modifier = Modifier.border(1.dp, ConveyColor.OnSurfaceVariant, ConveyShape.Small).padding(horizontal = 12.dp, vertical = 6.dp))
+                    }
+                }
+            }
+        }
     }
 }

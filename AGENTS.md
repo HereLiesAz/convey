@@ -313,7 +313,7 @@ tested in `commonTest`'s `ConveyScrubFieldTest`; `desktopTest`'s `ConveyScrubFie
 the drag, typing, a refusal, a blur commit, a perpendicular swipe left to a parent scroll and the
 accessibility actions headlessly. It is in both dev galleries
 (`ScrubGallery`); how the spring looks has not been judged on a screen.
-Six mechanisms invented in convey-web are ported at parity (same rules, numbers and words):
+Six mechanisms invented in convey-web are ported at parity, and two more below (same rules, numbers and words):
 `ConveyFuse` (an irreversible act's commit held while a fuse burns along the element's edge;
 touch reverts, burning out commits and seals), `ConveyShoal` (multi-select without checkboxes:
 long press, lean toward the centroid, an acts slot under the mass, a bulk destroy collapsing to
@@ -346,7 +346,25 @@ or duplicate palimpsest `Field` key and a blank dog-ear `Item` id go to the syst
 Pure rules are tested in `commonTest` (`ConveyFuseTest`, `ConveyShoalTest`,
 `ConveySummonsTest`, `ConveyTetherTest`, `ConveyDogEarTest`, `ConveyPalimpsestTest`) and the composables headlessly in `desktopTest` (the
 same names with `Desktop`); none has been judged on a screen.
-All six have a captioned demo in both dev galleries (`InventionsGallery`, owned state in the gallery, motion policy read by the elements); it compiles in CI but has not been judged on a screen.
+`ConveyAperture` (replaces permission pre-prompts: what needs the permission sits behind a six-blade iris
+where it will appear, nothing is asked on load, pressing it is the ask; asking parts the blades,
+granting swings them clear onto the content, a refusal shuts them with one shake and says why, and pressing it
+again escorts to the gate location named by `escortTo`) and `ConveyUnderstudy` (replaces onboarding carousels:
+an empty list shows one example of itself, performs it once on `tell` growing out of the `conveyOrigin`-marked
+control and pulsing each `Step`, rests at 55 % with a dashed edge, and the first real item folds it to a 28 dp
+Ghost for 10 s that brings it back) are the first two built in Claude Design before code, then in convey-web,
+then here: the same blade geometry (`ConveyAperturePin` 1.5, angles 0/4/9/92, opening `1.5 sin angle`), words,
+jobs and Ghost numbers. Differences from the web: asking is the caller's `request` lambda (it returns the grant or
+throws `ConveyPermissionDenied`/`ConveyPermissionMissing`; there are no built-in requesters) and the app reports a
+permission's changes with `granted()`/`denied()`/`promptable()`/`startDenied()` (Compose has no portable permissions
+signal); the aperture's content is composed only while open, not kept inert; the understudy's example text is the
+`name` argument, it performs when first composed rather than when scrolled into view (a lazy list composes it at
+that moment), and it is made inert by swallowing pointer input and clearing semantics. The Ghost stays 28 dp:
+Compose widens the pointer target to its 48 dp minimum without growing the layout. Pure rules are tested in
+`commonTest` (`ConveyApertureTest`, `ConveyUnderstudyTest`) and the composables headlessly in `desktopTest`
+(`ConveyApertureDesktopTest`, `ConveyUnderstudyDesktopTest`). These two were written where no Android SDK or
+Google Maven access exists, so CI's `:convey:desktopTest` is the first thing that compiled and ran them.
+All eight have a captioned demo in both dev galleries (`InventionsGallery`, owned state in the gallery, motion policy read by the elements); it compiles in CI but has not been judged on a screen.
 Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
 `ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
 `ConveyMenu`, `ConveyTabs`, `ConveyNotice` and `ConveyTell`; the eight elements above (`ConveyOffer`,
