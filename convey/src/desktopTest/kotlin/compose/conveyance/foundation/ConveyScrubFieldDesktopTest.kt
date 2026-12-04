@@ -1,13 +1,20 @@
 package compose.conveyance.foundation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -19,6 +26,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -123,5 +131,43 @@ class ConveyScrubFieldDesktopTest {
         assertEquals(50f, value)
         field.performSemanticsAction(SemanticsActions.SetProgress) { it(20.4f) }
         assertEquals(20f, value)
+    }
+
+    @Test
+    fun aVerticalSwipeOverAHorizontalFieldScrollsItsParentInstead() = runComposeUiTest {
+        var value by mutableFloatStateOf(50f)
+        val scroll = ScrollState(0)
+        setContent {
+            Column(Modifier.height(240.dp).verticalScroll(scroll)) {
+                Spacer(Modifier.height(80.dp))
+                ConveyScrubField(value = value, onValueChange = { value = it }, label = "Tempo")
+                Spacer(Modifier.height(1200.dp))
+            }
+        }
+        onNodeWithContentDescription("Tempo").performTouchInput { swipeUp(startY = centerY, endY = centerY - 150f) }
+        waitForIdle()
+        assertEquals(50f, value)
+        assertTrue(scroll.value > 0, "the column should have scrolled, was at ${scroll.value}")
+        // The swipe was the scroll's, not a tap: the number did not open for typing.
+        assertTrue(onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty(), "the editor opened")
+    }
+
+    @Test
+    fun movingFocusAwayCommitsTheTypedNumberAndLeavesFocusWhereItWent() = runComposeUiTest {
+        var tempo by mutableFloatStateOf(50f)
+        var gain by mutableFloatStateOf(10f)
+        setContent {
+            Column {
+                ConveyScrubField(value = tempo, onValueChange = { tempo = it }, label = "Tempo")
+                ConveyScrubField(value = gain, onValueChange = { gain = it }, label = "Gain")
+            }
+        }
+        onNodeWithContentDescription("Tempo").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).performTextReplacement("72")
+        onNodeWithContentDescription("Gain").performSemanticsAction(SemanticsActions.RequestFocus)
+        waitForIdle()
+        assertEquals(72f, tempo)
+        onNodeWithContentDescription("Gain").assertIsFocused()
     }
 }
