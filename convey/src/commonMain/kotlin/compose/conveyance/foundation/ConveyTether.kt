@@ -40,6 +40,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -90,7 +91,8 @@ import kotlin.math.sqrt
  *   or cleared.
  * - Pull it back to cancel: while it hangs the item is a control. A tap, Enter or Space, the
  *   accessibility click, or dragging it back away from the destination past 40 dp takes it back
- *   (`navigate`, the `return` verb's meaning) and calls `onCancel`.
+ *   (`navigate`, the `return` verb's meaning) and calls `onCancel`. The tap or drag does not also
+ *   reach a control inside the item.
  */
 
 /** Where a tethered item is: at rest, hanging offline, flying online, or home again with a refusal. */
@@ -501,12 +503,15 @@ class ConveyTetherScope internal constructor(internal val state: ConveyTetherSta
             Modifier
                 .pointerInput(id) {
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // Initial pass, as ConveyFuse does: a tap on a hanging item takes it back and
+                        // does not also reach a control inside it, which sees the press only after this.
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        down.consume()
                         var moved = false
                         var released = false
                         var p = 0f
                         while (true) {
-                            val event = awaitPointerEvent()
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) {
                                 released = true

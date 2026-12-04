@@ -1,8 +1,11 @@
 package compose.conveyance.foundation
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
@@ -11,6 +14,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -63,6 +67,31 @@ class ConveyTetherDesktopTest {
         assertEquals(ConveyTetherPhase.Idle, tether.phaseOf("m1"))
         onNode(hasLiveText("Message taken back")).assertExists()
         onNode(takeBack).assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingAHangingItemTakesItBackWithoutAlsoPressingItsContent() = runComposeUiTest {
+        val cancelled = mutableListOf<String>()
+        var opened = 0
+        lateinit var tether: ConveyTetherState
+        setContent {
+            tether = rememberConveyTetherState(online = false, onCancel = { id, _ -> cancelled += id })
+            ConveyTether(tether) {
+                Column {
+                    Text("Ada", Modifier.tetherDestination("thread"))
+                    Spacer(Modifier.height(200.dp))
+                    TetherItem("m1") {
+                        Box(Modifier.size(120.dp).clickable { opened++ }) { Text("See you at six") }
+                    }
+                }
+            }
+        }
+        runOnIdle { tether.send("m1", send) }
+        waitForIdle()
+        onNode(takeBack).performTouchInput { click() }
+        waitForIdle()
+        assertEquals(listOf("m1"), cancelled)
+        assertEquals(0, opened, "the tap that took the item back also pressed its content")
     }
 
     @Test

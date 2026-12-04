@@ -456,7 +456,8 @@ compose.conveyance
 │   │                        The caller reports `land(id)` (line into the destination, `confirm`) or
 │   │                        `refuse(id, reason)` (line back into the item, one shake, the reason
 │   │                        laid out under it). A hanging item is a button: a tap, Enter, Space or
-│   │                        a drag back past 40 dp takes it back (`onCancel`). Compose has no
+│   │                        a drag back past 40 dp takes it back (`onCancel`), and the tap does not
+│   │                        also press a control inside it. Compose has no
 │   │                        portable network signal, so `online` is the caller's to set.
 │   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
