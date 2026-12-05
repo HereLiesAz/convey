@@ -1,4 +1,5 @@
 # Convey
+[![](https://jitpack.io/v/HereLiesAz/convey.svg)](https://jitpack.io/#HereLiesAz/convey)
 
 A Compose Multiplatform design system built on the [Conveyance Manifesto](https://github.com/HereLiesAz/Conveyance).
 
