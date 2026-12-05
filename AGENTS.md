@@ -46,7 +46,7 @@ From the repo root:
   without one, the `wasmJsBrowserTest` task fails even though compilation itself succeeds. CI and
   most sandboxed environments may not have one — don't attribute a wasmJs test failure to a code
   change without first checking whether a browser binary is actually available.
-  `convey/karma.config.d/no-sandbox.js` adds a custom `ChromeHeadlessNoSandbox` Karma launcher
+  `convey/build.gradle.kts` selects `ChromeHeadlessNoSandbox` for the wasmJs test task (`useChromeHeadlessNoSandbox()`), because the generated Karma config on Kotlin 2.4 launched plain `ChromeHeadless`, which times out on an Ubuntu runner; `convey/karma.config.d/no-sandbox.js` also adds a custom `ChromeHeadlessNoSandbox` Karma launcher
   (`--no-sandbox --disable-gpu --disable-dev-shm-usage`) so the suite also runs inside a
   container with no D-Bus session and no user namespaces — set `CHROME_BIN` to point at whatever
   Chromium/Chrome binary is available (e.g. Playwright's bundled Chromium) and run

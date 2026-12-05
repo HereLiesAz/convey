@@ -157,7 +157,17 @@ kotlin {
 
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
-        browser()
+        browser {
+            testTask {
+                useKarma {
+                    // Declared here, not only in karma.config.d/no-sandbox.js: on this toolchain the
+                    // generated Karma config launched plain `ChromeHeadless`, which cannot start its
+                    // sandbox on an Ubuntu runner (no unprivileged user namespaces), "has not captured
+                    // in 60000 ms", and the task then fails with "did not discover any tests".
+                    useChromeHeadlessNoSandbox()
+                }
+            }
+        }
         // Compose Multiplatform 1.12's `checkComposeUiTestConfigurationForWasmJs` fails the build
         // without an executable binary: Compose UI tests need the webpack bundle that carries the
         // Skiko runtime (CMP-4906).
