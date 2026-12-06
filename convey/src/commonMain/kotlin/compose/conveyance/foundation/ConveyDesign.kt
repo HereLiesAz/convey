@@ -199,7 +199,7 @@ object ConveyDesignSolver {
     const val DEFAULT_BASE_SIZE_SP = 16f
     const val MIN_REASONABLE_SIZE_SP = 9f
 
-    /** Azrienoch's real published `wdth` floor (`ConveyTypeAxis.Width.min`) — condensation cannot go narrower than the font actually supports. */
+    /** Azrienoch's Condensed `wdth` (75) — condensation stops here; `wdth` 0 is the monospaced setting, not a condensation. */
     const val MIN_CONDENSATION = 75f
 
     private const val SPACE_ADVANCE = 0.28f

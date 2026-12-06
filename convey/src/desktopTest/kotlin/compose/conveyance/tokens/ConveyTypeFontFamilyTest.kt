@@ -23,7 +23,8 @@ class ConveyTypeFontFamilyTest {
         setContent {
             for (preset in listOf(
                 ConveyTypePreset.Thin, ConveyTypePreset.Regular, ConveyTypePreset.Bold,
-                ConveyTypePreset.Condensed, ConveyTypePreset.Slab,
+                ConveyTypePreset.Condensed, ConveyTypePreset.Slab, ConveyTypePreset.Sans, ConveyTypePreset.Mono,
+                ConveyTypePreset.ExtraLight, ConveyTypePreset.Light, ConveyTypePreset.SemiBold, ConveyTypePreset.ExtraBold,
             )) {
                 val family = conveyTypeFontFamily(preset)
                 families += family
@@ -32,7 +33,7 @@ class ConveyTypeFontFamilyTest {
         }
         waitForIdle()
 
-        assertEquals(5, families.size)
+        assertEquals(11, families.size)
         families.forEach { assertNotNull(it) }
     }
 

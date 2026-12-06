@@ -54,8 +54,8 @@ data class ConveyTypeAxis(val tag: String, val min: Float, val max: Float, val d
     fun clamp(value: Float): Float = value.coerceIn(min, max)
 
     companion object {
-        val Weight = ConveyTypeAxis("wght", 180f, 900f, 400f)
-        val Width = ConveyTypeAxis("wdth", 75f, 100f, 100f)
+        val Weight = ConveyTypeAxis("wght", 100f, 900f, 400f)
+        val Width = ConveyTypeAxis("wdth", 0f, 100f, 100f)
         val Serif = ConveyTypeAxis("SERF", 0f, 100f, 0f)
         val Grade = ConveyTypeAxis("GRAD", -50f, 50f, 0f)
     }
@@ -71,19 +71,28 @@ data class ConveyTypeVariation(
 
 /** A handful of named points in the axis space — starting points, not a constraint on using the axes directly via [ConveyTypeVariation]. */
 object ConveyTypePreset {
-    val Thin = ConveyTypeVariation(weight = 180f)
+    val Thin = ConveyTypeVariation(weight = 100f)
+    val ExtraLight = ConveyTypeVariation(weight = 200f)
+    val Light = ConveyTypeVariation(weight = 300f)
     val Regular = ConveyTypeVariation(weight = 400f)
     val Medium = ConveyTypeVariation(weight = 500f)
+    val SemiBold = ConveyTypeVariation(weight = 600f)
     val Bold = ConveyTypeVariation(weight = 700f)
+    val ExtraBold = ConveyTypeVariation(weight = 800f)
     val Black = ConveyTypeVariation(weight = 900f)
     val Condensed = ConveyTypeVariation(width = 75f)
+    /** `wdth` 0: every glyph on one fixed advance. */
+    val Mono = ConveyTypeVariation(width = 0f)
+    /** `SERF` 0, the default: sans. */
+    val Sans = ConveyTypeVariation(serif = 0f)
+    /** `SERF` 100: slab serif. Every weight and width exists in both, in the one font. */
     val Slab = ConveyTypeVariation(serif = 100f)
 }
 
 /**
  * Loads Azrienoch baked to `variation`'s exact axis point, as a [FontFamily] ready for
  * `TextStyle(fontFamily = ...)`. `wght` is expressed via [FontVariation.weight] (an [Int], per
- * that API's own contract) and `wdth` via [FontVariation.width] ([Float]); `SERF`/`GRAD` have
+ * that API's own contract) and `wdth` via the raw [FontVariation.Setting] (so `wdth` 0, Mono, is allowed; [FontVariation.width] requires > 0), as do `SERF`/`GRAD`, which have
  * no standard Compose accessor, so they go through [FontVariation.Setting]'s raw
  * four-character-tag form. See [ConveyType]'s own doc comment for why this bakes a point rather
  * than exposing a live continuous setting, and for the real per-platform caveat on `SERF`/`GRAD`.
@@ -99,7 +108,8 @@ fun conveyTypeFontFamily(variation: ConveyTypeVariation = ConveyTypePreset.Regul
         Res.font.azrienoch_vf,
         variationSettings = FontVariation.Settings(
             FontVariation.weight(weight.toInt()),
-            FontVariation.width(width),
+            // Not FontVariation.width(): it requires wdth > 0, and Mono is wdth 0.
+            FontVariation.Setting(ConveyTypeAxis.Width.tag, width),
             FontVariation.Setting(ConveyTypeAxis.Serif.tag, serif),
             FontVariation.Setting(ConveyTypeAxis.Grade.tag, grade),
         ),

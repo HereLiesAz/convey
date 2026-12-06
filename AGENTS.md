@@ -460,6 +460,7 @@ by swapping the order to `.clip(shape).drawBehind { drawRect(color) }` (the same
 `Modifier.clip(shape).background(color)` always needs), confirmed against a live screenshot showing
 an actual circle/cookie9Sided/heart shape morph rather than a plain rectangle. All five new
 composables are wired into both dev galleries and visually verified the same way.
+`ConveyTypeAxis` ranges are the font's own: `wght` 100-900, `wdth` 0-100 (0 is the monospaced setting; `ConveyDesign`'s condensation floor stays 75), `SERF` 0 sans to 100 slab (the sans/serif choice, one file); `ConveyTypePreset` names every weight Thin to Black plus `Condensed`, `Mono`, `Sans` and `Slab`.
 `ConveyType` is this library's official typeface — [Azrienoch](https://github.com/HereLiesAz/Azrienoch),
 a multiplex variable font (SIL OFL 1.1) exposing `wght`/`wdth`/`SERF`/`GRAD` as one family
 instead of a family per weight or style; the compiled font ships as a Compose resource
