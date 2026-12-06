@@ -153,3 +153,7 @@ gradle/wrapper/gradle-wrapper.jar -filter -diff -merge -text
 # Azrienoch font ships as real blobs (not LFS pointers): JitPack and plain checkouts never run `git lfs pull`,
 # and a 130-byte pointer stub packaged as the font silently breaks ConveyType. Same override as the wrapper jar above.
 convey/src/commonMain/composeResources/font/azrienoch_vf.ttf -filter -diff -merge -text
+
+# The vendored Azrienoch release (scripts/vendor-azrienoch.mjs, checked against fonts/azrienoch.pin.json) is
+# committed as real blobs too: the pin is a SHA-256 of the bytes, not of an LFS pointer.
+vendor/azrienoch/* -filter -diff -merge -text

@@ -461,6 +461,7 @@ by swapping the order to `.clip(shape).drawBehind { drawRect(color) }` (the same
 an actual circle/cookie9Sided/heart shape morph rather than a plain rectangle. All five new
 composables are wired into both dev galleries and visually verified the same way.
 `ConveyTypeAxis` ranges are the font's own: `wght` 100-900, `wdth` 0-100 (0 is the monospaced setting; `ConveyDesign`'s condensation floor stays 75), `SERF` 0 sans to 100 slab (the sans/serif choice, one file); `ConveyTypePreset` names every weight Thin to Black plus `Condensed`, `Mono`, `Sans` and `Slab`.
+The shipped font is the Azrienoch release pinned in `fonts/azrienoch.pin.json` (v1.3.0, size and SHA-256 per asset, published by the central registry from HereLiesAz/azrienoch); `scripts/vendor-azrienoch.mjs` verifies it into `vendor/azrienoch` (kept out of LFS by `.gitattributes`), `.github/workflows/vendor-azrienoch.yml` is HereLiesAz/workflows' reviewed caller, and `ConveyFontPinTest` fails unless the Compose resource and the vendored files hash to the pin (written where Gradle could not run; CI's `:convey:desktopTest` is its first run).
 `ConveyType` is this library's official typeface — [Azrienoch](https://github.com/HereLiesAz/Azrienoch),
 a multiplex variable font (SIL OFL 1.1) exposing `wght`/`wdth`/`SERF`/`GRAD` as one family
 instead of a family per weight or style; the compiled font ships as a Compose resource
