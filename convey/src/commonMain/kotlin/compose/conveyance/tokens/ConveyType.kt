@@ -92,7 +92,7 @@ object ConveyTypePreset {
 /**
  * Loads Azrienoch baked to `variation`'s exact axis point, as a [FontFamily] ready for
  * `TextStyle(fontFamily = ...)`. `wght` is expressed via [FontVariation.weight] (an [Int], per
- * that API's own contract) and `wdth` via [FontVariation.width] ([Float]); `SERF`/`GRAD` have
+ * that API's own contract) and `wdth` via the raw [FontVariation.Setting] (so `wdth` 0, Mono, is allowed; [FontVariation.width] requires > 0), as do `SERF`/`GRAD`, which have
  * no standard Compose accessor, so they go through [FontVariation.Setting]'s raw
  * four-character-tag form. See [ConveyType]'s own doc comment for why this bakes a point rather
  * than exposing a live continuous setting, and for the real per-platform caveat on `SERF`/`GRAD`.
@@ -108,7 +108,8 @@ fun conveyTypeFontFamily(variation: ConveyTypeVariation = ConveyTypePreset.Regul
         Res.font.azrienoch_vf,
         variationSettings = FontVariation.Settings(
             FontVariation.weight(weight.toInt()),
-            FontVariation.width(width),
+            // Not FontVariation.width(): it requires wdth > 0, and Mono is wdth 0.
+            FontVariation.Setting(ConveyTypeAxis.Width.tag, width),
             FontVariation.Setting(ConveyTypeAxis.Serif.tag, serif),
             FontVariation.Setting(ConveyTypeAxis.Grade.tag, grade),
         ),
