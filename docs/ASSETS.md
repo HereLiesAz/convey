@@ -11,7 +11,7 @@ Both repositories vendor the same release, Azrienoch v1.3.0 (162 named instances
 `wght` 100-900, `wdth` 0-100, `SERF` 0-100, `GRAD` -50-50, GSUB `tnum`/`pnum`), the `.ttf` as the
 Compose resource and a `.woff2` wrapping the same tables for the web:
 
-| File | Repository | Bytes | Uncompressed sfnt | MD5 |
+| File | Repository | Bytes | Uncompressed sfnt | Digest |
 |---|---|---|---|---|
 | `convey/src/commonMain/composeResources/font/azrienoch_vf.ttf` | convey | 2,067,060 | 2,067,060 | SHA-256 `58ffd887f7bc0a7a2e7ce17482536c8bb359b175a81900f4073a89186f2eee88` |
 | `fonts/Azrienoch-VF.woff2` (and `demo/fonts/`) | convey-web | 594,952 | 2,067,060 | SHA-256 `f71f5ced01e78b5f62e3b83427a60ac544dd7d89800ab03f23752db8137268c7` |
