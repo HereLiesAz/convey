@@ -54,8 +54,8 @@ data class ConveyTypeAxis(val tag: String, val min: Float, val max: Float, val d
     fun clamp(value: Float): Float = value.coerceIn(min, max)
 
     companion object {
-        val Weight = ConveyTypeAxis("wght", 180f, 900f, 400f)
-        val Width = ConveyTypeAxis("wdth", 75f, 100f, 100f)
+        val Weight = ConveyTypeAxis("wght", 100f, 900f, 400f)
+        val Width = ConveyTypeAxis("wdth", 0f, 100f, 100f)
         val Serif = ConveyTypeAxis("SERF", 0f, 100f, 0f)
         val Grade = ConveyTypeAxis("GRAD", -50f, 50f, 0f)
     }
@@ -71,12 +71,21 @@ data class ConveyTypeVariation(
 
 /** A handful of named points in the axis space — starting points, not a constraint on using the axes directly via [ConveyTypeVariation]. */
 object ConveyTypePreset {
-    val Thin = ConveyTypeVariation(weight = 180f)
+    val Thin = ConveyTypeVariation(weight = 100f)
+    val ExtraLight = ConveyTypeVariation(weight = 200f)
+    val Light = ConveyTypeVariation(weight = 300f)
     val Regular = ConveyTypeVariation(weight = 400f)
     val Medium = ConveyTypeVariation(weight = 500f)
+    val SemiBold = ConveyTypeVariation(weight = 600f)
     val Bold = ConveyTypeVariation(weight = 700f)
+    val ExtraBold = ConveyTypeVariation(weight = 800f)
     val Black = ConveyTypeVariation(weight = 900f)
     val Condensed = ConveyTypeVariation(width = 75f)
+    /** `wdth` 0: every glyph on one fixed advance. */
+    val Mono = ConveyTypeVariation(width = 0f)
+    /** `SERF` 0, the default: sans. */
+    val Sans = ConveyTypeVariation(serif = 0f)
+    /** `SERF` 100: slab serif. Every weight and width exists in both, in the one font. */
     val Slab = ConveyTypeVariation(serif = 100f)
 }
 
