@@ -16,7 +16,7 @@ includeBuild("../convey")
 
 // your app's build.gradle.kts: Gradle substitutes the included build for these coordinates
 dependencies {
-    implementation("compose.conveyance:convey:0.0.0-SNAPSHOT")
+    implementation("compose.conveyance:convey:0.6.0-SNAPSHOT")
 }
 ~~~
 
@@ -42,13 +42,13 @@ dependencyResolutionManagement {
 ~~~kotlin
 // your app's build.gradle.kts
 dependencies {
-    implementation("compose.conveyance:convey:0.0.0-SNAPSHOT")
+    implementation("compose.conveyance:convey:0.6.0-SNAPSHOT")
 }
 ~~~
 
 The group is `compose.conveyance` and the artifact `convey`. A local build's version is the one in
 [`version.properties`](../version.properties) (`versionMajor.versionMinor.versionPatch`, currently
-`0.0.0`) with `-SNAPSHOT` appended; only a release build overrides it with `-PconveyVersion`. See
+`0.6.0`) with `-SNAPSHOT` appended; only a release build overrides it with `-PconveyVersion`. See
 [RELEASING.md](RELEASING.md).
 
 or from [JitPack](https://jitpack.io/#HereLiesAz/convey), with no clone at all:

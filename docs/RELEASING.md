@@ -8,7 +8,7 @@ counts compilations and is not part of the artifact version.
 
 | Build | Version |
 |---|---|
-| Any local or CI build | the file's version with `-SNAPSHOT`, for example `0.0.0-SNAPSHOT` |
+| Any local or CI build | the file's version with `-SNAPSHOT`, for example `0.6.0-SNAPSHOT` |
 | JitPack | `-PconveyVersion=$VERSION`, the tag or commit JitPack is building (see `jitpack.yml`) |
 | `publish-packages.yml` | `-PconveyVersion=<tag without the leading v>`, after the workflow checks the tag equals the file's version |
 
