@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -241,17 +242,18 @@ private fun OrbDots(color: Color) {
     }
 }
 
-/** A paper-plane arrow, drawn so the library needs no icon set. */
+/** Material's "send" glyph (the one IDEaz's pill used), as its 24-unit path, so the library needs no icon set. */
 @Composable
 private fun OrbSendGlyph(color: Color) {
     Canvas(Modifier.size(24.dp)) {
-        val w = size.width
-        val h = size.height
+        val k = size.width / 24f
         val p = Path().apply {
-            moveTo(w * 0.1f, h * 0.12f)
-            lineTo(w * 0.92f, h * 0.5f)
-            lineTo(w * 0.1f, h * 0.88f)
-            lineTo(w * 0.24f, h * 0.5f)
+            moveTo(2.01f * k, 21f * k)
+            lineTo(23f * k, 12f * k)
+            lineTo(2.01f * k, 3f * k)
+            lineTo(2f * k, 10f * k)
+            lineTo(17f * k, 12f * k)
+            lineTo(2f * k, 14f * k)
             close()
         }
         drawPath(p, color)
@@ -285,7 +287,7 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, 
                 value = text,
                 onValueChange = { text = it },
                 maxLines = 1,
-                textStyle = TextStyle(color = colors.rim),
+                textStyle = TextStyle(color = colors.rim, fontSize = MaterialTheme.typography.bodyLarge.fontSize),
                 cursorBrush = SolidColor(colors.rim),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { submit() }),
