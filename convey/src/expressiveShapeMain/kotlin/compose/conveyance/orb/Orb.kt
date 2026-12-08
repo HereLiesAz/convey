@@ -1,0 +1,385 @@
+package compose.conveyance.orb
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import compose.conveyance.ConveyWeight
+import compose.conveyance.LocalConveyGrammar
+import kotlin.math.roundToInt
+
+/**
+ * The orb: a draggable circle over a running app that stays above a sheet and the keyboard.
+ * Tapping it opens a panel of [actions]; with none, it is not drawn.
+ *
+ * Floats in a layer that fills its parent and does not handle taps, so only the orb and its panel
+ * catch touches. [sheetClearance] already includes the keyboard: a host's sheet rides it, so the
+ * orb clears the sheet and the keyboard together. Positions are start-relative (`placeRelative`),
+ * so a right-to-left layout mirrors them, and drags are flipped to match ([toLayoutDelta]).
+ *
+ * The orb knows nothing about what its buttons do. A host decides which buttons are pertinent now
+ * (the library offers no table) and maps a tapped [OrbButton.id] back to its own action.
+ *
+ * @param state where the user dropped the orb, and whether its panel is open.
+ * @param sheetClearance how far up from the bottom edge a host's sheet reaches, keyboard included.
+ * @param atFullHeight whether that sheet is at its tallest (the orb is then not drawn).
+ * @param actions the buttons to offer, hero first.
+ * @param onAction a button was tapped (or its [OrbButton.longPress] was long-pressed: that button is passed).
+ * @param onSubmitPrompt the prompt input was submitted with this non-blank text.
+ * @param prompt the button that opens the prompt input. While it is in [actions], a tap on the orb
+ * goes straight to typing: the orb is the input. `null` for an orb with no input.
+ * @param promptLongPress what a long press on the orb does while [prompt] is on offer, or `null`.
+ * @param promptHint the input's placeholder.
+ */
+@Composable
+fun OrbShell(
+    state: OrbState,
+    sheetClearance: Dp,
+    atFullHeight: Boolean,
+    actions: List<OrbButton>,
+    onAction: (OrbButton) -> Unit,
+    onSubmitPrompt: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    prompt: OrbButton? = null,
+    promptLongPress: OrbButton? = null,
+    promptHint: String = "Prompt",
+    colors: OrbColors = orbColors(),
+) {
+    val density = LocalDensity.current
+    val rtl = rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
+
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val bounds = with(density) {
+            OrbBounds(
+                widthPx = constraints.maxWidth.toFloat(),
+                heightPx = constraints.maxHeight.toFloat(),
+                orbPx = OrbDefaults.Size.toPx(),
+                marginPx = OrbDefaults.Margin.toPx(),
+                bottomClearancePx = sheetClearance.toPx(),
+            )
+        }
+        if (actions.isEmpty() || !bounds.shown(atFullHeight)) return@BoxWithConstraints
+        // The drag handler outlives a recomposition; it must see the bounds of the moment.
+        val currentBounds = rememberUpdatedState(bounds)
+        val position = state.position(bounds)
+        val gapPx = with(density) { OrbDefaults.PanelGap.toPx() }
+        val panelMaxWidthPx = with(density) { OrbDefaults.PanelMaxWidth.roundToPx() }
+        val orbPx = with(density) { OrbDefaults.Size.roundToPx() }
+
+        Layout(
+            content = {
+                // Always emits a node, empty when closed: the measure block below counts on two children.
+                OrbPanel(state, actions, onAction, colors)
+                OrbFace(
+                    state, rtl, currentBounds, colors, promptHint,
+                    onToggle = {
+                        // With the prompt on offer a tap goes straight to typing. A lone button
+                        // needs no menu: the tap does what it would do.
+                        when {
+                            state.expanded -> state.toggle()
+                            prompt != null && prompt in actions -> onAction(prompt)
+                            actions.size == 1 -> onAction(actions.single())
+                            else -> state.toggle()
+                        }
+                    },
+                    onLongPress = if (prompt != null && promptLongPress != null && prompt in actions) {
+                        { onAction(promptLongPress) }
+                    } else null,
+                    longPressLabel = promptLongPress?.label,
+                    onSubmitPrompt = onSubmitPrompt,
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { measurables, layoutConstraints ->
+            val panel = measurables[0].measure(
+                Constraints(
+                    maxWidth = minOf(layoutConstraints.maxWidth, panelMaxWidthPx),
+                    maxHeight = panelMaxHeight(bounds.heightPx, bounds.bottomClearancePx, bounds.marginPx)
+                        .toInt().coerceAtMost(layoutConstraints.maxHeight),
+                ),
+            )
+            // Closed it is the circle; with the prompt open it grows leftward into the input box.
+            val faceW = if (state.promptOpen) {
+                minOf(panelMaxWidthPx, layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt()).coerceAtLeast(orbPx)
+            } else orbPx
+            val face = measurables[1].measure(Constraints.fixed(faceW, orbPx))
+            layout(layoutConstraints.maxWidth, layoutConstraints.maxHeight) {
+                val panelAt = panelOrigin(
+                    orb = position,
+                    orbPx = bounds.orbPx,
+                    panelW = panel.width.toFloat(),
+                    panelH = panel.height.toFloat(),
+                    areaW = bounds.widthPx,
+                    bottomLimit = bounds.heightPx - bounds.bottomClearancePx,
+                    gapPx = gapPx,
+                    marginPx = bounds.marginPx,
+                )
+                panel.placeRelative(panelAt.x.roundToInt(), panelAt.y.roundToInt())
+                val faceX = (position.x + bounds.orbPx - faceW).coerceAtLeast(bounds.marginPx)
+                face.placeRelative(faceX.roundToInt(), position.y.roundToInt())
+            }
+        }
+    }
+}
+
+/**
+ * The orb itself: two dots, draggable; a tap opens the panel (or the input), a double tap does the
+ * same while the orb is faded, a long press runs [onLongPress]. With the prompt open it is a pill
+ * holding the text input, the dots (or send, once there is text) at its end: the same spot the
+ * circle occupied.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OrbFace(
+    state: OrbState,
+    rtl: State<Boolean>,
+    currentBounds: State<OrbBounds>,
+    colors: OrbColors,
+    promptHint: String,
+    onToggle: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    longPressLabel: String?,
+    onSubmitPrompt: (String) -> Unit,
+) {
+    if (state.promptOpen) {
+        OrbPromptPill(colors, promptHint, onClose = state::collapse, onSubmit = onSubmitPrompt)
+        return
+    }
+    val toggle = rememberUpdatedState(onToggle)
+    val alpha by animateFloatAsState(if (state.faded) OrbDefaults.FadedAlpha else 1f, label = "orbFade")
+    Box(
+        Modifier
+            .size(OrbDefaults.Size)
+            .alpha(alpha)
+            .clip(CircleShape)
+            .background(colors.face)
+            .border(2.dp, colors.rim, CircleShape)
+            .pointerInput(state) {
+                detectDragGestures { change, drag ->
+                    change.consume()
+                    state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
+                }
+            }
+            // Only a faded orb listens for a double tap, so a solid orb's taps never wait for one.
+            .pointerInput(state, state.faded) {
+                if (state.faded) detectTapGestures(onDoubleTap = { if (state.doubleTapOpens()) toggle.value() })
+            }
+            .combinedClickable(
+                onClickLabel = if (state.expanded) "Close actions" else "Open actions",
+                onLongClickLabel = if (onLongPress != null) longPressLabel else null,
+                role = Role.Button,
+                onClick = { if (!state.faded) onToggle() },
+                onLongClick = onLongPress?.let { long -> { if (!state.faded) long() } },
+            ),
+        contentAlignment = Alignment.Center,
+    ) { OrbDots(colors.rim) }
+}
+
+@Composable
+private fun OrbDots(color: Color) {
+    Canvas(Modifier.size(OrbDefaults.Size)) {
+        val r = size.minDimension * 0.08f
+        val dx = size.width * 0.14f
+        val c = Offset(size.width / 2, size.height / 2)
+        drawCircle(color, r, Offset(c.x - dx, c.y))
+        drawCircle(color, r, Offset(c.x + dx, c.y))
+    }
+}
+
+/** A paper-plane arrow, drawn so the library needs no icon set. */
+@Composable
+private fun OrbSendGlyph(color: Color) {
+    Canvas(Modifier.size(24.dp)) {
+        val w = size.width
+        val h = size.height
+        val p = Path().apply {
+            moveTo(w * 0.1f, h * 0.12f)
+            lineTo(w * 0.92f, h * 0.5f)
+            lineTo(w * 0.1f, h * 0.88f)
+            lineTo(w * 0.24f, h * 0.5f)
+            close()
+        }
+        drawPath(p, color)
+    }
+}
+
+/** The orb opened into a text input. Enter sends where the keyboard has a Send key; the end button also sends. */
+@Composable
+private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, onSubmit: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val submit = {
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty()) {
+            onSubmit(trimmed)
+            text = ""
+        }
+    }
+    Row(
+        Modifier
+            .fillMaxSize()
+            .clip(CircleShape)
+            .background(colors.face)
+            .border(2.dp, colors.rim, CircleShape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).padding(start = 20.dp), contentAlignment = Alignment.CenterStart) {
+            if (text.isEmpty()) Text(hint, color = colors.quiet)
+            BasicTextField(
+                value = text,
+                onValueChange = { text = it },
+                maxLines = 1,
+                textStyle = TextStyle(color = colors.rim),
+                cursorBrush = SolidColor(colors.rim),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { submit() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        }
+        Box(
+            Modifier
+                .size(OrbDefaults.Size)
+                .clip(CircleShape)
+                .clickable(
+                    onClickLabel = if (text.isBlank()) "Close prompt" else "Send",
+                    role = Role.Button,
+                    onClick = { if (text.isBlank()) onClose() else submit() },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (text.isBlank()) OrbDots(colors.rim) else OrbSendGlyph(colors.rim)
+        }
+    }
+}
+
+/**
+ * The buttons, stacked upward from the orb with nothing behind them: each is its own shape, drawn
+ * over the app. They line up with the orb's end edge.
+ */
+@Composable
+private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbButton) -> Unit, colors: OrbColors) {
+    Box {
+        if (!state.expanded) return@Box
+        // The panel is content that came to the user (they did not navigate): the grammar's "reveal".
+        val reveal = remember { Animatable(0f) }
+        val grammar = LocalConveyGrammar.current
+        val rise = with(LocalDensity.current) { OrbDefaults.PanelRise.toPx() }
+        LaunchedEffect(Unit) { reveal.animateTo(1f, grammar["reveal"]) }
+        Column(
+            Modifier
+                .graphicsLayer {
+                    alpha = reveal.value.coerceIn(0f, 1f)
+                    translationY = (1f - reveal.value) * rise
+                }
+                .verticalScroll(rememberScrollState())
+                .padding(end = (OrbDefaults.Size - OrbDefaults.ButtonSize) / 2),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            actions.forEach { action ->
+                val long = action.longPress
+                OrbButtonFace(action, colors, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } })
+            }
+        }
+    }
+}
+
+/**
+ * Heroic: filled with the hero colour. Primary: high-contrast outline. Anything quieter: grey outline.
+ * Every action is a circle with its label as the description. Drawn by hand, because a Material
+ * button consumes the press and so cannot also tell a long press.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun OrbButtonFace(action: OrbButton, colors: OrbColors, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
+    val hero = action.weight == ConveyWeight.Heroic
+    val fill = if (hero) colors.hero else colors.face
+    val ink = when {
+        action.destructive -> colors.destructive
+        hero -> colors.onHero
+        action.weight == ConveyWeight.Primary -> colors.rim
+        else -> colors.quiet
+    }
+    val rim = when {
+        hero -> colors.hero
+        action.weight == ConveyWeight.Primary -> colors.rim
+        else -> colors.quietRim
+    }
+    Box(
+        Modifier
+            .size(OrbDefaults.ButtonSize)
+            .clip(CircleShape)
+            .background(fill)
+            .border(1.dp, rim, CircleShape)
+            .semantics { contentDescription = action.label }
+            .combinedClickable(
+                onClickLabel = action.label,
+                onLongClickLabel = action.longPress?.label,
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (val icon = action.icon) {
+            is OrbIcon.Vector -> Icon(icon.image, contentDescription = null, tint = ink)
+            is OrbIcon.Draw -> icon.content(ink)
+        }
+    }
+}

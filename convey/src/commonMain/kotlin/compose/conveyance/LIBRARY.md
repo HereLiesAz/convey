@@ -602,6 +602,22 @@ compose.conveyance
 
 ---
 
+
+## The orb (`compose.conveyance.orb`, Android and desktop)
+
+Lifted from HereLiesAz/ideaz, where it was the app's whole control surface. A draggable circle over a
+running app that stays above a sheet and the keyboard; a tap opens a panel of icon-only buttons
+(`OrbButton`: id, label, `ConveyWeight`, `OrbIcon`), and with a `prompt` button on offer the orb itself
+grows into the text input. One `Heroic` button at a time is filled in the hero colour; `Primary` is a
+high-contrast outline; anything quieter a grey one. `OrbState` keeps the drop point, fade (a touch on the
+app beneath fades it; a double tap or drag restores it) and whether the panel, prompt or places list is open.
+
+The library has no action table: the host decides which buttons are pertinent now and maps a tapped
+`OrbButton.id` back to its own action. Lives in the `expressiveShape` source set (Android and desktop) with
+the expressive shapes; it needs nothing from them and moves to `commonMain` with them if the split is retired.
+Pure placement math is tested in `desktopTest` (`OrbPlacementTest`); the composables have no UI test yet and
+have not been run on a device.
+
 ## Compliance
 
 A Convey surface is compliant with the Conveyance Manifesto when the list below holds. Convey
