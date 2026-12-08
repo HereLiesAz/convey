@@ -86,6 +86,8 @@ import kotlin.math.roundToInt
  * goes straight to typing: the orb is the input. `null` for an orb with no input.
  * @param promptLongPress what a long press on the orb does while [prompt] is on offer, or `null`.
  * @param promptHint the input's placeholder.
+ * @param face what the closed orb (and the end of the open prompt while empty) shows instead of the two dots, drawn in
+ *   the rim colour: a host's app icon, say. `null` keeps the dots.
  */
 @Composable
 fun OrbShell(
@@ -100,6 +102,7 @@ fun OrbShell(
     promptLongPress: OrbButton? = null,
     promptHint: String = "Prompt",
     colors: OrbColors = orbColors(),
+    face: (@Composable (ink: Color) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val rtl = rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
@@ -143,6 +146,7 @@ fun OrbShell(
                     } else null,
                     longPressLabel = promptLongPress?.label,
                     onSubmitPrompt = onSubmitPrompt,
+                    face = face,
                 )
             },
             modifier = Modifier.fillMaxSize(),
@@ -196,9 +200,10 @@ private fun OrbFace(
     onLongPress: (() -> Unit)?,
     longPressLabel: String?,
     onSubmitPrompt: (String) -> Unit,
+    face: (@Composable (ink: Color) -> Unit)?,
 ) {
     if (state.promptOpen) {
-        OrbPromptPill(colors, promptHint, onClose = state::collapse, onSubmit = onSubmitPrompt)
+        OrbPromptPill(colors, promptHint, onClose = state::collapse, onSubmit = onSubmitPrompt, face = face)
         return
     }
     val toggle = rememberUpdatedState(onToggle)
@@ -228,7 +233,7 @@ private fun OrbFace(
                 onLongClick = onLongPress?.let { long -> { if (!state.faded) long() } },
             ),
         contentAlignment = Alignment.Center,
-    ) { OrbDots(colors.rim) }
+    ) { if (face != null) face(colors.rim) else OrbDots(colors.rim) }
 }
 
 @Composable
@@ -262,7 +267,7 @@ private fun OrbSendGlyph(color: Color) {
 
 /** The orb opened into a text input. Enter sends where the keyboard has a Send key; the end button also sends. */
 @Composable
-private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, onSubmit: (String) -> Unit) {
+private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, onSubmit: (String) -> Unit, face: (@Composable (ink: Color) -> Unit)? = null) {
     var text by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -305,7 +310,7 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, 
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            if (text.isBlank()) OrbDots(colors.rim) else OrbSendGlyph(colors.rim)
+            if (text.isNotBlank()) OrbSendGlyph(colors.rim) else if (face != null) face(colors.rim) else OrbDots(colors.rim)
         }
     }
 }
