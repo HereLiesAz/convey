@@ -264,6 +264,16 @@ compose.conveyance
 │                            it silencing a Tell after the first real operation. In-memory/
 │                            session-scoped by default, like every other registry here --
 │                            ConveyPracticeRegistry.seed() is the hook for your own persistence.
+├── ConveyInertia          — Bridges conveyance-core's derived inertia Weight (`weight.inertia`),
+│                            stake-preserving practice-decay (`conveyPracticeFloorFor`), two-voice
+│                            haptics (`ConveyHaptics` / `HapticVoice`), and zero-reflow Azrienoch
+│                            `GRAD` optical grade (`conveyOpticalGradeFor`).
+├── ConveyHabit            — Behavioral plasticity (`ConveyHabitState`): promotes repeated choices
+│                            to the new `effectiveDefault` in place, with single-step reversal and
+│                            threshold backoff so preferences are learned from use, not Settings.
+├── ConveyConscienceBridge — Bridges live convey registries into conveyance-core's `Conscience`
+│                            and `Census` (`conveyAuditFrame`, `ConveyActRegistry.toAuditFrame`,
+│                            `assertConveySurfaceClean`).
 ├── ConveyProvider         — ConveySystem root. Activates all enforcement. Takes grammar,
 │                            enforceHierarchy, strict, onViolation, motionPolicy and style. A
 │                            deprecated overload still accepts maxPrimaryWeight and ignores it:
@@ -505,6 +515,33 @@ compose.conveyance
 │   │                        it to a 28 dp Ghost strip for 10 s (press to bring it back, focus holds the
 │   │                        window, the end calls `onDismiss`); a list that starts full never shows it.
 │   │                        Jobs: Report; derived Invite, Identify, Locate.
+│   │
+│   │  Master-Detail archetype & cross-archetype substrates:
+│   ├── ConveyPleat        — Continuous in-place depth (`Folded`/`Peek`/`Full`) replacing push/pop
+│   │                        detail screens and rigid 2-pane splits.
+│   ├── ConveyBench        — Temporary side-by-side working surface (`capacity` items) replacing
+│   │                        tab-sprawl; releasing returns an item to its collection slot.
+│   ├── ConveyThread       — On-demand relational gathering (`Anchor`/`Related`/`Receded`) over
+│   │                        `ConveyThreadLink`s without switching views.
+│   ├── ConveySweep        — Whole-surface `Triage` <-> `Deep` posture shift built on
+│   │                        `ConveyNucleationHost`.
+│   ├── ConveyReturnPin    — Spatial margin tabs ordered by scroll position for half-finished work,
+│   │                        flattening away on completion.
+│   ├── ConveyBaton        — Durable-process handoff (`one-element.durable-process`): pinches off a
+│   │                        flying capsule from `conveyOrigin` to `ConveyBatonDock` once work
+│   │                        outlives its originating control.
+│   ├── ConveyTug          — Elastic blast-radius preview (`test.necessary-detail`), unified with
+│   │                        `ConveyThreadLink` via `importThreadLinks`.
+│   ├── ConveySieve        — Zero-dead-end faceted filtering with in-body yield fills, contradiction
+│   │                        escort, and atomic pivot Ghosts.
+│   ├── ConveyChemistry    — Verbs emerge from contact between `ConveyValence` reagents
+│   │                        (`ConveyReaction` arc on match, `refuse` repel on mismatch).
+│   ├── ConveyProse        — Executable living sentences (`Literal`, `Choice`, `Quantity`, `Action`)
+│   │                        replacing wizards and rule builders.
+│   ├── ConveyNucleation   — Phase-transition modes sweeping outward from the touched seed with
+│   │                        `meltThreshold` hysteresis on exit.
+│   ├── ConveyBurn         — Prescribed-burning workspace composting (`ConveyBurnEdge`): folds cold
+│   │                        underbrush into one reversible Ghost strip while leaving living items untouched.
 │   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
