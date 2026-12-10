@@ -59,22 +59,36 @@ The full argument for why is in [the Manifesto itself](https://github.com/HereLi
 the point-by-point rule → mechanism mapping for *this* implementation is in
 [LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md).
 
-## Archetypes in action
+## Demos
 
-Four universal UI archetypes rethought as interlocking 5-composable sets (rendered directly from
-Compose Desktop via [`ConveyDemoRenderTest`](convey/src/desktopTest/kotlin/compose/conveyance/foundation/ConveyDemoRenderTest.kt)):
+Animated Compose Desktop captures rendered directly from [`ConveyDemoRenderTest`](convey/src/desktopTest/kotlin/compose/conveyance/foundation/ConveyDemoRenderTest.kt) using `ConveyColor`, the Azrienoch variable font, and `ConveyMotionPolicy.Full`:
 
-### Master-Detail (`ConveyPleat`, `ConveyBench`, `ConveyThread`, `ConveySweep`, `ConveyReturnPin`)
-![Master-Detail Archetype](docs/demos/archetype-master-detail.png)
+### Kinetic Typography & Azrienoch
+![Kinetic Typography & Azrienoch](docs/demos/demo-kinetic-type.gif)
 
-### Multi-Step Commitment (`ConveyLedger`, `ConveyCheckpoint`, `ConveyStaging`, `ConveySeal`, `ConveyReceipt`)
-![Multi-Step Commitment Archetype](docs/demos/archetype-commitment.png)
+### Core Acts (`ConveyOffer`, `ConveyYield`, `ConveyReversal`)
+![Core Acts](docs/demos/demo-core-acts.gif)
 
-### Exploration & Comparison (`ConveyTradeoff`, `ConveyDelta`, `ConveyShortlist`, `ConveyLens`, `ConveyHorizonLine`)
-![Exploration & Comparison Archetype](docs/demos/archetype-exploration.png)
+### Expressive Shapes & Emphasis (`ConveyExpressiveBadge`, `ConveyExpressiveTile`, Hero-of-the-Hill)
+![Expressive Shapes & Emphasis](docs/demos/demo-expressive-morph.gif)
 
-### Authoring & Composition (`ConveyStrata`, `ConveyGraft`, `ConveyMargin`, `ConveyFidelity`, `ConveyScope`)
-![Authoring & Composition Archetype](docs/demos/archetype-authoring.png)
+### Nine-State Elements (`ConveyChip`, `ConveySwitch`, `ConveyStepper`, `ConveyField`, `ConveyNotice`)
+![Nine-State Elements](docs/demos/demo-elements.gif)
+
+### Master-Detail Archetype (`ConveyPleat`, `ConveyBench`, `ConveyReturnPin`)
+![Master-Detail Archetype](docs/demos/demo-master-detail.gif)
+
+### Multi-Step Commitment (`ConveyLedger`, `ConveyCheckpoint`, `ConveyStaging`, `ConveySeal`)
+![Multi-Step Commitment](docs/demos/demo-commitment.gif)
+
+### Exploration & Comparison (`ConveyTradeoff`, `ConveyDeltaReadout`, `ConveyShortlist`, `ConveyLensBar`, `ConveyHorizonLine`)
+![Exploration & Comparison](docs/demos/demo-exploration.gif)
+
+### Authoring & Composition (`ConveyStrata`, `ConveyMargin`, `ConveyFidelity`, `ConveyScope`)
+![Authoring & Composition](docs/demos/demo-authoring.gif)
+
+### Substrates & Spatial Layout (`ConveyTopographicalLayout`, `ConveyBatonDock`)
+![Substrates & Spatial Layout](docs/demos/demo-substrates.gif)
 
 ## The family
 
