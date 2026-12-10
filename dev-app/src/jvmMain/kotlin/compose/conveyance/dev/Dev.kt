@@ -76,6 +76,7 @@ fun main() = application {
                 ElementGallery()
                 ScrubGallery()
                 InventionsGallery()
+                ArchetypesGallery()
                 var weight by remember { mutableFloatStateOf(ConveyTypeAxis.Weight.default) }
                 var width by remember { mutableFloatStateOf(ConveyTypeAxis.Width.default) }
                 var serif by remember { mutableFloatStateOf(ConveyTypeAxis.Serif.default) }
