@@ -1,5 +1,6 @@
 package compose.conveyance.foundation
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,6 +115,7 @@ fun <T> ConveyBench(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .animateContentSize()
             .conveyEmploymentOf(
                 declared = ConveyBenchDeclaredJobs,
                 derived = ConveyBenchDerivedJobs,

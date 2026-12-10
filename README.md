@@ -59,6 +59,23 @@ The full argument for why is in [the Manifesto itself](https://github.com/HereLi
 the point-by-point rule → mechanism mapping for *this* implementation is in
 [LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md).
 
+## Archetypes in action
+
+Four universal UI archetypes rethought as interlocking 5-composable sets (rendered directly from
+Compose Desktop via [`ConveyDemoRenderTest`](convey/src/desktopTest/kotlin/compose/conveyance/foundation/ConveyDemoRenderTest.kt)):
+
+### Master-Detail (`ConveyPleat`, `ConveyBench`, `ConveyThread`, `ConveySweep`, `ConveyReturnPin`)
+![Master-Detail Archetype](docs/demos/archetype-master-detail.png)
+
+### Multi-Step Commitment (`ConveyLedger`, `ConveyCheckpoint`, `ConveyStaging`, `ConveySeal`, `ConveyReceipt`)
+![Multi-Step Commitment Archetype](docs/demos/archetype-commitment.png)
+
+### Exploration & Comparison (`ConveyTradeoff`, `ConveyDelta`, `ConveyShortlist`, `ConveyLens`, `ConveyHorizonLine`)
+![Exploration & Comparison Archetype](docs/demos/archetype-exploration.png)
+
+### Authoring & Composition (`ConveyStrata`, `ConveyGraft`, `ConveyMargin`, `ConveyFidelity`, `ConveyScope`)
+![Authoring & Composition Archetype](docs/demos/archetype-authoring.png)
+
 ## The family
 
 Three repositories, versioned independently:

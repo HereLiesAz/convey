@@ -168,31 +168,37 @@ fun <T> ConveyBurnEdge(
     val shape = RoundedCornerShape(12.dp)
     val announcement = conveyBurnAnnouncement(count)
 
-    Box(
-        modifier = modifier
-            .conveyEmploymentOf(
-                declared = ConveyBurnDeclaredJobs,
-                derived = ConveyBurnDerivedJobs,
-                ambient = false,
-            )
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, LocalContentColor.current.copy(alpha = 0.35f), shape)
-            .clickable {
-                val restored = state.restoreAll()
-                if (restored.isNotEmpty()) onRestore(restored)
-            }
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = announcement
-            }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+    androidx.compose.animation.AnimatedVisibility(
+        visible = count > 0,
+        enter = androidx.compose.animation.expandVertically(),
+        exit = androidx.compose.animation.shrinkVertically(),
     ) {
-        val noun = if (count == 1) "cold item" else "cold items"
-        Text(
-            text = "$count $noun composted · Restore",
-            fontSize = 13.sp,
-        )
+        Box(
+            modifier = modifier
+                .conveyEmploymentOf(
+                    declared = ConveyBurnDeclaredJobs,
+                    derived = ConveyBurnDerivedJobs,
+                    ambient = false,
+                )
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .border(1.dp, LocalContentColor.current.copy(alpha = 0.35f), shape)
+                .clickable {
+                    val restored = state.restoreAll()
+                    if (restored.isNotEmpty()) onRestore(restored)
+                }
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = announcement
+                }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        ) {
+            val noun = if (count == 1) "cold item" else "cold items"
+            Text(
+                text = "$count $noun composted · Restore",
+                fontSize = 13.sp,
+            )
+        }
     }
 }
