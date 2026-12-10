@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -38,15 +39,20 @@ class ConveyDemoRenderTest {
         outDir.mkdirs()
         val scene = ImageComposeScene(width = width, height = height) {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                ConveySystem(motionPolicy = ConveyMotionPolicy.Rest) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0xFF14141C))
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        content()
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color(0xFF14141C),
+                    contentColor = Color(0xFFF2F2F7),
+                ) {
+                    ConveySystem(motionPolicy = ConveyMotionPolicy.Rest) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            content()
+                        }
                     }
                 }
             }
