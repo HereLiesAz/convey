@@ -168,6 +168,25 @@ class ConveyTugState {
 
     fun dependentsOf(parentId: String): List<ConveyTugLink> =
         links.values.filter { it.parentId == parentId }
+
+    /**
+     * Imports relational links from a [ConveyThreadState] graph so gathering ([ConveyThread]) and
+     * cascade impact preview ([ConveyTug]) share one single source of truth.
+     */
+    fun importThreadLinks(
+        threadLinks: List<ConveyThreadLink>,
+        labelOf: (String) -> String = { it },
+    ) {
+        threadLinks.forEach { link ->
+            registerDependent(
+                ConveyTugLink(
+                    dependentId = link.toId,
+                    parentId = link.fromId,
+                    label = labelOf(link.toId),
+                ),
+            )
+        }
+    }
 }
 
 /** Remembers a [ConveyTugState] across recompositions. */
