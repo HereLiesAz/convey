@@ -555,6 +555,18 @@ compose.conveyance
 │   ├── ConveyReceipt      — Living post-commit Subject (`ConveyReceiptState`): folds in place once
 │   │                        sealed, carrying live status and reversal without a dead receipt screen.
 │   │
+│   │  Exploration / Comparison / Discovery archetype (Catalog / Search / Travel / Packages):
+│   ├── ConveyTradeoff     — Multi-axis live ranking (`ConveyTradeoffState`): tilt axis weights to
+│   │                        re-rank in place and surface each item's winning edge.
+│   ├── ConveyDelta        — Baseline-relative comparison (`ConveyDeltaReadout`, `conveyDeltaText`):
+│   │                        expresses specs relative to a chosen anchor ("-$40", "+12 min", "Same").
+│   ├── ConveyShortlist    — Live convergence pool (`ConveyShortlistState`): narrow candidates in
+│   │                        place with 10 s reversible Ghosts on knockout.
+│   ├── ConveyLens         — Whole-catalog attribute spotlight (`ConveyLensBar`, `conveyLensAttribute`):
+│   │                        brings one spec forward across all visible items simultaneously.
+│   ├── ConveyHorizonLine  — Adjustable cut-off bar (`ConveyHorizonLineState`): compresses items below
+│   │                        the bar into a calm tail that unfolds in place without pagination.
+│   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
 │   │  Yielding, Settled, Refused, Residue -- plus `ConveyLabels` for the words, a `ConveyStyle`
