@@ -543,6 +543,18 @@ compose.conveyance
 │   ├── ConveyBurn         — Prescribed-burning workspace composting (`ConveyBurnEdge`): folds cold
 │   │                        underbrush into one reversible Ghost strip while leaving living items untouched.
 │   │
+│   │  Multi-Step Commitment archetype (Checkout / Deploy / Booking / Approvals):
+│   ├── ConveyLedger       — Live running consequence spine (`ConveyLedgerState`) updated in place
+│   │                        on every choice, replacing blind "Step 1 of 5" rails.
+│   ├── ConveyCheckpoint   — Non-linear gate-aware stages (`ConveyCheckpointState`): open in any
+│   │                        order, compress satisfied stages to their committed fact, escort to unmet.
+│   ├── ConveyStaging      — Partial readiness and hold-back (`ConveyStagingState`): ready items
+│   │                        commit immediately while blocked items detach beside their gate.
+│   ├── ConveySeal         — Inertia-derived commitment gesture (`conveySealDurationMillis`): press
+│   │                        duration scales with core `Act.weight` and `Act.reversible`.
+│   ├── ConveyReceipt      — Living post-commit Subject (`ConveyReceiptState`): folds in place once
+│   │                        sealed, carrying live status and reversal without a dead receipt screen.
+│   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
 │   │  Yielding, Settled, Refused, Residue -- plus `ConveyLabels` for the words, a `ConveyStyle`
