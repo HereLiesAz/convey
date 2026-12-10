@@ -1,11 +1,13 @@
 package compose.conveyance.foundation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -19,11 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.SubjectId
@@ -31,23 +30,37 @@ import compose.conveyance.ConveyKineticSentence
 import compose.conveyance.ConveyKineticText
 import compose.conveyance.ConveyLife
 import compose.conveyance.ConveyMotionPolicy
+import compose.conveyance.ConveyShapeSet
+import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveySvoScene
 import compose.conveyance.ConveySystem
+import compose.conveyance.ConveyTone
 import compose.conveyance.ConveyWeight
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyExpressiveShape
-import compose.conveyance.tokens.ConveyTypeAxis
+import compose.conveyance.tokens.ConveyShape
+import compose.conveyance.tokens.ConveySize
+import compose.conveyance.tokens.ConveyTypePreset
 import compose.conveyance.tokens.ConveyTypeVariation
+import compose.conveyance.tokens.conveyExpressiveType
 import compose.conveyance.tokens.conveyTypeFontFamily
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Renders animated GIF demos of the entire Convey library into `docs/demos/` using Convey's
- * own visual design language (`ConveyColor` dark tonal palette, Azrienoch variable font,
- * `ConveyMotionPolicy.Full`).
+ * Renders animated GIF demos of the entire Convey library into `docs/demos/`, strictly using
+ * Convey's full visual design language:
+ * - `ConveyStyle` (`ConveyTone`, `ConveyShapeSet`, `ConveyDensity`)
+ * - `ConveyColor` tonal surface elevation & semantic emphasis roles
+ * - `ConveySize` curated spacing & component-size ladder
+ * - `ConveyShape` & `ConveyExpressiveShape` polygon vocabulary
+ * - `ConveyExpressiveType` 15-step scale paired with Azrienoch (`conveyTypeFontFamily`)
+ * - `ConveyMotionPolicy.Full`
  */
 class ConveyDemoRenderTest {
 
@@ -83,9 +96,10 @@ class ConveyDemoRenderTest {
     private fun renderAnimatedGif(
         name: String,
         width: Int = 720,
-        height: Int = 400,
+        height: Int = 420,
         frames: Int = 36,
-        frameDelayMs: Int = 70,
+        frameDelayMs: Int = 75,
+        style: ConveyStyle = ConveyStyle(),
         onFrame: (Int) -> Unit = {},
         content: @Composable (frame: Int) -> Unit,
     ) {
@@ -102,12 +116,12 @@ class ConveyDemoRenderTest {
                     color = ConveyColor.Surface,
                     contentColor = ConveyColor.OnSurface,
                 ) {
-                    ConveySystem(motionPolicy = ConveyMotionPolicy.Full) {
+                    ConveySystem(motionPolicy = ConveyMotionPolicy.Full, style = style) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                .padding(ConveySize.Large),
+                            verticalArrangement = Arrangement.spacedBy(ConveySize.Medium),
                         ) {
                             content(currentFrame)
                         }
@@ -148,57 +162,77 @@ class ConveyDemoRenderTest {
     }
 
     @Composable
-    private fun DemoHeader(title: String, subtitle: String) {
-        val azrienoch = conveyTypeFontFamily(ConveyTypeVariation(weight = 600f, width = 100f))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    private fun DemoHeader(eyebrow: String, title: String) {
+        val azTitle = conveyTypeFontFamily(ConveyTypePreset.SemiBold)
+        val azMono = conveyTypeFontFamily(ConveyTypePreset.Mono)
+        val type = conveyExpressiveType(azTitle)
+        val monoType = conveyExpressiveType(azMono)
+        Column(verticalArrangement = Arrangement.spacedBy(ConveySize.XSmall)) {
+            Text(
+                text = eyebrow.uppercase(),
+                style = monoType.labelSmall.copy(color = ConveyColor.OnSurfaceVariant),
+            )
             Text(
                 text = title,
-                style = TextStyle(
-                    color = ConveyColor.Primary,
-                    fontSize = 20.sp,
-                    fontFamily = azrienoch,
-                ),
+                style = type.titleLarge.copy(color = ConveyColor.OnSurface),
             )
-            Text(
-                text = subtitle,
-                style = TextStyle(
-                    color = ConveyColor.OnSurfaceVariant,
-                    fontSize = 12.sp,
-                ),
-            )
+        }
+    }
+
+    @Composable
+    private fun TonalStage(
+        modifier: Modifier = Modifier,
+        content: @Composable () -> Unit,
+    ) {
+        val surfaceShape = LocalConveyStyle.current.shape.surface
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(surfaceShape)
+                .background(ConveyColor.SurfaceContainerLow)
+                .padding(ConveySize.Medium),
+        ) {
+            content()
         }
     }
 
     @Test
     fun renderAllAnimatedDemos() {
-        // 1. Kinetic Typography & Azrienoch
-        renderAnimatedGif("demo-kinetic-type", frames = 36, frameDelayMs = 70) { frame ->
-            val phase = frame / 35f
-            val wght = 200f + 700f * kotlin.math.sin(phase * kotlin.math.PI).toFloat()
-            val az = conveyTypeFontFamily(ConveyTypeVariation(weight = wght, width = 100f))
-            DemoHeader("Kinetic Typography & Azrienoch", "Variable axes · ConveyKineticText · ConveyKineticSentence · ConveySvoScene")
-            Text(
-                text = "Azrienoch",
-                style = TextStyle(color = ConveyColor.OnSurface, fontSize = 36.sp, fontFamily = az),
+        // 1. Kinetic Typography & Azrienoch (all 4 axes + KineticText + KineticSentence + SvoScene)
+        renderAnimatedGif("demo-kinetic-type", frames = 36, frameDelayMs = 75) { frame ->
+            val phase = sin((frame / 35f) * PI).toFloat()
+            val azLive = conveyTypeFontFamily(
+                ConveyTypeVariation(
+                    weight = 200f + 700f * phase,
+                    width = 100f - 40f * phase,
+                    serif = 100f * phase,
+                ),
             )
-            ConveyKineticText(
-                text = "CONVEY",
-                idle = ConveyLife.Wobble(period = 2400L),
-                triggerKey = frame / 18,
-                style = TextStyle(color = ConveyColor.Primary, fontSize = 28.sp),
-            )
-            ConveyKineticSentence(
-                text = "The cheetah sprints and pounces",
-                style = TextStyle(color = ConveyColor.OnSurface, fontSize = 18.sp),
-            )
-            ConveySvoScene(
-                sentence = "The cheetah hunts the gazelle",
-                style = TextStyle(color = ConveyColor.Tertiary, fontSize = 18.sp),
-                sceneWidth = 220.dp,
-            )
+            val type = conveyExpressiveType(azLive)
+            DemoHeader("Azrienoch · wght / wdth / SERF / GRAD", "Kinetic Typography & Verb Physics")
+            TonalStage {
+                Column(verticalArrangement = Arrangement.spacedBy(ConveySize.Small)) {
+                    Text("Azrienoch", style = type.displaySmall.copy(color = ConveyColor.OnSurface))
+                    ConveyKineticText(
+                        text = "CONVEY",
+                        idle = ConveyLife.Wobble(period = 2400L),
+                        triggerKey = frame / 18,
+                        style = type.headlineSmall.copy(color = ConveyColor.Primary),
+                    )
+                    ConveyKineticSentence(
+                        text = "The cheetah sprints and pounces",
+                        style = type.titleMedium.copy(color = ConveyColor.OnSurface),
+                    )
+                    ConveySvoScene(
+                        sentence = "The cheetah hunts the gazelle",
+                        style = type.titleMedium.copy(color = ConveyColor.Tertiary),
+                        sceneWidth = ConveySize.Hero * 2,
+                    )
+                }
+            }
         }
 
-        // 2. Core Acts: Offer, Yield, Reversal
+        // 2. Core Acts: Offer, Yield & Reversal
         val revState = ConveyReversalState(listOf("Draft #41 — Q4 Roadmap"), windowMillis = 60_000L, scope = null, onCommit = {})
         renderAnimatedGif(
             name = "demo-core-acts",
@@ -209,82 +243,98 @@ class ConveyDemoRenderTest {
                 if (f == 30) revState.restore()
             },
         ) { frame ->
+            val az = conveyTypeFontFamily(ConveyTypePreset.Regular)
+            val type = conveyExpressiveType(az)
             val offerPhase = when {
                 frame < 10 -> ConveyOfferPhase.Invite
                 frame < 24 -> ConveyOfferPhase.Progress
                 else -> ConveyOfferPhase.Success
             }
             val offerState = if (offerPhase == ConveyOfferPhase.Progress) ConveyState.Yielding else ConveyState.Rest
-            DemoHeader("Core Acts · Offer, Yield & Reversal", "In-place deformation under load + reversible residue instead of dialogs")
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                ConveyOffer(
-                    purpose = "Send invoice",
-                    weight = ConveyWeight.Primary,
-                    phase = offerPhase,
-                    state = offerState,
-                    onInvoke = {},
-                ) { p ->
-                    Text(
-                        when (p) {
-                            ConveyOfferPhase.Invite -> "Send Invoice"
-                            ConveyOfferPhase.Progress -> "Sending…"
-                            ConveyOfferPhase.Success -> "Sent ✓"
-                            ConveyOfferPhase.Failure -> "Retry"
-                            ConveyOfferPhase.Interrupted -> "Cancelled"
-                        },
-                        color = ConveyColor.OnPrimaryContainer,
-                    )
+            DemoHeader("ConveyOffer · ConveyYield · ConveyReversal", "In-Place Load & Reversible Residue")
+            TonalStage {
+                Column(verticalArrangement = Arrangement.spacedBy(ConveySize.Medium)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(ConveySize.Medium), verticalAlignment = Alignment.CenterVertically) {
+                        ConveyOffer(
+                            purpose = "Send invoice",
+                            weight = ConveyWeight.Primary,
+                            phase = offerPhase,
+                            state = offerState,
+                            onInvoke = {},
+                        ) { p ->
+                            Text(
+                                when (p) {
+                                    ConveyOfferPhase.Invite -> "Send Invoice"
+                                    ConveyOfferPhase.Progress -> "Sending…"
+                                    ConveyOfferPhase.Success -> "Sent ✓"
+                                    ConveyOfferPhase.Failure -> "Retry"
+                                    ConveyOfferPhase.Interrupted -> "Cancelled"
+                                },
+                                style = type.labelLarge.copy(color = ConveyColor.OnPrimaryContainer),
+                            )
+                        }
+                        ConveyExpressiveOffer(
+                            purpose = "Publish release",
+                            weight = ConveyWeight.Heroic,
+                            phase = offerPhase,
+                            onInvoke = {},
+                        ) { p ->
+                            Text(
+                                if (p == ConveyOfferPhase.Progress) "Publishing…" else "Publish 0.6.0",
+                                style = type.labelLarge.copy(color = ConveyColor.OnPrimary),
+                            )
+                        }
+                    }
+                    ConveyReversal(item = "Draft #41 — Q4 Roadmap", state = revState) {
+                        Text(
+                            "Draft #41 — Q4 Roadmap",
+                            style = type.bodyLarge.copy(color = ConveyColor.OnSurface),
+                        )
+                    }
                 }
-                ConveyExpressiveOffer(
-                    purpose = "Publish release",
-                    weight = ConveyWeight.Heroic,
-                    phase = offerPhase,
-                    onInvoke = {},
-                ) { p ->
-                    Text(
-                        if (p == ConveyOfferPhase.Progress) "Publishing…" else "Publish 0.6.0",
-                        color = ConveyColor.OnPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-            ConveyReversal(
-                item = "Draft #41 — Q4 Roadmap",
-                state = revState,
-            ) {
-                Text("Draft #41 — Q4 Roadmap (collapses to in-place residue)", color = ConveyColor.OnSurface)
             }
         }
 
-        // 3. Expressive Shapes, Morph & Emphasis
+        // 3. Expressive Shapes, ConveyStyle & Hero-of-the-Hill Emphasis
         renderAnimatedGif("demo-expressive-morph", frames = 36, frameDelayMs = 80) { frame ->
             val secondHero = frame in 12..25
             val tileWeight = if (secondHero) ConveyWeight.Primary else ConveyWeight.Heroic
-            DemoHeader("Expressive Shapes & Emphasis", "Hero-of-the-Hill demotion · ConveyExpressiveBadge · ConveyExpressiveTile")
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                ConveyExpressiveBadge(
-                    label = "9",
-                    shapeName = "cookie9Sided",
-                    weight = ConveyWeight.Heroic,
-                )
-                if (secondHero) {
-                    ConveyExpressiveBadge(
-                        label = "2",
-                        shapeName = "clover4Leaf",
-                        weight = ConveyWeight.Heroic,
-                    )
+            DemoHeader("ConveyExpressiveShape · ConveyWeight", "Expressive Polygons & Hero-of-the-Hill Demotion")
+            TonalStage {
+                Column(verticalArrangement = Arrangement.spacedBy(ConveySize.Medium)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(ConveySize.Medium), verticalAlignment = Alignment.CenterVertically) {
+                        ConveyExpressiveBadge(label = "9", shapeName = "cookie9Sided", weight = ConveyWeight.Heroic)
+                        if (secondHero) {
+                            ConveyExpressiveBadge(label = "2", shapeName = "clover4Leaf", weight = ConveyWeight.Heroic)
+                        }
+                        ConveyExpressiveTile(
+                            label = if (secondHero) "Contested" else "Singular Hero",
+                            shapeName = "clamShell",
+                            subtitle = if (secondHero) "Outline demotes one rung" else "Full Primary role",
+                            weight = tileWeight,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(ConveySize.Small)) {
+                        for (shapeName in listOf("sunny", "pill", "heart", "burst", "cookie9Sided", "clover4Leaf")) {
+                            Box(
+                                modifier = Modifier
+                                    .size(ConveySize.Component.FabSmall)
+                                    .clip(ConveyExpressiveShape.shapeOf(shapeName))
+                                    .background(if (secondHero) ConveyColor.SecondaryContainer else ConveyColor.PrimaryContainer),
+                            )
+                        }
+                    }
                 }
-                ConveyExpressiveTile(
-                    label = if (secondHero) "Contested" else "Singular Hero",
-                    shapeName = "clamShell",
-                    subtitle = if (secondHero) "Outline demotes one rung" else "Full Primary emphasis role",
-                    weight = tileWeight,
-                )
             }
         }
 
-        // 4. Nine-State Elements
-        renderAnimatedGif("demo-elements", frames = 36, frameDelayMs = 90) { frame ->
+        // 4. Nine-State Elements (ConveyTone.Mono inversion + Pill shape family)
+        renderAnimatedGif(
+            name = "demo-elements",
+            frames = 36,
+            frameDelayMs = 90,
+            style = ConveyStyle(tone = ConveyTone.Mono, shape = ConveyShapeSet.Pill),
+        ) { frame ->
             val cycleStates = listOf(ConveyState.Rest, ConveyState.Yielding, ConveyState.Settled, ConveyState.Refused)
             val state = cycleStates[(frame / 9) % cycleStates.size]
             val labels = ConveyLabels(
@@ -294,14 +344,18 @@ class ConveyDemoRenderTest {
                 refused = "Name is empty",
                 residue = "Removed",
             )
-            DemoHeader("Nine-State Elements", "ConveyChip · ConveySwitch · ConveyStepper · ConveyField · ConveyNotice")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                ConveyChip(label = { Text(state.name) }, selected = true, state = state, labels = labels, onClick = {})
-                ConveySwitch(checked = frame % 18 >= 9, onCheckedChange = {}, state = state, labels = labels, contentDescription = "Toggle")
-                ConveyStepper(value = 2 + (frame / 9) % 3, onValueChange = {}, state = state, labels = labels, range = 0..5)
+            DemoHeader("ConveyStyle(Mono, Pill) · ConveyState", "Nine-State Elements in Motion")
+            TonalStage {
+                Column(verticalArrangement = Arrangement.spacedBy(ConveySize.Small)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(ConveySize.Small), verticalAlignment = Alignment.CenterVertically) {
+                        ConveyChip(label = { Text(state.name) }, selected = true, state = state, labels = labels, onClick = {})
+                        ConveySwitch(checked = frame % 18 >= 9, onCheckedChange = {}, state = state, labels = labels, contentDescription = "Toggle")
+                        ConveyStepper(value = 2 + (frame / 9) % 3, onValueChange = {}, state = state, labels = labels, range = 0..5)
+                    }
+                    ConveyField(value = if (state == ConveyState.Refused) "" else "Azrienoch", onValueChange = {}, label = "Typeface", state = state, labels = labels)
+                    ConveyNotice(state = state, labels = labels, actionLabel = "Fix", onAction = {})
+                }
             }
-            ConveyField(value = if (state == ConveyState.Refused) "" else "Azrienoch", onValueChange = {}, label = "Typeface", state = state, labels = labels)
-            ConveyNotice(state = state, labels = labels, actionLabel = "Fix", onAction = {})
         }
 
         // 5. Master-Detail Archetype
@@ -316,29 +370,32 @@ class ConveyDemoRenderTest {
             frames = 36,
             frameDelayMs = 80,
             onFrame = { f ->
-                val depth = when {
-                    f < 10 -> ConveyPleatDepth.Folded
-                    f < 22 -> ConveyPleatDepth.Peek
-                    else -> ConveyPleatDepth.Full
-                }
-                pleatState.setDepth("m1", depth)
+                pleatState.setDepth(
+                    "m1",
+                    when {
+                        f < 10 -> ConveyPleatDepth.Folded
+                        f < 22 -> ConveyPleatDepth.Peek
+                        else -> ConveyPleatDepth.Full
+                    },
+                )
             },
         ) {
-            DemoHeader("Master-Detail Archetype", "ConveyPleat (Folded → Peek → Full) · ConveyBench · ConveyReturnPin")
-            ConveyBench(benchState, itemContent = { item, _ -> Text(item.label, fontSize = 13.sp, color = ConveyColor.OnSurface) })
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val type = conveyExpressiveType(conveyTypeFontFamily(ConveyTypePreset.Regular))
+            DemoHeader("ConveyPleat · ConveyBench · ConveyReturnPin", "Master-Detail Without Screen Switching")
+            ConveyBench(benchState, itemContent = { item, _ -> Text(item.label, style = type.labelMedium.copy(color = ConveyColor.OnSurface)) })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ConveySize.Small)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ConveySize.Small)) {
                     ConveyPleat(
                         id = "m1",
                         state = pleatState,
-                        header = { Text("Invoice #41 — Maya", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ConveyColor.OnSurface) },
-                        peek = { Text("Awaiting wire confirmation", fontSize = 12.sp, color = ConveyColor.OnSurfaceVariant) },
-                        full = { Text("Unfolded in place — surrounding rows remain visible above and below.", fontSize = 13.sp, color = ConveyColor.OnSurface) },
+                        header = { Text("Invoice #41 — Maya", style = type.titleSmall.copy(color = ConveyColor.OnSurface)) },
+                        peek = { Text("Awaiting wire confirmation", style = type.bodySmall.copy(color = ConveyColor.OnSurfaceVariant)) },
+                        full = { Text("Unfolded in place — surrounding rows remain visible above and below.", style = type.bodyMedium.copy(color = ConveyColor.OnSurface)) },
                     )
                     ConveyPleat(
                         id = "m2",
                         state = pleatState,
-                        header = { Text("Release 0.6.0 notes", fontSize = 14.sp, color = ConveyColor.OnSurfaceVariant) },
+                        header = { Text("Release 0.6.0 notes", style = type.titleSmall.copy(color = ConveyColor.OnSurfaceVariant)) },
                         peek = {},
                         full = {},
                     )
@@ -369,17 +426,18 @@ class ConveyDemoRenderTest {
             frames = 36,
             frameDelayMs = 80,
             onFrame = { f ->
-                if (f == 12) ledgerState.put(ConveyLedgerEntry("ship", "Overnight", "\$85"))
-                if (f == 12) ledgerState.put(ConveyLedgerEntry("tot", "Total", "\$485", emphasized = true))
+                if (f == 12) {
+                    ledgerState.put(ConveyLedgerEntry("ship", "Overnight", "\$85"))
+                    ledgerState.put(ConveyLedgerEntry("tot", "Total", "\$485", emphasized = true))
+                }
                 if (f == 0) {
                     ledgerState.put(ConveyLedgerEntry("ship", "2-Day Delivery", "\$50"))
                     ledgerState.put(ConveyLedgerEntry("tot", "Total", "\$450", emphasized = true))
                 }
-                val prog = ((f - 16).coerceIn(0, 16)) / 16f
-                sealState.updateProgress(prog)
+                sealState.updateProgress(((f - 16).coerceIn(0, 16)) / 16f)
             },
         ) {
-            DemoHeader("Multi-Step Commitment", "ConveyLedger · ConveyCheckpoint · ConveyStaging · ConveySeal")
+            DemoHeader("ConveyLedger · ConveyCheckpoint · ConveyStaging · ConveySeal", "Multi-Step Commitment")
             ConveyLedger(ledgerState)
             ConveyCheckpoint(
                 stage = ConveyCheckpointStage("addr", "Destination", satisfied = true, committedSummary = "Portland, OR"),
@@ -413,9 +471,9 @@ class ConveyDemoRenderTest {
                 lensState.focus(when { f < 12 -> "Price"; f < 24 -> "Speed"; else -> "Rating" })
             },
         ) {
-            DemoHeader("Exploration & Comparison", "ConveyTradeoff · ConveyDeltaReadout · ConveyShortlist · ConveyLensBar")
+            DemoHeader("ConveyTradeoff · ConveyDelta · ConveyShortlist · ConveyLens", "Exploration & Comparison")
             ConveyTradeoff(tradeoffState)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ConveySize.Small)) {
                 ConveyDeltaReadout(candidate = 160f, baseline = 200f, prefix = "\$")
                 ConveyDeltaReadout(candidate = 42f, baseline = 30f, suffix = " min")
             }
@@ -443,23 +501,25 @@ class ConveyDemoRenderTest {
                 fidelityState.adjustTo(if (f in 16..30) 0f else 1f)
             },
         ) {
-            DemoHeader("Authoring & Composition", "ConveyStrata · ConveyMargin · ConveyFidelity · ConveyScope")
+            val type = conveyExpressiveType(conveyTypeFontFamily(ConveyTypePreset.Regular))
+            val mono = conveyExpressiveType(conveyTypeFontFamily(ConveyTypePreset.Mono))
+            DemoHeader("ConveyStrata · ConveyMargin · ConveyFidelity · ConveyScope", "Authoring & Composition")
             ConveyScopeBlock("intro", landmark = "§1 Introduction (landmark)", state = scopeState) {}
             ConveyMargin(
                 blockId = "p1",
                 notes = listOf(ConveyMarginNote("n1", "Az", "Parts vertically in place — zero yellow highlight soup.")),
                 state = marginState,
             ) {
-                ConveyStrata(strataState, content = { layer -> Text(layer.value, fontSize = 14.sp, color = ConveyColor.OnSurface) })
+                ConveyStrata(strataState, content = { layer -> Text(layer.value, style = type.bodyMedium.copy(color = ConveyColor.OnSurface)) })
             }
             ConveyFidelity(
                 state = fidelityState,
-                raw = { Text("## Raw markdown source peeked in place", fontSize = 13.sp, color = ConveyColor.Primary) },
-                rendered = { Text("Rendered heading", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ConveyColor.OnSurface) },
+                raw = { Text("## Raw markdown source peeked in place", style = mono.bodyMedium.copy(color = ConveyColor.Primary)) },
+                rendered = { Text("Rendered heading", style = type.titleMedium.copy(color = ConveyColor.OnSurface)) },
             )
         }
 
-        // 9. Substrates: Topographical Layout & Baton Dock
+        // 9. Substrates & Spatial Layout: TopographicalLayout + BatonDock
         val batonState = ConveyBatonState()
         renderAnimatedGif(
             name = "demo-substrates",
@@ -475,15 +535,20 @@ class ConveyDemoRenderTest {
                 if (f == 26) batonState.complete("job1", detail = "Uploaded 0.6.0")
             },
         ) {
-            DemoHeader("Substrates & Spatial Layout", "ConveyTopographicalLayout · ConveyBatonDock (async handoff)")
-            ConveyTopographicalLayout(
-                text = "The leaves fell to the ground",
-                style = TextStyle(color = ConveyColor.OnSurface, fontSize = 18.sp),
-            )
-            ConveyTopographicalLayout(
-                text = "The balloon rose into the sky",
-                style = TextStyle(color = ConveyColor.Primary, fontSize = 18.sp),
-            )
+            val type = conveyExpressiveType(conveyTypeFontFamily(ConveyTypePreset.Regular))
+            DemoHeader("ConveyTopographicalLayout · ConveyBatonDock", "Spatial Typography & Async Handoff")
+            TonalStage {
+                Column(verticalArrangement = Arrangement.spacedBy(ConveySize.Medium)) {
+                    ConveyTopographicalLayout(
+                        text = "The leaves fell to the ground",
+                        style = type.titleMedium.copy(color = ConveyColor.OnSurface),
+                    )
+                    ConveyTopographicalLayout(
+                        text = "The balloon rose into the sky",
+                        style = type.titleMedium.copy(color = ConveyColor.Primary),
+                    )
+                }
+            }
             ConveyBatonDock(state = batonState)
         }
     }
