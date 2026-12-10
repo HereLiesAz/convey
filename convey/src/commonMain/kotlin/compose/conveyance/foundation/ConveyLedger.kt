@@ -130,12 +130,17 @@ fun ConveyLedger(
                     fontSize = if (entry.emphasized) 14.sp else 12.sp,
                     fontWeight = if (entry.emphasized) FontWeight.SemiBold else FontWeight.Normal,
                 )
-                Text(
-                    text = entry.value,
-                    fontSize = if (entry.emphasized) 15.sp else 13.sp,
-                    fontWeight = if (entry.emphasized) FontWeight.Bold else FontWeight.Medium,
-                    color = if (entry.emphasized) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                )
+                androidx.compose.animation.AnimatedContent(
+                    targetState = entry.value,
+                    label = "conveyLedgerValue",
+                ) { currentVal ->
+                    Text(
+                        text = currentVal,
+                        fontSize = if (entry.emphasized) 15.sp else 13.sp,
+                        fontWeight = if (entry.emphasized) FontWeight.Bold else FontWeight.Medium,
+                        color = if (entry.emphasized) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    )
+                }
             }
         }
     }

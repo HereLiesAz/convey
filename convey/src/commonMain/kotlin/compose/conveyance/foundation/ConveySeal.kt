@@ -129,6 +129,12 @@ fun ConveySeal(
     val fill = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
     val border = MaterialTheme.colorScheme.primary
 
+    val animatedProgress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = state.progress,
+        animationSpec = compose.conveyance.LocalConveyGrammar.current["confirm"],
+        label = "conveySealProgress",
+    )
+
     Box(
         modifier = modifier
             .conveyEmploymentOf(
@@ -139,11 +145,11 @@ fun ConveySeal(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .drawBehind {
-                if (state.progress > 0f) {
+                if (animatedProgress > 0f) {
                     drawRect(
                         color = fill,
                         topLeft = Offset.Zero,
-                        size = Size(size.width * state.progress, size.height),
+                        size = Size(size.width * animatedProgress, size.height),
                     )
                 }
             }

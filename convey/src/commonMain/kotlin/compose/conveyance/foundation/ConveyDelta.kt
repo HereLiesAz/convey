@@ -106,20 +106,22 @@ fun ConveyDeltaReadout(
     }
     val shape = RoundedCornerShape(6.dp)
 
-    Text(
-        text = text,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        color = color,
-        modifier = modifier
-            .conveyEmploymentOf(
-                declared = ConveyDeltaDeclaredJobs,
-                derived = ConveyDeltaDerivedJobs,
-                ambient = false,
-            )
-            .clip(shape)
-            .border(1.dp, color.copy(alpha = 0.35f), shape)
-            .semantics { contentDescription = text }
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-    )
+    androidx.compose.animation.AnimatedContent(targetState = text, label = "conveyDeltaText") { labelText ->
+        Text(
+            text = labelText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = color,
+            modifier = modifier
+                .conveyEmploymentOf(
+                    declared = ConveyDeltaDeclaredJobs,
+                    derived = ConveyDeltaDerivedJobs,
+                    ambient = false,
+                )
+                .clip(shape)
+                .border(1.dp, color.copy(alpha = 0.35f), shape)
+                .semantics { contentDescription = labelText }
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
 }

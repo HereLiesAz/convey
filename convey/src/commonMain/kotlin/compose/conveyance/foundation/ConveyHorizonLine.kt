@@ -99,30 +99,35 @@ fun ConveyHorizonLine(
     state: ConveyHorizonLineState,
     modifier: Modifier = Modifier,
 ) {
-    if (belowCount <= 0) return
-    val shape = RoundedCornerShape(10.dp)
-    val label = "$belowCount below your bar · Show more"
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .conveyEmploymentOf(
-                declared = ConveyHorizonLineDeclaredJobs,
-                derived = ConveyHorizonLineDerivedJobs,
-                ambient = false,
-            )
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable { state.expand() }
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = label
-            }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+    androidx.compose.animation.AnimatedVisibility(
+        visible = belowCount > 0,
+        enter = androidx.compose.animation.expandVertically(),
+        exit = androidx.compose.animation.shrinkVertically(),
     ) {
-        Text(text = label, fontSize = 12.sp)
+        val shape = RoundedCornerShape(10.dp)
+        val label = "$belowCount below your bar · Show more"
+
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .conveyEmploymentOf(
+                    declared = ConveyHorizonLineDeclaredJobs,
+                    derived = ConveyHorizonLineDerivedJobs,
+                    ambient = false,
+                )
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .clickable { state.expand() }
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = label
+                }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = label, fontSize = 12.sp)
+        }
     }
 }

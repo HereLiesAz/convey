@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -148,7 +149,11 @@ fun <Item> ConveyTradeoff(
     ) {
         state.axes.forEach { axis ->
             val w = state.weightOf(axis.id)
-            val frac = (w / 3f).coerceIn(0f, 1f)
+            val frac by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = (w / 3f).coerceIn(0f, 1f),
+                animationSpec = compose.conveyance.LocalConveyGrammar.current["morph"],
+                label = "conveyTradeoffWeight",
+            )
             Text(
                 text = "${axis.label} ×${w.toInt()}",
                 fontSize = 13.sp,

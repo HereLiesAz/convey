@@ -107,61 +107,65 @@ fun ConveyReceipt(
     onReverse: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    if (state.phase == ConveyReceiptPhase.Drafting) {
-        draftingContent()
-        return
-    }
-
-    val shape = RoundedCornerShape(14.dp)
-    val borderColor = when (state.phase) {
-        ConveyReceiptPhase.Reversed -> LocalContentColor.current.copy(alpha = 0.3f)
-        else -> MaterialTheme.colorScheme.primary
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .conveyEmploymentOf(
-                declared = ConveyReceiptDeclaredJobs,
-                derived = ConveyReceiptDerivedJobs,
-                ambient = false,
-            )
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(1.dp, borderColor, shape)
-            .semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = "$title: ${state.statusLine}"
-                stateDescription = state.phase.name.lowercase()
+    androidx.compose.animation.AnimatedContent(
+        targetState = state.phase == ConveyReceiptPhase.Drafting,
+        label = "conveyReceiptFold",
+    ) { isDrafting ->
+        if (isDrafting) {
+            draftingContent()
+        } else {
+            val shape = RoundedCornerShape(14.dp)
+            val borderColor = when (state.phase) {
+                ConveyReceiptPhase.Reversed -> LocalContentColor.current.copy(alpha = 0.3f)
+                else -> MaterialTheme.colorScheme.primary
             }
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            if (onReverse != null && state.phase == ConveyReceiptPhase.Sealed) {
-                Text(
-                    text = "Undo",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clickable {
-                            state.reverse()
-                            onReverse()
-                        }
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = "Undo $title"
-                        },
-                )
+
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .conveyEmploymentOf(
+                        declared = ConveyReceiptDeclaredJobs,
+                        derived = ConveyReceiptDerivedJobs,
+                        ambient = false,
+                    )
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .border(1.dp, borderColor, shape)
+                    .semantics(mergeDescendants = true) {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = "$title: ${state.statusLine}"
+                        stateDescription = state.phase.name.lowercase()
+                    }
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    if (onReverse != null && state.phase == ConveyReceiptPhase.Sealed) {
+                        Text(
+                            text = "Undo",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clickable {
+                                    state.reverse()
+                                    onReverse()
+                                }
+                                .semantics {
+                                    role = Role.Button
+                                    contentDescription = "Undo $title"
+                                },
+                        )
+                    }
+                }
+                if (state.statusLine.isNotBlank()) {
+                    Text(state.statusLine, fontSize = 13.sp)
+                }
             }
-        }
-        if (state.statusLine.isNotBlank()) {
-            Text(state.statusLine, fontSize = 13.sp)
         }
     }
 }

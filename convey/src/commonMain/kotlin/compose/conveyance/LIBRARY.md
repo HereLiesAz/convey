@@ -567,6 +567,18 @@ compose.conveyance
 │   ├── ConveyHorizonLine  — Adjustable cut-off bar (`ConveyHorizonLineState`): compresses items below
 │   │                        the bar into a calm tail that unfolds in place without pagination.
 │   │
+│   │  Authoring / Editing / Composition archetype (Docs / Notes / Code / Long-Form):
+│   ├── ConveyStrata       — Local in-place revision depth (`ConveyStrataState`): scrub a block's
+│   │                        past states in place with Ghost restoration of newer strata.
+│   ├── ConveyGraft        — Cut-free structural relocation (`ConveyGraftState`, `ConveyGraftSeam`):
+│   │                        lift a block without clipboard loss and graft into any live seam.
+│   ├── ConveyMargin       — Breathable in-place review (`ConveyMarginState`, `ConveyMargin`): quiet
+│   │                        marginal tick that parts the document vertically for notes.
+│   ├── ConveyFidelity     — Continuous Raw <-> Rendered morph (`ConveyFidelityState`, `ConveyFidelity`):
+│   │                        peek under the hood in place without Edit/Preview tabs.
+│   ├── ConveyScope        — Focus tunneling (`ConveyScopeState`, `ConveyScopeBlock`): compresses
+│   │                        surrounding blocks into single-line landmarks while authoring one block.
+│   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
 │   │  Yielding, Settled, Refused, Residue -- plus `ConveyLabels` for the words, a `ConveyStyle`
