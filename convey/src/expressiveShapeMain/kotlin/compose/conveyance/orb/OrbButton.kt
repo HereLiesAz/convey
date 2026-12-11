@@ -25,6 +25,8 @@ sealed interface OrbIcon {
  * @param id stable identity; the host maps it back to its own action.
  * @param longPress what a long press on this button does instead, or `null`. It is never listed itself.
  * @param destructive draws the ink in the error colour.
+ * @param caption words drawn beside the circle while the panel is a column, for a button whose icon alone does not say what
+ *   it does (usually the hero). `null` draws nothing; [label] stays the accessibility description either way.
  */
 @Immutable
 data class OrbButton(
@@ -34,4 +36,5 @@ data class OrbButton(
     val icon: OrbIcon,
     val longPress: OrbButton? = null,
     val destructive: Boolean = false,
+    val caption: String? = null,
 )

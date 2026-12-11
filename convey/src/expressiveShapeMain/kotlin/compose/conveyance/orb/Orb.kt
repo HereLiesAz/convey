@@ -389,7 +389,23 @@ private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbBu
         val buttons: @Composable () -> Unit = {
             actions.forEach { action ->
                 val long = action.longPress
-                OrbButtonFace(action, colors, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } })
+                val face = @Composable { OrbButtonFace(action, colors, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } }) }
+                val caption = action.caption
+                if (caption != null && !beside) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            caption,
+                            color = colors.rim,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colors.face)
+                                .border(1.dp, colors.quietRim, CircleShape)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                        face()
+                    }
+                } else face()
             }
         }
         val lift = Modifier.graphicsLayer {
