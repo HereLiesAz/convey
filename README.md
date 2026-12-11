@@ -59,6 +59,37 @@ The full argument for why is in [the Manifesto itself](https://github.com/HereLi
 the point-by-point rule → mechanism mapping for *this* implementation is in
 [LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md).
 
+## Demos
+
+Animated Compose Desktop captures rendered directly from [`ConveyDemoRenderTest`](convey/src/desktopTest/kotlin/compose/conveyance/foundation/ConveyDemoRenderTest.kt) using `ConveyColor`, the Azrienoch variable font, and `ConveyMotionPolicy.Full`:
+
+### Kinetic Typography & Azrienoch
+![Kinetic Typography & Azrienoch](docs/demos/demo-kinetic-type.gif)
+
+### Core Acts (`ConveyOffer`, `ConveyYield`, `ConveyReversal`)
+![Core Acts](docs/demos/demo-core-acts.gif)
+
+### Expressive Shapes & Emphasis (`ConveyExpressiveBadge`, `ConveyExpressiveTile`, Hero-of-the-Hill)
+![Expressive Shapes & Emphasis](docs/demos/demo-expressive-morph.gif)
+
+### Nine-State Elements (`ConveyChip`, `ConveySwitch`, `ConveyStepper`, `ConveyField`, `ConveyNotice`)
+![Nine-State Elements](docs/demos/demo-elements.gif)
+
+### Master-Detail Archetype (`ConveyPleat`, `ConveyBench`, `ConveyReturnPin`)
+![Master-Detail Archetype](docs/demos/demo-master-detail.gif)
+
+### Multi-Step Commitment (`ConveyLedger`, `ConveyCheckpoint`, `ConveyStaging`, `ConveySeal`)
+![Multi-Step Commitment](docs/demos/demo-commitment.gif)
+
+### Exploration & Comparison (`ConveyTradeoff`, `ConveyDeltaReadout`, `ConveyShortlist`, `ConveyLensBar`, `ConveyHorizonLine`)
+![Exploration & Comparison](docs/demos/demo-exploration.gif)
+
+### Authoring & Composition (`ConveyStrata`, `ConveyMargin`, `ConveyFidelity`, `ConveyScope`)
+![Authoring & Composition](docs/demos/demo-authoring.gif)
+
+### Substrates & Spatial Layout (`ConveyTopographicalLayout`, `ConveyBatonDock`)
+![Substrates & Spatial Layout](docs/demos/demo-substrates.gif)
+
 ## The family
 
 Three repositories, versioned independently:

@@ -264,6 +264,16 @@ compose.conveyance
 │                            it silencing a Tell after the first real operation. In-memory/
 │                            session-scoped by default, like every other registry here --
 │                            ConveyPracticeRegistry.seed() is the hook for your own persistence.
+├── ConveyInertia          — Bridges conveyance-core's derived inertia Weight (`weight.inertia`),
+│                            stake-preserving practice-decay (`conveyPracticeFloorFor`), two-voice
+│                            haptics (`ConveyHaptics` / `HapticVoice`), and zero-reflow Azrienoch
+│                            `GRAD` optical grade (`conveyOpticalGradeFor`).
+├── ConveyHabit            — Behavioral plasticity (`ConveyHabitState`): promotes repeated choices
+│                            to the new `effectiveDefault` in place, with single-step reversal and
+│                            threshold backoff so preferences are learned from use, not Settings.
+├── ConveyConscienceBridge — Bridges live convey registries into conveyance-core's `Conscience`
+│                            and `Census` (`conveyAuditFrame`, `ConveyActRegistry.toAuditFrame`,
+│                            `assertConveySurfaceClean`).
 ├── ConveyProvider         — ConveySystem root. Activates all enforcement. Takes grammar,
 │                            enforceHierarchy, strict, onViolation, motionPolicy and style. A
 │                            deprecated overload still accepts maxPrimaryWeight and ignores it:
@@ -505,6 +515,69 @@ compose.conveyance
 │   │                        it to a 28 dp Ghost strip for 10 s (press to bring it back, focus holds the
 │   │                        window, the end calls `onDismiss`); a list that starts full never shows it.
 │   │                        Jobs: Report; derived Invite, Identify, Locate.
+│   │
+│   │  Master-Detail archetype & cross-archetype substrates:
+│   ├── ConveyPleat        — Continuous in-place depth (`Folded`/`Peek`/`Full`) replacing push/pop
+│   │                        detail screens and rigid 2-pane splits.
+│   ├── ConveyBench        — Temporary side-by-side working surface (`capacity` items) replacing
+│   │                        tab-sprawl; releasing returns an item to its collection slot.
+│   ├── ConveyThread       — On-demand relational gathering (`Anchor`/`Related`/`Receded`) over
+│   │                        `ConveyThreadLink`s without switching views.
+│   ├── ConveySweep        — Whole-surface `Triage` <-> `Deep` posture shift built on
+│   │                        `ConveyNucleationHost`.
+│   ├── ConveyReturnPin    — Spatial margin tabs ordered by scroll position for half-finished work,
+│   │                        flattening away on completion.
+│   ├── ConveyBaton        — Durable-process handoff (`one-element.durable-process`): pinches off a
+│   │                        flying capsule from `conveyOrigin` to `ConveyBatonDock` once work
+│   │                        outlives its originating control.
+│   ├── ConveyTug          — Elastic blast-radius preview (`test.necessary-detail`), unified with
+│   │                        `ConveyThreadLink` via `importThreadLinks`.
+│   ├── ConveySieve        — Zero-dead-end faceted filtering with in-body yield fills, contradiction
+│   │                        escort, and atomic pivot Ghosts.
+│   ├── ConveyChemistry    — Verbs emerge from contact between `ConveyValence` reagents
+│   │                        (`ConveyReaction` arc on match, `refuse` repel on mismatch).
+│   ├── ConveyProse        — Executable living sentences (`Literal`, `Choice`, `Quantity`, `Action`)
+│   │                        replacing wizards and rule builders.
+│   ├── ConveyNucleation   — Phase-transition modes sweeping outward from the touched seed with
+│   │                        `meltThreshold` hysteresis on exit.
+│   ├── ConveyBurn         — Prescribed-burning workspace composting (`ConveyBurnEdge`): folds cold
+│   │                        underbrush into one reversible Ghost strip while leaving living items untouched.
+│   │
+│   │  Multi-Step Commitment archetype (Checkout / Deploy / Booking / Approvals):
+│   ├── ConveyLedger       — Live running consequence spine (`ConveyLedgerState`) updated in place
+│   │                        on every choice, replacing blind "Step 1 of 5" rails.
+│   ├── ConveyCheckpoint   — Non-linear gate-aware stages (`ConveyCheckpointState`): open in any
+│   │                        order, compress satisfied stages to their committed fact, escort to unmet.
+│   ├── ConveyStaging      — Partial readiness and hold-back (`ConveyStagingState`): ready items
+│   │                        commit immediately while blocked items detach beside their gate.
+│   ├── ConveySeal         — Inertia-derived commitment gesture (`conveySealDurationMillis`): press
+│   │                        duration scales with core `Act.weight` and `Act.reversible`.
+│   ├── ConveyReceipt      — Living post-commit Subject (`ConveyReceiptState`): folds in place once
+│   │                        sealed, carrying live status and reversal without a dead receipt screen.
+│   │
+│   │  Exploration / Comparison / Discovery archetype (Catalog / Search / Travel / Packages):
+│   ├── ConveyTradeoff     — Multi-axis live ranking (`ConveyTradeoffState`): tilt axis weights to
+│   │                        re-rank in place and surface each item's winning edge.
+│   ├── ConveyDelta        — Baseline-relative comparison (`ConveyDeltaReadout`, `conveyDeltaText`):
+│   │                        expresses specs relative to a chosen anchor ("-$40", "+12 min", "Same").
+│   ├── ConveyShortlist    — Live convergence pool (`ConveyShortlistState`): narrow candidates in
+│   │                        place with 10 s reversible Ghosts on knockout.
+│   ├── ConveyLens         — Whole-catalog attribute spotlight (`ConveyLensBar`, `conveyLensAttribute`):
+│   │                        brings one spec forward across all visible items simultaneously.
+│   ├── ConveyHorizonLine  — Adjustable cut-off bar (`ConveyHorizonLineState`): compresses items below
+│   │                        the bar into a calm tail that unfolds in place without pagination.
+│   │
+│   │  Authoring / Editing / Composition archetype (Docs / Notes / Code / Long-Form):
+│   ├── ConveyStrata       — Local in-place revision depth (`ConveyStrataState`): scrub a block's
+│   │                        past states in place with Ghost restoration of newer strata.
+│   ├── ConveyGraft        — Cut-free structural relocation (`ConveyGraftState`, `ConveyGraftSeam`):
+│   │                        lift a block without clipboard loss and graft into any live seam.
+│   ├── ConveyMargin       — Breathable in-place review (`ConveyMarginState`, `ConveyMargin`): quiet
+│   │                        marginal tick that parts the document vertically for notes.
+│   ├── ConveyFidelity     — Continuous Raw <-> Rendered morph (`ConveyFidelityState`, `ConveyFidelity`):
+│   │                        peek under the hood in place without Edit/Preview tabs.
+│   ├── ConveyScope        — Focus tunneling (`ConveyScopeState`, `ConveyScopeBlock`): compresses
+│   │                        surrounding blocks into single-line landmarks while authoring one block.
 │   │
 │   │  Stateful elements. Every element below (and the eight evolved ones listed after
 │   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
