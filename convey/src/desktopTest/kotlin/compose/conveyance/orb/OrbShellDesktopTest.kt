@@ -65,6 +65,14 @@ class OrbShellDesktopTest {
         waitForIdle()
         onNodeWithText("anything at all").assertDoesNotExist()
     }
-}
 
-private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExist() = assertDoesNotExist()
+    @Test
+    fun aDialogWithNoHeightSizesToItsContent() = runComposeUiTest {
+        val state = OrbState()
+        val dialog = OrbDialog(width = 300.dp, height = null) { _ -> Text("short") }
+        setContent { OrbShell(state, sheetClearance = 0.dp, atFullHeight = false, actions = two, onAction = {}, onSubmitPrompt = {}, dialog = dialog) }
+        state.openDialog()
+        waitForIdle()
+        onNodeWithText("short").assertIsDisplayed()
+    }
+}
