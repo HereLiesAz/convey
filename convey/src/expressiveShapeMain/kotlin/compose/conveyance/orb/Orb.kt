@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -132,7 +133,7 @@ fun OrbShell(
         Layout(
             content = {
                 // Always emits a node, empty when closed: the measure block below counts on three children.
-                OrbPanel(state, if (state.dialogOpen && dialog != null) emptyList() else actions, onAction, colors)
+                OrbPanel(state, actions, onAction, colors, beside = state.dialogOpen && dialog != null)
                 OrbDialogBox(state, dialog, colors)
                 OrbFace(
                     state, rtl, currentBounds, colors, promptHint,
@@ -156,9 +157,11 @@ fun OrbShell(
             },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, layoutConstraints ->
+            val beside = state.dialogOpen && dialog != null
             val panel = measurables[0].measure(
                 Constraints(
-                    maxWidth = minOf(layoutConstraints.maxWidth, panelMaxWidthPx),
+                    maxWidth = if (beside) (layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt() - orbPx).coerceAtLeast(0)
+                    else minOf(layoutConstraints.maxWidth, panelMaxWidthPx),
                     maxHeight = panelMaxHeight(bounds.heightPx, bounds.bottomClearancePx, bounds.marginPx)
                         .toInt().coerceAtMost(layoutConstraints.maxHeight),
                 ),
@@ -179,7 +182,13 @@ fun OrbShell(
             )
             val face = measurables[2].measure(Constraints.fixed(faceW, orbPx))
             layout(layoutConstraints.maxWidth, layoutConstraints.maxHeight) {
-                val panelAt = panelOrigin(
+                val panelAt = if (beside) {
+                    // With a dialog open the buttons sit in a row beside the orb, the dialog taking the room above.
+                    Offset(
+                        (position.x - gapPx - panel.width).coerceAtLeast(bounds.marginPx),
+                        position.y + (bounds.orbPx - panel.height) / 2f,
+                    )
+                } else panelOrigin(
                     orb = position,
                     orbPx = bounds.orbPx,
                     panelW = panel.width.toFloat(),
@@ -369,7 +378,7 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, 
  * over the app. They line up with the orb's end edge.
  */
 @Composable
-private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbButton) -> Unit, colors: OrbColors) {
+private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbButton) -> Unit, colors: OrbColors, beside: Boolean = false) {
     Box {
         if (!state.expanded) return@Box
         // The panel is content that came to the user (they did not navigate): the grammar's "reveal".
@@ -377,21 +386,31 @@ private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbBu
         val grammar = LocalConveyGrammar.current
         val rise = with(LocalDensity.current) { OrbDefaults.PanelRise.toPx() }
         LaunchedEffect(Unit) { reveal.animateTo(1f, grammar["reveal"]) }
-        Column(
-            Modifier
-                .graphicsLayer {
-                    alpha = reveal.value.coerceIn(0f, 1f)
-                    translationY = (1f - reveal.value) * rise
-                }
-                .verticalScroll(rememberScrollState())
-                .padding(end = (OrbDefaults.Size - OrbDefaults.ButtonSize) / 2),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        val buttons: @Composable () -> Unit = {
             actions.forEach { action ->
                 val long = action.longPress
                 OrbButtonFace(action, colors, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } })
             }
+        }
+        val lift = Modifier.graphicsLayer {
+            alpha = reveal.value.coerceIn(0f, 1f)
+            translationY = (1f - reveal.value) * rise
+        }
+        if (beside) {
+            // A dialog is open above: the buttons line up in a row to the orb's side, so the two never overlap.
+            Row(
+                lift.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { buttons() }
+        } else {
+            Column(
+                lift
+                    .verticalScroll(rememberScrollState())
+                    .padding(end = (OrbDefaults.Size - OrbDefaults.ButtonSize) / 2),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) { buttons() }
         }
     }
 }
