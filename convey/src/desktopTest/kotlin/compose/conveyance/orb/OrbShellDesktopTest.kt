@@ -1,7 +1,5 @@
 package compose.conveyance.orb
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -22,8 +20,8 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class OrbShellDesktopTest {
     private val two = listOf(
-        OrbButton("a", "A", ConveyWeight.Heroic, OrbIcon.Vector(Icons.Filled.Check)),
-        OrbButton("b", "B", ConveyWeight.Secondary, OrbIcon.Vector(Icons.Filled.Check)),
+        OrbButton("a", "A", ConveyWeight.Heroic, OrbIcon.Draw { }),
+        OrbButton("b", "B", ConveyWeight.Secondary, OrbIcon.Draw { }),
     )
 
     private fun clickLabelled(label: String) = SemanticsMatcher("click label $label") {
