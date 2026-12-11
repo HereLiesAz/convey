@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -86,6 +89,7 @@ import kotlin.math.roundToInt
  * goes straight to typing: the orb is the input. `null` for an orb with no input.
  * @param promptLongPress what a long press on the orb does while [prompt] is on offer, or `null`.
  * @param promptHint the input's placeholder.
+ * @param dialog the host's dialog, shown above the orb while [OrbState.dialogOpen] (see [OrbDialog]); `null` for none.
  * @param face what the closed orb (and the end of the open prompt while empty) shows instead of the two dots, drawn in
  *   the rim colour: a host's app icon, say. `null` keeps the dots.
  */
@@ -103,6 +107,7 @@ fun OrbShell(
     promptHint: String = "Prompt",
     colors: OrbColors = orbColors(),
     face: (@Composable (ink: Color) -> Unit)? = null,
+    dialog: OrbDialog? = null,
 ) {
     val density = LocalDensity.current
     val rtl = rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
@@ -127,8 +132,9 @@ fun OrbShell(
 
         Layout(
             content = {
-                // Always emits a node, empty when closed: the measure block below counts on two children.
-                OrbPanel(state, actions, onAction, colors)
+                // Always emits a node, empty when closed: the measure block below counts on three children.
+                OrbPanel(state, actions, onAction, colors, beside = state.dialogOpen && dialog != null)
+                OrbDialogBox(state, dialog, colors)
                 OrbFace(
                     state, rtl, currentBounds, colors, promptHint,
                     onToggle = {
@@ -151,9 +157,11 @@ fun OrbShell(
             },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, layoutConstraints ->
+            val beside = state.dialogOpen && dialog != null
             val panel = measurables[0].measure(
                 Constraints(
-                    maxWidth = minOf(layoutConstraints.maxWidth, panelMaxWidthPx),
+                    maxWidth = if (beside) (layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt() - orbPx).coerceAtLeast(0)
+                    else minOf(layoutConstraints.maxWidth, panelMaxWidthPx),
                     maxHeight = panelMaxHeight(bounds.heightPx, bounds.bottomClearancePx, bounds.marginPx)
                         .toInt().coerceAtMost(layoutConstraints.maxHeight),
                 ),
@@ -162,9 +170,26 @@ fun OrbShell(
             val faceW = if (state.promptOpen) {
                 minOf(panelMaxWidthPx, layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt()).coerceAtLeast(orbPx)
             } else orbPx
-            val face = measurables[1].measure(Constraints.fixed(faceW, orbPx))
+            val dialogMaxW = (layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt()).coerceAtLeast(0)
+            val dialogMaxH = (bounds.heightPx - bounds.bottomClearancePx - 2 * bounds.marginPx - bounds.orbPx - gapPx).toInt().coerceAtLeast(0)
+            val box = measurables[1].measure(
+                if (dialog != null && state.dialogOpen) {
+                    val w = with(density) { dialog.width.roundToPx() }.coerceIn(0, dialogMaxW)
+                    val h = dialog.height
+                    // A fixed height is exact; none means "as tall as the content, up to the room there is".
+                    if (h != null) Constraints.fixed(w, with(density) { h.roundToPx() }.coerceIn(0, dialogMaxH))
+                    else Constraints(minWidth = w, maxWidth = w, minHeight = 0, maxHeight = dialogMaxH)
+                } else Constraints.fixed(0, 0),
+            )
+            val face = measurables[2].measure(Constraints.fixed(faceW, orbPx))
             layout(layoutConstraints.maxWidth, layoutConstraints.maxHeight) {
-                val panelAt = panelOrigin(
+                val panelAt = if (beside) {
+                    // With a dialog open the buttons sit in a row beside the orb, the dialog taking the room above.
+                    Offset(
+                        (position.x - gapPx - panel.width).coerceAtLeast(bounds.marginPx),
+                        position.y + (bounds.orbPx - panel.height) / 2f,
+                    )
+                } else panelOrigin(
                     orb = position,
                     orbPx = bounds.orbPx,
                     panelW = panel.width.toFloat(),
@@ -175,10 +200,33 @@ fun OrbShell(
                     marginPx = bounds.marginPx,
                 )
                 panel.placeRelative(panelAt.x.roundToInt(), panelAt.y.roundToInt())
+                if (box.width > 0) {
+                    val boxAt = panelOrigin(
+                        orb = position, orbPx = bounds.orbPx, panelW = box.width.toFloat(), panelH = box.height.toFloat(),
+                        areaW = bounds.widthPx, bottomLimit = bounds.heightPx - bounds.bottomClearancePx, gapPx = gapPx, marginPx = bounds.marginPx,
+                    )
+                    box.placeRelative(boxAt.x.roundToInt(), boxAt.y.roundToInt())
+                }
                 val faceX = (position.x + bounds.orbPx - faceW).coerceAtLeast(bounds.marginPx)
                 face.placeRelative(faceX.roundToInt(), position.y.roundToInt())
             }
         }
+    }
+}
+
+/** The host's dialog: the orb's face colour and rim around whatever the host composes. Empty (zero-sized) while closed. */
+@Composable
+private fun OrbDialogBox(state: OrbState, dialog: OrbDialog?, colors: OrbColors) {
+    Box {
+        if (dialog == null || !state.dialogOpen) return@Box
+        Box(
+            Modifier
+                .then(if (dialog.height == null) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                .clip(RoundedCornerShape(24.dp))
+                .background(colors.face)
+                .border(2.dp, colors.rim, RoundedCornerShape(24.dp))
+                .padding(16.dp),
+        ) { dialog.content(state::collapse) }
     }
 }
 
@@ -221,16 +269,27 @@ private fun OrbFace(
                     state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
                 }
             }
-            // Only a faded orb listens for a double tap, so a solid orb's taps never wait for one.
-            .pointerInput(state, state.faded) {
-                if (state.faded) detectTapGestures(onDoubleTap = { if (state.doubleTapOpens()) toggle.value() })
-            }
-            .combinedClickable(
-                onClickLabel = if (state.expanded) "Close actions" else "Open actions",
-                onLongClickLabel = if (onLongPress != null) longPressLabel else null,
-                role = Role.Button,
-                onClick = { if (!state.faded) onToggle() },
-                onLongClick = onLongPress?.let { long -> { if (!state.faded) long() } },
+            // A faded orb answers only a double tap, which makes it solid again (and does what a tap would). The two
+            // states use different handlers: a clickable consumes the press first, so a double-tap detector beside
+            // it never sees one, and a solid orb's taps must not wait out a double-tap window.
+            .then(
+                if (state.faded) {
+                    Modifier
+                        .pointerInput(state) {
+                            detectTapGestures(onDoubleTap = { if (state.doubleTapOpens()) toggle.value() })
+                        }
+                        .semantics(mergeDescendants = true) {
+                            onClick(label = "Bring the orb back") { if (state.doubleTapOpens()) toggle.value(); true }
+                        }
+                } else {
+                    Modifier.combinedClickable(
+                        onClickLabel = if (state.expanded) "Close actions" else "Open actions",
+                        onLongClickLabel = if (onLongPress != null) longPressLabel else null,
+                        role = Role.Button,
+                        onClick = { onToggle() },
+                        onLongClick = onLongPress,
+                    )
+                },
             ),
         contentAlignment = Alignment.Center,
     ) { if (face != null) face(colors.rim) else OrbDots(colors.rim) }
@@ -320,7 +379,7 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, 
  * over the app. They line up with the orb's end edge.
  */
 @Composable
-private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbButton) -> Unit, colors: OrbColors) {
+private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbButton) -> Unit, colors: OrbColors, beside: Boolean = false) {
     Box {
         if (!state.expanded) return@Box
         // The panel is content that came to the user (they did not navigate): the grammar's "reveal".
@@ -328,21 +387,47 @@ private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbBu
         val grammar = LocalConveyGrammar.current
         val rise = with(LocalDensity.current) { OrbDefaults.PanelRise.toPx() }
         LaunchedEffect(Unit) { reveal.animateTo(1f, grammar["reveal"]) }
-        Column(
-            Modifier
-                .graphicsLayer {
-                    alpha = reveal.value.coerceIn(0f, 1f)
-                    translationY = (1f - reveal.value) * rise
-                }
-                .verticalScroll(rememberScrollState())
-                .padding(end = (OrbDefaults.Size - OrbDefaults.ButtonSize) / 2),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        val buttons: @Composable () -> Unit = {
             actions.forEach { action ->
                 val long = action.longPress
-                OrbButtonFace(action, colors, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } })
+                val face = @Composable { OrbButtonFace(action, colors, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } }) }
+                val caption = action.caption
+                if (caption != null && !beside) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            caption,
+                            color = colors.rim,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colors.face)
+                                .border(1.dp, colors.quietRim, CircleShape)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                        face()
+                    }
+                } else face()
             }
+        }
+        val lift = Modifier.graphicsLayer {
+            alpha = reveal.value.coerceIn(0f, 1f)
+            translationY = (1f - reveal.value) * rise
+        }
+        if (beside) {
+            // A dialog is open above: the buttons line up in a row to the orb's side, so the two never overlap.
+            Row(
+                lift.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { buttons() }
+        } else {
+            Column(
+                lift
+                    .verticalScroll(rememberScrollState())
+                    .padding(end = (OrbDefaults.Size - OrbDefaults.ButtonSize) / 2),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) { buttons() }
         }
     }
 }
