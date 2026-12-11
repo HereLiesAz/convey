@@ -174,10 +174,11 @@ fun OrbShell(
             val dialogMaxH = (bounds.heightPx - bounds.bottomClearancePx - 2 * bounds.marginPx - bounds.orbPx - gapPx).toInt().coerceAtLeast(0)
             val box = measurables[1].measure(
                 if (dialog != null && state.dialogOpen) {
-                    Constraints.fixed(
-                        with(density) { dialog.width.roundToPx() }.coerceIn(0, dialogMaxW),
-                        with(density) { dialog.height.roundToPx() }.coerceIn(0, dialogMaxH),
-                    )
+                    val w = with(density) { dialog.width.roundToPx() }.coerceIn(0, dialogMaxW)
+                    val h = dialog.height
+                    // A fixed height is exact; none means "as tall as the content, up to the room there is".
+                    if (h != null) Constraints.fixed(w, with(density) { h.roundToPx() }.coerceIn(0, dialogMaxH))
+                    else Constraints(minWidth = w, maxWidth = w, minHeight = 0, maxHeight = dialogMaxH)
                 } else Constraints.fixed(0, 0),
             )
             val face = measurables[2].measure(Constraints.fixed(faceW, orbPx))
@@ -220,7 +221,7 @@ private fun OrbDialogBox(state: OrbState, dialog: OrbDialog?, colors: OrbColors)
         if (dialog == null || !state.dialogOpen) return@Box
         Box(
             Modifier
-                .fillMaxSize()
+                .then(if (dialog.height == null) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                 .clip(RoundedCornerShape(24.dp))
                 .background(colors.face)
                 .border(2.dp, colors.rim, RoundedCornerShape(24.dp))

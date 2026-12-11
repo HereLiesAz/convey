@@ -12,12 +12,13 @@ import androidx.compose.ui.unit.dp
  * the `close` the content is handed.
  *
  * @param width the width the developer wants; the dialog never exceeds the layer less its margins.
- * @param height the height the developer wants, clamped the same way; the content scrolls if it needs more.
+ * @param height the height the developer wants, clamped the same way; `null` sizes the dialog to its content (up to what
+ *   the layer allows), so it grows and shrinks as the content does. The content scrolls if it needs more than is allowed.
  * @param content the dialog's body, given a function that closes it.
  */
 @Immutable
 class OrbDialog(
     val width: Dp = 320.dp,
-    val height: Dp = 280.dp,
+    val height: Dp? = 280.dp,
     val content: @Composable (close: () -> Unit) -> Unit,
 )
