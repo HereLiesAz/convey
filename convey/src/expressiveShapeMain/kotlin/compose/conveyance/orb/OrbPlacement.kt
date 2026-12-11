@@ -110,6 +110,19 @@ class OrbState {
     var placesOpen: Boolean by mutableStateOf(false)
         private set
 
+    /** Whether the host's dialog (see [OrbDialog]) is showing above the orb. Only meaningful while [expanded]. */
+    var dialogOpen: Boolean by mutableStateOf(false)
+        private set
+
+    /** Open the host's dialog in the (open) panel's place. */
+    fun openDialog() {
+        faded = false
+        expanded = true
+        promptOpen = false
+        placesOpen = false
+        dialogOpen = true
+    }
+
     /** Show the secondary list in the (open) panel. */
     fun openPlaces() {
         faded = false
@@ -127,6 +140,7 @@ class OrbState {
         expanded = false
         promptOpen = false
         placesOpen = false
+        dialogOpen = false
     }
 
     /** Show the prompt input in the (open) panel. */
