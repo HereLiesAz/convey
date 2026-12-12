@@ -590,10 +590,15 @@ compose.conveyance
 │   │                        value; Blocked leans to its gate and says why; Yielding is async
 │   │                        validation (the bar under the field fills and breathes); Settled
 │   │                        shows a check; Refused shakes and keeps the reason in place.
-│   ├── ConveySlider       — A value in a range with locked stretches (`lockedRanges`) drawn as
-│   │                        hatched spans. The thumb resists a wall, a jump past one stops at its
-│   │                        edge, reaching in reports `onLockedAttempt` and escorts to `gate`.
-│   │                        Replaces the greyed slider and the "upgrade to unlock" modal.
+│   ├── ConveySlider       — A value in a range, with no track: the handle is a scrub field's
+│   │                        field and carries the value; the title (the name of what it
+│   │                        changes) sits at the far end from the handle and slides across when
+│   │                        the handle crosses half-way. Horizontal or vertical (a vertical
+│   │                        slider's title may be written across or along it). Locked stretches
+│   │                        (`lockedRanges`) are drawn as hatched bands where they lie. The
+│   │                        handle resists a wall, a jump past one stops at its edge, reaching in
+│   │                        reports `onLockedAttempt` and escorts to `gate`. Replaces the greyed
+│   │                        slider and the "upgrade to unlock" modal.
 │   ├── ConveyChoice       — One-of (`ConveyChoiceMode.One`, round mark) or many-of (`Many`,
 │   │                        square mark; the mark morphs when the mode changes). A blocked
 │   │                        `ConveyChoiceOption` carries its reason on the row, shakes on press,

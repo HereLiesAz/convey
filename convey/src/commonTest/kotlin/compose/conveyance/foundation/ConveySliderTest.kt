@@ -241,4 +241,46 @@ class ConveySliderTest {
         assertFalse(conveySliderTellPlays(true, ConveySliderTellLimit))
         assertFalse(conveySliderTellPlays(false, 0))
     }
+
+    // ── handle and title ──
+
+    @Test
+    fun theTitleStaysOnTheSideTheHandleIsNotOn() {
+        assertFalse(conveySliderTitleAtMinEnd(0f))
+        assertFalse(conveySliderTitleAtMinEnd(0.49f))
+        assertTrue(conveySliderTitleAtMinEnd(0.5f))
+        assertTrue(conveySliderTitleAtMinEnd(1f))
+    }
+
+    @Test
+    fun theHandleCentreTravelsFromHalfADiameterInToHalfADiameterShort() {
+        assertEquals(28f, conveySliderHandleCentre(0f, 240f, 56f))
+        assertEquals(212f, conveySliderHandleCentre(1f, 240f, 56f))
+        assertEquals(120f, conveySliderHandleCentre(0.5f, 240f, 56f))
+        // An area shorter than the handle pins it at half a diameter.
+        assertEquals(28f, conveySliderHandleCentre(1f, 40f, 56f))
+    }
+
+    @Test
+    fun theTitleCentreSlidesBetweenTheEnds() {
+        assertEquals(230f, conveySliderTitleCentre(0f, 20f, 240f))
+        assertEquals(10f, conveySliderTitleCentre(1f, 20f, 240f))
+        assertEquals(120f, conveySliderTitleCentre(0.5f, 20f, 240f))
+        assertEquals(10f, conveySliderTitleCentre(5f, 20f, 240f))
+    }
+
+    @Test
+    fun alongIsMeasuredFromTheMinimumEnd() {
+        val at = androidx.compose.ui.geometry.Offset(30f, 40f)
+        assertEquals(30f, conveySliderAlong(at, 200f, vertical = false, rtl = false))
+        assertEquals(170f, conveySliderAlong(at, 200f, vertical = false, rtl = true))
+        assertEquals(160f, conveySliderAlong(at, 200f, vertical = true, rtl = false))
+    }
+
+    @Test
+    fun pressingOnTheHandleCentreAsksForItsOwnValue() {
+        val fraction = conveySliderFraction(25f, range)
+        val centre = conveySliderHandleCentre(fraction, 240f, 56f)
+        assertEquals(25f, conveySliderValueAt(centre, 240f, 28f, range), 0.001f)
+    }
 }
