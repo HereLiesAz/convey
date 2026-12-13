@@ -403,6 +403,7 @@ fun ConveyField(
                     fontSize = 17.sp,
                     lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold,
+                    fontFamily = style.fontFamily,
                 ),
                 cursorBrush = SolidColor(accent),
                 keyboardOptions = if (keyboardOptions.imeAction == ImeAction.Default) {

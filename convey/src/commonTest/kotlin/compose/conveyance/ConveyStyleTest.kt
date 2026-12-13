@@ -63,4 +63,10 @@ class ConveyStyleTest {
     fun aNonPositiveMotionSpeedIsRejected() {
         assertFailsWith<IllegalArgumentException> { ConveyStyle(motionSpeed = 0f) }
     }
+
+    @Test
+    fun aStyleHasNoFontFamilyUnlessGivenOne() {
+        assertEquals(null, ConveyStyle().fontFamily)
+        assertEquals(androidx.compose.ui.text.font.FontFamily.Serif, ConveyStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif).fontFamily)
+    }
 }

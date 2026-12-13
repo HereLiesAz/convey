@@ -12,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -155,6 +156,9 @@ import kotlin.math.roundToInt
  *   the Accessibility section above.
  * @param removeLabel Accessibility label of the remove action, shown to a screen reader when
  *   [onRemove] is set.
+ * @param outline An outline drawn on the visible chip, inside the touch-target box, so it rings the
+ *   chip and not the (larger) box. Put a border in [modifier] and it rings the box instead, because
+ *   [modifier] lands on the outer touch-target box. Null (the default) draws none.
  * @param minTouchTarget Minimum interactive width/height. Defaults to
  *   [ConveySize.Component.MinTouchTarget] (48dp); pass [Dp.Unspecified] to opt out and size the
  *   chip purely by its content.
@@ -191,6 +195,7 @@ fun ConveyChip(
     style: ConveyStyle = LocalConveyStyle.current,
     onRefuse: (() -> Unit)? = null,
     onUndo: (() -> Unit)? = null,
+    outline: BorderStroke? = null,
 ) {
     val palette = style.palette
     val morphSpec = grammar["morph"]
@@ -360,6 +365,7 @@ fun ConveyChip(
                     .evolvedCollapse(openFraction = 1f - collapse, horizontal = true)
                     .clip(controlShape)
                     .background(backgroundColor)
+                    .then(if (outline != null) Modifier.border(outline, controlShape) else Modifier)
                     .evolvedYieldFill(
                         active = state == ConveyState.Yielding,
                         color = contentColor.copy(alpha = 0.18f),

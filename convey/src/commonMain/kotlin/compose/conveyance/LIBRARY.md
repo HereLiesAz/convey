@@ -196,7 +196,8 @@ compose.conveyance
 │                            family (`ConveyShapeSet`: a pair of any two shapes, control and
 │                            surface; presets Pill, Soft, Organic and Rectangle; the small round
 │                            affordances of Chip, NavigationBar, Notice, Rail and Tabs follow its
-│                            control shape; detail in docs/SHAPES-AND-WIGGLE.md), density, motion speed, reduce-motion. Read from
+│                            control shape; detail in docs/SHAPES-AND-WIGGLE.md), fontFamily (the
+│                            typeface ConveySystem provides to its text; null = ambient), density, motion speed, reduce-motion. Read from
 │                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`. A `Rest`
 │                            motion policy reduces the provided grammar as reduce-motion does.
 ├── ConveyPalette          — The colours every foundation element draws with, one per ConveyColor
@@ -612,7 +613,8 @@ compose.conveyance
 │   │                        slider and the "upgrade to unlock" modal. At rest, now and then, the
 │   │                        handle wiggles along its axis; sliders take turns through
 │   │                        `ConveyWiggleRegistry` (one at a time, a quiet gap after each);
-│   │                        `wiggle = false` turns it off.
+│   │                        `wiggle = false` turns it off. The default value label writes the
+│   │                        decimals a narrow range needs (0..1 reads `0.40`).
 │   ├── ConveyChoice       — One-of (`ConveyChoiceMode.One`, round mark) or many-of (`Many`,
 │   │                        square mark; the mark morphs when the mode changes). A blocked
 │   │                        `ConveyChoiceOption` carries its reason on the row, shakes on press,

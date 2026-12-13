@@ -284,3 +284,34 @@ class ConveySliderTest {
         assertEquals(25f, conveySliderValueAt(centre, 240f, 28f, range), 0.001f)
     }
 }
+
+class ConveySliderDefaultLabelTest {
+    @Test
+    fun anIntegerRangeReadsAsItAlwaysDid() {
+        assertEquals("40", conveySliderDefaultLabel(40f, 0f..100f, 0f))
+        assertEquals("0", conveySliderDefaultLabel(0.4f, 0f..100f, 0f))
+        assertEquals("7", conveySliderDefaultLabel(7f, 0f..100f, 1f))
+    }
+
+    @Test
+    fun aFractionalRangeKeepsItsDecimals() {
+        assertEquals("0.40", conveySliderDefaultLabel(0.4f, 0f..1f, 0f))
+        assertEquals("0.05", conveySliderDefaultLabel(0.05f, 0f..1f, 0f))
+        assertEquals("1.00", conveySliderDefaultLabel(1f, 0f..1f, 0f))
+        assertEquals("2.5", conveySliderDefaultLabel(2.5f, 0f..10f, 0f))
+    }
+
+    @Test
+    fun theStepSetsTheDecimalsWhenThereIsOne() {
+        assertEquals(1, conveySliderDecimals(0f..100f, 0.5f))
+        assertEquals(2, conveySliderDecimals(0f..1f, 0.05f))
+        assertEquals(0, conveySliderDecimals(0f..1f, 1f))
+        assertEquals("12.5", conveySliderDefaultLabel(12.5f, 0f..100f, 0.5f))
+    }
+
+    @Test
+    fun aNegativeValueKeepsItsSign() {
+        assertEquals("-0.50", conveySliderDefaultLabel(-0.5f, -1f..1f, 0f))
+        assertEquals("0.00", conveySliderDefaultLabel(-0.001f, -1f..1f, 0f))
+    }
+}

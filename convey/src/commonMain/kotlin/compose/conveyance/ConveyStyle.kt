@@ -5,6 +5,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.tokens.ConveyColor
@@ -16,6 +17,9 @@ import compose.conveyance.tokens.ConveyShape
  * - [tone]: mono, or any accent with its own on-accent colour.
  * - [shape]: the corner family — one radius token per surface class, never hard-coded per element.
  * - [palette]: the colours every foundation element draws with; see [ConveyPalette]. The default is [compose.conveyance.tokens.ConveyColor]'s reference palette.
+ * - [fontFamily]: the typeface of the text elements draw. Null (the default) leaves the ambient
+ *   Material text style's family, which is today's look. [ConveySystem] provides it to the content
+ *   below it; an element that sets its own family (kinetic and design text) keeps it.
  * - [density]: how tall a control draws. The touch target never drops below
  *   [compose.conveyance.tokens.ConveySize.Component.MinTouchTarget] whatever is drawn.
  * - [motionSpeed] and [reduceMotion]: one multiplier over the whole grammar, and the collapse of
@@ -35,6 +39,7 @@ data class ConveyStyle(
     val motionSpeed: Float = 1f,
     val reduceMotion: Boolean = false,
     val palette: ConveyPalette = ConveyPalette.Default,
+    val fontFamily: FontFamily? = null,
 ) {
     init {
         require(motionSpeed > 0f) { "ConveyStyle: motionSpeed must be positive, was $motionSpeed." }
