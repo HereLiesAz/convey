@@ -47,6 +47,8 @@ class ConveyStyleTest {
         assertEquals(ConveyShape.Circle, ConveyShapeSet.Pill.control)
         assertEquals(ConveyShape.Large, ConveyShapeSet.Soft.control)
         assertEquals(ConveyShape.Squircle, ConveyShapeSet.Organic.surface)
+        assertEquals(ConveyShape.None, ConveyShapeSet.Rectangle.control)
+        assertEquals(ConveyShape.None, ConveyShapeSet.Rectangle.surface)
     }
 
     @Test

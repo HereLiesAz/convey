@@ -80,6 +80,8 @@ class ConveyEvolvedLogicTest {
         assertEquals(ConveyShape.Large, resolveShape(legacy, legacy, ConveyStyle(shape = ConveyShapeSet.Soft)) { it.surface })
         assertEquals(ConveyShape.Squircle, resolveShape(legacy, legacy, ConveyStyle(shape = ConveyShapeSet.Organic)) { it.control })
         assertEquals(ConveyShape.Small, resolveShape(ConveyShape.Small, legacy, ConveyStyle(shape = ConveyShapeSet.Soft)) { it.surface })
+        assertEquals(ConveyShape.None, resolveShape(legacy, legacy, ConveyStyle(shape = ConveyShapeSet.Rectangle)) { it.surface })
+        assertEquals(ConveyShape.None, resolveShape(legacy, legacy, ConveyStyle(shape = ConveyShapeSet.Rectangle)) { it.control })
     }
 
     @Test

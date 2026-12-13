@@ -83,6 +83,9 @@ enum class ConveyShapeSet(val control: Shape, val surface: Shape) {
 
     /** Squircle controls and cards. */
     Organic(ConveyShape.Squircle, ConveyShape.Squircle),
+
+    /** Plain rectangles: square corners on controls and surfaces alike. */
+    Rectangle(ConveyShape.None, ConveyShape.None),
 }
 
 /** How tall a control draws. */
