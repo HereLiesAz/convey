@@ -72,7 +72,7 @@ including a custom one, then three sliders (two horizontal, one vertical) to lea
 watch. Run it with:
 
 ~~~
-./gradlew :dev-app:run
+./gradlew :dev-app:hotRunJvm
 ~~~
 
-(or `:convey:hotRunDesktop` for live reload, per the dev-app header comment).
+(a live-reloadable window; `android-dev-app` runs the same gallery on a device or emulator).
