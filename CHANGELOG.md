@@ -5,6 +5,12 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ## Unreleased
 
+- `ConveySlider` no longer jumps the handle to the touch on touch-down. Off the handle, a drag along
+  the slider takes over (the handle goes to the finger and follows), a drag across it is left to the
+  scrolling column, and a tap moves the handle on release. `jumpToTouch = false` makes only the
+  handle itself movable by touch. A scroll that starts on a slider in a scrollable column therefore
+  scrolls the column.
+
 - `ConveyStyle.fontFamily` (default null, today's look): the typeface `ConveySystem` provides to the
   text below it, and `ConveyField`'s input text. Elements that set their own family (kinetic and
   design text) keep it.
