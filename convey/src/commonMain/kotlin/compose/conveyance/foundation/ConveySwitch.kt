@@ -108,13 +108,13 @@ internal fun switchThumbStretch(state: ConveyState): Float = if (state == Convey
  * @param affordance Self-teaching hint shown on first appearance — see [ConveyAffordance]. Pass
  *   [ConveyAffordance.None] to disable it (e.g. for a switch whose affordance is already obvious
  *   from context).
- * @param checkedTrackColor Track colour when [checked]. Defaults to [ConveyColor.Primary]; pass your product's
- *   own role colour — [ConveyColor] is a reference palette, not a theme. Left at that default, it
+ * @param checkedTrackColor Track colour when [checked]. Defaults to the style palette's `primary`; override the
+ *   palette (`ConveyStyle.palette`) or pass your own colour. Left at that default, it
  *   follows [style]'s tone when the tone is a hue.
- * @param uncheckedTrackColor Track colour when not [checked].
- * @param checkedThumbColor Thumb colour when [checked]. Left at its default, it follows the tone's
+ * @param uncheckedTrackColor Track colour when not [checked]; defaults to the palette's `surfaceContainerHighest`.
+ * @param checkedThumbColor Thumb colour when [checked]. Defaults to the palette's `onPrimary`; left at that, it follows the tone's
  *   on-accent colour when the tone is a hue.
- * @param uncheckedThumbColor Thumb colour when not [checked].
+ * @param uncheckedThumbColor Thumb colour when not [checked]; defaults to the palette's `onSurfaceVariant`.
  * @param state The state to render. See above.
  * @param labels Words per state, drawn beside the switch and published as its `stateDescription`
  *   reason. All null (the default) draws no text and adds no reason, so the switch is exactly the

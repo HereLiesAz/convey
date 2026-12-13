@@ -100,9 +100,9 @@ internal fun listItemPress(state: ConveyState): RowPress = when {
  * blocked, what it settled as). A residue row exposes undo as a button. Verified under headless
  * semantics only.
  *
- * @param title The item's primary label. Rendered at [compose.conveyance.tokens.ConveyColor.OnSurface].
+ * @param title The item's primary label. Rendered at the style palette's `onSurface`.
  * @param subtitle Secondary detail beneath [title], if any. Rendered at
- *   [compose.conveyance.tokens.ConveyColor.OnSurfaceVariant].
+ *   the palette's `onSurfaceVariant`.
  * @param leading Content before the text column -- typically a [ConveyAvatar] or an icon.
  * @param trailing Content after the text column -- typically a value, an icon, or a small control.
  * @param weight The row's declared emphasis, kept for compatibility. Emphasis belongs to Acts

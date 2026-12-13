@@ -135,7 +135,7 @@ internal fun segmentedCellMinHeight(style: ConveyStyle): androidx.compose.ui.uni
  *   while it is refused or yielding.
  * @param style The style levers. The control and indicator take `style.shape.control` (the default
  *   Pill is the round shape it had); a hue tone fills the indicator (default
- *   [ConveyColor.Primary] otherwise); a density other than comfortable sets each cell's height
+ *   the palette's `primary` otherwise); a density other than comfortable sets each cell's height
  *   (never under 48 dp). Speed and reduced motion arrive through [grammar].
  * @param isLocked Whether an option is locked. Default: none are.
  * @param onRefuse Called with the option when a locked option is pressed, or any option while

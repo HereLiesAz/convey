@@ -84,8 +84,8 @@ internal fun badgeDescription(count: Int?, maxCount: Int, labels: ConveyLabels):
  *
  * @param count Null shows a bare dot (present/absent only). Zero or less hides the badge
  *   entirely. A positive count renders as text, capped at [maxCount] (shown as `"$maxCount+"`).
- * @param color Badge fill. A badge is an alert, so it does not follow the style's tone.
- * @param contentColor Count text color.
+ * @param color Badge fill; defaults to the style palette's `error`. A badge is an alert, so it does not follow the style's tone.
+ * @param contentColor Count text color; defaults to the palette's `onError`.
  * @param anchor The element this badge is attached to.
  * @param state The state to render on the badge. See above.
  * @param labels `rest` is the noun the badge announces (see [badgeDescription]).

@@ -130,7 +130,7 @@ numbers.
 ## Versions and compatibility
 
 Pre-1.0 (`0.x`): a minor release may change public API and says so in its release notes; a patch
-release does not. The version is written once, in `version.properties`. The release process, the
+release does not; each release's changes are in [CHANGELOG.md](CHANGELOG.md). The version is written once, in `version.properties`. The release process, the
 coordinates, why the package is `compose.conveyance`, and the licences that ship in the artifacts
 are in [docs/RELEASING.md](docs/RELEASING.md). Which tags of Convey, convey-web and Conveyance
 pair with each other, and how their vocabularies line up, is recorded in the canon's
