@@ -384,8 +384,10 @@ private val SliderWiggleTravel = 6.dp
  *   [wiggleRegistry], so sliders on one screen never wiggle together or in quick succession. It does not play while
  *   the slider is held, focused, working, blocked or refused, while the first-use Tell plays, or under reduced motion.
  *
- * Press the handle and it follows the finger from where it was held; press elsewhere on the area and it goes there and
- * follows from there.
+ * Press the handle and it follows the finger from where it was held. Press elsewhere on the area and nothing moves yet:
+ * drag along the slider and the handle goes to the finger and follows; tap and it goes there (see [jumpToTouch]); drag
+ * across the slider and the gesture is left to whatever scrolls it, so a slider in a scrollable column never throws its
+ * handle when the column is scrolled from the slider.
  *
  * The slider renders the state it is handed. Dragging and focus are its own facts and it reports every value and every locked
  * attempt by callback, so the caller decides the state:
@@ -450,6 +452,10 @@ private val SliderWiggleTravel = 6.dp
  * @param onValueChangeFinished Called when a drag ends.
  * @param wiggle Whether the occasional idle wiggle plays at all.
  * @param wiggleRegistry Takes turns among sliders; defaults to the ambient registry.
+ * @param jumpToTouch Whether a tap off the handle moves the handle to the touch point (on release).
+ *   Nothing ever jumps on touch-down, and a drag that starts off the handle must travel along the
+ *   slider to take it over; one that travels across it is left to the column that scrolls it. Pass
+ *   false to make only the handle itself movable by touch.
  */
 @Composable
 fun ConveySlider(
@@ -485,6 +491,7 @@ fun ConveySlider(
     onValueChangeFinished: (() -> Unit)? = null,
     wiggle: Boolean = true,
     wiggleRegistry: ConveyWiggleRegistry = LocalConveyWiggleRegistry.current,
+    jumpToTouch: Boolean = true,
 ) {
     val density = LocalDensity.current
     val palette = style.palette
@@ -521,6 +528,7 @@ fun ConveySlider(
     val latestOnValueChange by rememberUpdatedState(onValueChange)
     val latestOnLockedAttempt by rememberUpdatedState(onLockedAttempt)
     val latestOnFinished by rememberUpdatedState(onValueChangeFinished)
+    val latestJumpToTouch by rememberUpdatedState(jumpToTouch)
     val escort: () -> Unit = {
         gate?.let { g -> scope.launch { escortRegistry.escortTo(g.identity) } }
     }
@@ -766,9 +774,6 @@ fun ConveySlider(
                             latestEscort()
                             return@awaitEachGesture
                         }
-                        interacted = true
-                        practiceRegistry.recordOperation(practiceKey)
-                        dragging = true
                         var last = latestValue
                         var reaching: ClosedFloatingPointRange<Float>? = null
                         var everLocked = false
@@ -786,19 +791,69 @@ fun ConveySlider(
                             reaching = lock
                             elasticPx = conveySliderElasticPx(r.overshoot, valueRange, usable, elasticMaxPx)
                         }
+                        fun begin() {
+                            interacted = true
+                            practiceRegistry.recordOperation(practiceKey)
+                            dragging = true
+                        }
+                        fun finish() {
+                            dragging = false
+                            elasticPx = 0f
+                            if (everLocked) latestEscort()
+                            latestOnFinished?.invoke()
+                        }
                         val handleCentre = conveySliderHandleCentre(conveySliderFraction(latestValue, valueRange), total, diameterPx)
                         val first = conveySliderAlong(down.position, total, vertical, rtl)
-                        // On the handle it follows the finger from where it was held; elsewhere it goes to the finger.
-                        val grabbedAt = if (abs(first - handleCentre) <= diameterPx / 2f) handleCentre - first else 0f
-                        move(first + grabbedAt)
-                        drag(down.id) { change ->
-                            change.consume()
-                            move(conveySliderAlong(change.position, total, vertical, rtl) + grabbedAt)
+                        if (abs(first - handleCentre) <= diameterPx / 2f) {
+                            // On the handle: it follows the finger from where it was held.
+                            val grabbedAt = handleCentre - first
+                            begin()
+                            move(first + grabbedAt)
+                            drag(down.id) { change ->
+                                change.consume()
+                                move(conveySliderAlong(change.position, total, vertical, rtl) + grabbedAt)
+                            }
+                            finish()
+                            return@awaitEachGesture
                         }
-                        dragging = false
-                        elasticPx = 0f
-                        if (everLocked) latestEscort()
-                        latestOnFinished?.invoke()
+                        // Off the handle nothing moves on touch-down, so a scroll that starts on the slider scrolls
+                        // its column instead of throwing the handle. The gesture decides once it travels past the
+                        // touch slop: along the slider it is a drag and the handle goes to the finger and follows;
+                        // across it, it belongs to whoever scrolls (the handle is left alone); released without
+                        // travelling it is a tap, which moves the handle to the touch when [jumpToTouch] says so.
+                        val slop = viewConfiguration.touchSlop
+                        var along = false
+                        var tapped = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+                            if (!change.pressed) {
+                                tapped = true
+                                break
+                            }
+                            val dx = change.position.x - down.position.x
+                            val dy = change.position.y - down.position.y
+                            val inLine = abs(if (vertical) dy else dx)
+                            val across = abs(if (vertical) dx else dy)
+                            if (max(inLine, across) > slop) {
+                                along = inLine > across
+                                break
+                            }
+                        }
+                        if (along) {
+                            begin()
+                            move(first)
+                            drag(down.id) { change ->
+                                change.consume()
+                                move(conveySliderAlong(change.position, total, vertical, rtl))
+                            }
+                            finish()
+                        } else if (tapped && latestJumpToTouch) {
+                            begin()
+                            move(first)
+                            finish()
+                        }
                     }
                 },
         ) { measurables, constraints ->
