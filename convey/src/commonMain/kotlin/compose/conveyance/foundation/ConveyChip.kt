@@ -79,7 +79,6 @@ import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
 import compose.conveyance.conveyRipple
 import compose.conveyance.tokens.ConveyColor
-import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.roundToInt
 
@@ -388,7 +387,7 @@ fun ConveyChip(
                         Box(
                             modifier = Modifier
                                 .size(ConveySize.Component.IconSmall)
-                                .clip(ConveyShape.Circle)
+                                .clip(LocalConveyStyle.current.shape.control)
                                 // The merged chip node already offers removal as a custom action
                                 // and Delete/Backspace; the glyph must not be read as text.
                                 .clearAndSetSemantics {}

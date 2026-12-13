@@ -11,6 +11,8 @@ A Compose Multiplatform design system built on the
   what ships in the artifacts and under which licences, and the compatibility statement.
 - [Continuous integration](CI.md): which workflows exist, what each one does, and which ones were
   removed and why.
+- [Corner families and the slider wiggle](SHAPES-AND-WIGGLE.md): `ConveyShapeSet`, its presets,
+  which components follow it, and how sliders take turns wiggling.
 - [Assets](ASSETS.md): the Azrienoch font builds vendored here and in convey-web.
 
 ## The family

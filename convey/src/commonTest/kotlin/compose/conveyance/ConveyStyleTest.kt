@@ -47,6 +47,16 @@ class ConveyStyleTest {
         assertEquals(ConveyShape.Circle, ConveyShapeSet.Pill.control)
         assertEquals(ConveyShape.Large, ConveyShapeSet.Soft.control)
         assertEquals(ConveyShape.Squircle, ConveyShapeSet.Organic.surface)
+        assertEquals(ConveyShape.None, ConveyShapeSet.Rectangle.control)
+        assertEquals(ConveyShape.None, ConveyShapeSet.Rectangle.surface)
+    }
+
+    @Test
+    fun aShapeSetCanBeBuiltFromAnyTwoShapes() {
+        val set = ConveyShapeSet(control = ConveyShape.Cut, surface = ConveyShape.Small)
+        assertEquals(ConveyShape.Cut, set.control)
+        assertEquals(ConveyShape.Small, set.surface)
+        assertEquals(ConveyShapeSet.Pill, ConveyShapeSet(ConveyShape.Circle, ConveyShape.ExtraLarge))
     }
 
     @Test

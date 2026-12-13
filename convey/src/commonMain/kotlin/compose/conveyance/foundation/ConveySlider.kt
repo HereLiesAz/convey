@@ -85,12 +85,18 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyPracticeRegistry
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.ConveyWiggleRegistry
+import compose.conveyance.LocalConveyWiggleRegistry
+import compose.conveyance.conveyWiggleWaitMillis
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPracticeDecay
 import compose.conveyance.decayed
 import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.random.Random
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
@@ -304,6 +310,7 @@ private val SliderDefaultLength = 240.dp
 private val SliderTellTravel = 14.dp
 private val SliderElasticMax = 8.dp
 private val SliderLockBand = 10.dp
+private val SliderWiggleTravel = 6.dp
 
 /**
  * A value in a range, with stretches of the range that are locked. It replaces the greyed-out slider and the "upgrade to
@@ -335,6 +342,11 @@ private val SliderLockBand = 10.dp
  * - Tell: until the person has used it, the handle nudges toward the open side once or twice (`tell`) to show it can be
  *   dragged. Each use of any slider counts against [practiceKey]; after three, the Tell never plays, and before that its
  *   ceremony shortens with practice. It does not play under reduced motion, or while the slider is blocked or working.
+ *
+ * - Wiggle: now and then, at rest, the handle wiggles back and forth along the way the slider runs (`tell`'s motion, to
+ *   remind that it moves). Only one slider wiggles at a time and each wiggle is followed by a quiet gap, from
+ *   [wiggleRegistry], so sliders on one screen never wiggle together or in quick succession. It does not play while
+ *   the slider is held, focused, working, blocked or refused, while the first-use Tell plays, or under reduced motion.
  *
  * Press the handle and it follows the finger from where it was held; press elsewhere on the area and it goes there and
  * follows from there.
@@ -398,6 +410,8 @@ private val SliderLockBand = 10.dp
  * @param colors The handle's colours, as a scrub field's.
  * @param titleColor The label's colour, drawn over whatever is behind the slider.
  * @param onValueChangeFinished Called when a drag ends.
+ * @param wiggle Whether the occasional idle wiggle plays at all.
+ * @param wiggleRegistry Takes turns among sliders; defaults to the ambient registry.
  */
 @Composable
 fun ConveySlider(
@@ -431,6 +445,8 @@ fun ConveySlider(
     ),
     titleColor: Color = ConveyColor.OnSurfaceVariant,
     onValueChangeFinished: (() -> Unit)? = null,
+    wiggle: Boolean = true,
+    wiggleRegistry: ConveyWiggleRegistry = LocalConveyWiggleRegistry.current,
 ) {
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -503,6 +519,30 @@ fun ConveySlider(
         }
     }
     val nudgeDirection = if (fraction <= 0.5f) 1f else -1f
+
+    // Wiggle: an occasional idle shake along the slider's axis, taking turns with every other slider.
+    val wiggleTravelPx = with(density) { SliderWiggleTravel.toPx() }
+    val wiggleOffset = remember { Animatable(0f) }
+    val wiggleWanted = wiggle && !held && !focused && !yielding && !blockedLook && !fullyBlocked && !tellPlays
+    LaunchedEffect(wiggleWanted, grammar, wiggleRegistry) {
+        val spec = grammar["tell"]
+        if (!wiggleWanted || spec is SnapSpec<*>) return@LaunchedEffect
+        val leg = spec.decayed(0.5f)
+        val random = Random.Default
+        while (true) {
+            delay(conveyWiggleWaitMillis(random.nextFloat()))
+            if (!wiggleRegistry.tryBegin()) continue
+            try {
+                wiggleOffset.animateTo(1f, leg)
+                wiggleOffset.animateTo(-1f, leg)
+                wiggleOffset.animateTo(0.5f, leg)
+                wiggleOffset.animateTo(0f, leg)
+            } finally {
+                withContext(NonCancellable) { wiggleOffset.snapTo(0f) }
+                wiggleRegistry.end()
+            }
+        }
+    }
 
     fun commit(raw: Float, previous: Float): ConveySliderResolution {
         val r = conveySliderResolve(raw, previous, valueRange, locks, step)
@@ -744,7 +784,8 @@ fun ConveySlider(
             layout(w, h) {
                 val centre = conveySliderHandleCentre(fraction, along.toFloat(), diameterPx) +
                     elasticAnimated +
-                    (if (tellPlays) nudge.value * tellTravelPx * nudgeDirection else 0f)
+                    (if (tellPlays) nudge.value * tellTravelPx * nudgeDirection else 0f) +
+                    wiggleOffset.value * wiggleTravelPx
                 val hx = if (vertical) w / 2f else if (rtl) w - centre else centre
                 val hy = if (vertical) h - centre else h / 2f
                 handle.placeRelative((hx - handle.width / 2f).roundToInt(), (hy - handle.height / 2f).roundToInt())

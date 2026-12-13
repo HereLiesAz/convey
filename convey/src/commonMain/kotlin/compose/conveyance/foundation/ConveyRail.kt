@@ -67,7 +67,6 @@ import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 import compose.conveyance.tokens.ConveyColor
-import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -480,7 +479,7 @@ private fun RailSegment(
             .widthIn(min = 8.dp)
             .padding(horizontal = 6.dp)
             .height(4.dp)
-            .clip(ConveyShape.Circle)
+            .clip(LocalConveyStyle.current.shape.control)
             .background(ConveyColor.SurfaceContainerHigh),
     ) {
         Box(
