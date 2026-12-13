@@ -59,7 +59,6 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.roundToInt
 
@@ -140,6 +139,7 @@ fun ConveyDisclosure(
     onBlockedPress: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val palette = style.palette
     val phase = conveyDisclosurePhase(expanded, state)
     val shape = style.shape.surface
     val interaction = remember { MutableInteractionSource() }
@@ -171,13 +171,13 @@ fun ConveyDisclosure(
             // rectangle that would poke past rounded corners, so the fill is the load bar below.
             .conveyStateMotion(motionState, lean = 8.dp, yieldFill = Color.Transparent, grammar = grammar)
             .clip(shape)
-            .background(ConveyColor.SurfaceContainerHigh),
+            .background(palette.surfaceContainerHigh),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = conveyDisclosureHeaderHeight(style.density))
-                .conveyFocusRing(shape, ConveyColor.OnSurface, grammar)
+                .conveyFocusRing(shape, palette.onSurface, grammar)
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -199,7 +199,7 @@ fun ConveyDisclosure(
             Column(modifier = Modifier.weight(1f).padding(vertical = ConveySize.Small)) {
                 Text(
                     text = title,
-                    color = ConveyColor.OnSurface,
+                    color = palette.onSurface,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.03.em,
@@ -211,7 +211,7 @@ fun ConveyDisclosure(
                 ) {
                     Text(
                         text = lastCaption.text,
-                        color = ConveyColor.OnSurfaceVariant,
+                        color = palette.onSurfaceVariant,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         // The header's stateDescription already says this; do not read it twice.
@@ -219,7 +219,7 @@ fun ConveyDisclosure(
                     )
                 }
             }
-            ConveyDisclosureGlyph(open = open, lock = lock, color = ConveyColor.OnSurface)
+            ConveyDisclosureGlyph(open = open, lock = lock, color = palette.onSurface)
         }
 
         if (composeBody) {
@@ -234,7 +234,7 @@ fun ConveyDisclosure(
                             modifier = Modifier.graphicsLayer { alpha = loadAlpha.coerceIn(0f, 1f) },
                         )
                     }
-                    CompositionLocalProvider(LocalContentColor provides ConveyColor.OnSurfaceVariant) {
+                    CompositionLocalProvider(LocalContentColor provides palette.onSurfaceVariant) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()

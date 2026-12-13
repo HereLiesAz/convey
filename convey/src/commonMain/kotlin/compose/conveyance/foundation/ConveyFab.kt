@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.*
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.*
 import compose.conveyance.tokens.*
 
@@ -62,8 +63,8 @@ import compose.conveyance.tokens.*
 fun ConveyFab(
     expanded: Boolean,
     onToggle: () -> Unit,
-    color: Color = ConveyColor.Primary,
-    contentColor: Color = ConveyColor.OnPrimary,
+    color: Color = LocalConveyStyle.current.palette.primary,
+    contentColor: Color = LocalConveyStyle.current.palette.onPrimary,
     collapsedSize: Dp = ConveySize.Component.Fab,
     expandedWidth: Dp = 240.dp,
     expandedHeight: Dp = Dp.Unspecified,

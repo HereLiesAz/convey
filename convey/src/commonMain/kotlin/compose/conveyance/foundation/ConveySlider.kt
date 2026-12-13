@@ -91,7 +91,6 @@ import compose.conveyance.conveyWiggleWaitMillis
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPracticeDecay
 import compose.conveyance.decayed
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -443,12 +442,13 @@ fun ConveySlider(
         fill = style.tone.accent,
         outline = style.tone.accent,
     ),
-    titleColor: Color = ConveyColor.OnSurfaceVariant,
+    titleColor: Color = LocalConveyStyle.current.palette.onSurfaceVariant,
     onValueChangeFinished: (() -> Unit)? = null,
     wiggle: Boolean = true,
     wiggleRegistry: ConveyWiggleRegistry = LocalConveyWiggleRegistry.current,
 ) {
     val density = LocalDensity.current
+    val palette = style.palette
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
@@ -557,8 +557,8 @@ fun ConveySlider(
     }
 
     val dangerMix = danger.coerceIn(0f, 1f)
-    val handleFill = lerpColor(colors.fill, ConveyColor.Error, dangerMix)
-    val handleInk = lerpColor(colors.text, ConveyColor.OnError, dangerMix)
+    val handleFill = lerpColor(colors.fill, palette.error, dangerMix)
+    val handleInk = lerpColor(colors.text, palette.onError, dangerMix)
 
     Column(
         modifier = modifier
@@ -591,7 +591,7 @@ fun ConveySlider(
                         .height(metrics.diameter)
                         .clip(outlineShape)
                         .then(if (colors.showFill) Modifier.background(handleFill, outlineShape) else Modifier)
-                        .then(if (colors.showOutline) Modifier.border(metrics.line, lerpColor(colors.outline, ConveyColor.Error, dangerMix), outlineShape) else Modifier)
+                        .then(if (colors.showOutline) Modifier.border(metrics.line, lerpColor(colors.outline, palette.error, dangerMix), outlineShape) else Modifier)
                         .conveyFocusRing(outlineShape, handleInk, grammar)
                         .onKeyEvent { event ->
                             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -685,7 +685,7 @@ fun ConveySlider(
                     // Only the locked stretches are drawn along the area: a hatched band (135 degrees, 3 on / 4 off).
                     val total = if (vertical) this.size.height else this.size.width
                     val usable = (total - diameterPx).coerceAtLeast(0f)
-                    val hatch = ConveyColor.OnSurfaceVariant.copy(alpha = (lockAlpha * lockPulse).coerceIn(0f, 1f))
+                    val hatch = palette.onSurfaceVariant.copy(alpha = (lockAlpha * lockPulse).coerceIn(0f, 1f))
                     val period = 7.dp.toPx()
                     val strokeW = 3.dp.toPx()
                     for (lock in locks) {
@@ -802,7 +802,7 @@ fun ConveySlider(
         if (reason != null) {
             Text(
                 text = reason,
-                color = ConveyColor.OnSurfaceVariant,
+                color = palette.onSurfaceVariant,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Bold,

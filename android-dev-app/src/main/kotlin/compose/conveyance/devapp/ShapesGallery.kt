@@ -15,14 +15,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import compose.conveyance.ConveyPalette
 import compose.conveyance.ConveyShapeSet
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.foundation.ConveyCard
 import compose.conveyance.foundation.ConveyChip
+import compose.conveyance.foundation.ConveyField
+import compose.conveyance.foundation.ConveyHold
+import compose.conveyance.foundation.ConveyLabels
+import compose.conveyance.foundation.ConveyNotice
 import compose.conveyance.foundation.ConveySlider
 import compose.conveyance.foundation.ConveySliderOrientation
 import compose.conveyance.foundation.ConveySwitch
@@ -57,6 +64,25 @@ fun ShapesGallery() {
                     Text(name, style = TextStyle(color = ConveyColor.OnSurfaceVariant, fontSize = 14.sp))
                     ConveyChip(label = { Text("Noir") }, selected = on, onClick = { on = !on })
                     ConveySwitch(checked = on, onCheckedChange = { on = it }, contentDescription = "$name switch")
+                }
+            }
+        }
+        Text("Palette overrides", style = TextStyle(color = ConveyColor.OnSurface, fontSize = 22.sp))
+        val noir = ConveyPalette.Default.copy(
+            surfaceContainer = Color(0xFF111111),
+            surfaceContainerHigh = Color(0xFF1A1A1A),
+            surfaceContainerLow = Color(0xFF0C0C0C),
+            inverseSurface = Color(0xFF0B0B0B),
+            inverseOnSurface = Color(0xFFEDEDED),
+        )
+        listOf("Default palette" to ConveyPalette.Default, "Noir palette" to noir).forEach { (name, palette) ->
+            CompositionLocalProvider(LocalConveyStyle provides ConveyStyle(palette = palette)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(name, style = TextStyle(color = ConveyColor.OnSurfaceVariant, fontSize = 14.sp))
+                    ConveyCard { Text("Card", style = TextStyle(color = ConveyColor.OnSurface)) }
+                    ConveyField(value = "", onValueChange = {}, label = "Field")
+                    ConveyNotice(labels = ConveyLabels(), actionLabel = "Fix", onAction = {})
+                    ConveyHold(onConfirm = {})
                 }
             }
         }

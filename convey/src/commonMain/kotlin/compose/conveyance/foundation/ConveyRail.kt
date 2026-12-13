@@ -66,7 +66,6 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -371,19 +370,20 @@ private fun RailNode(
     grammar: ConveyGrammar,
     onPress: () -> Unit,
 ) {
+    val palette = style.palette
     val shape = style.shape.control
     val height = style.density.controlHeight
     val tone = style.tone
 
     val containerTarget = when (role) {
         RailRole.Current -> tone.accent
-        RailRole.Done -> ConveyColor.OnSurface
-        RailRole.Upcoming -> ConveyColor.SurfaceContainerHigh
+        RailRole.Done -> palette.onSurface
+        RailRole.Upcoming -> palette.surfaceContainerHigh
     }
     val contentTarget = when (role) {
         RailRole.Current -> tone.onAccent
-        RailRole.Done -> ConveyColor.Surface
-        RailRole.Upcoming -> ConveyColor.OnSurface
+        RailRole.Done -> palette.surface
+        RailRole.Upcoming -> palette.onSurface
     }
     val morph = grammar["morph"].toColorSpec()
     val container by animateColorAsState(containerTarget, morph, label = "ConveyRail.container")
@@ -399,7 +399,7 @@ private fun RailNode(
         Modifier
             .conveyPress(grammar = grammar, onClick = onPress)
             .railActivateOnKey(onPress)
-            .conveyFocusRing(shape, ConveyColor.OnSurface, grammar)
+            .conveyFocusRing(shape, palette.onSurface, grammar)
             .focusable()
             .clearAndSetSemantics {
                 this.role = Role.Button
@@ -469,6 +469,7 @@ private fun RailSegment(
     grammar: ConveyGrammar,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalConveyStyle.current.palette
     val fraction by animateFloatAsState(
         targetValue = if (filled) 1f else 0f,
         animationSpec = grammar["morph"],
@@ -480,7 +481,7 @@ private fun RailSegment(
             .padding(horizontal = 6.dp)
             .height(4.dp)
             .clip(LocalConveyStyle.current.shape.control)
-            .background(ConveyColor.SurfaceContainerHigh),
+            .background(palette.surfaceContainerHigh),
     ) {
         Box(
             modifier = Modifier

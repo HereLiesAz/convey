@@ -62,7 +62,6 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.abs
 import kotlin.math.max
@@ -185,6 +184,7 @@ fun ConveyTabs(
     onBlockedPress: (Int) -> Unit = {},
     panel: @Composable (index: Int) -> Unit,
 ) {
+    val palette = style.palette
     if (tabs.isEmpty()) return
 
     val selected = tabsClampSelected(selectedIndex, tabs.size)
@@ -222,7 +222,7 @@ fun ConveyTabs(
     )
 
     val barHeight = maxOf(style.density.controlHeight, ConveySize.Component.MinTouchTarget)
-    val trackColor = ConveyColor.SurfaceContainerHigh
+    val trackColor = palette.surfaceContainerHigh
     val indicatorColor = style.tone.accent
 
     Column(
@@ -278,7 +278,7 @@ fun ConveyTabs(
             Text(
                 text = lastWhy.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (state == ConveyState.Refused) ConveyColor.Error else ConveyColor.OnSurfaceVariant,
+                color = if (state == ConveyState.Refused) palette.error else palette.onSurfaceVariant,
                 modifier = Modifier
                     .slotHeight { captionFraction.value }
                     .clipToBounds()
@@ -296,7 +296,7 @@ fun ConveyTabs(
                     grammar = grammar,
                 )
                 .clip(style.shape.surface)
-                .background(ConveyColor.SurfaceContainerHigh),
+                .background(palette.surfaceContainerHigh),
         ) {
             Layout(
                 content = {
@@ -336,8 +336,9 @@ private fun ConveyTabCell(
     onPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = style.palette
     val labelColor by animateColorAsState(
-        targetValue = if (selected) ConveyColor.OnSurface else ConveyColor.OnSurfaceVariant,
+        targetValue = if (selected) palette.onSurface else palette.onSurfaceVariant,
         animationSpec = grammar["morph"].toColorSpec(),
         label = "ConveyTabs.label",
     )
@@ -346,7 +347,7 @@ private fun ConveyTabCell(
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = minHeight)
-            .conveyFocusRing(style.shape.control, ConveyColor.OnSurface, grammar)
+            .conveyFocusRing(style.shape.control, palette.onSurface, grammar)
             .selectable(
                 selected = selected,
                 interactionSource = remember { MutableInteractionSource() },
@@ -368,11 +369,11 @@ private fun ConveyTabCell(
                 modifier = Modifier
                     .defaultMinSize(minWidth = ConveySize.Medium + ConveySize.XSmall, minHeight = ConveySize.Medium + ConveySize.XSmall)
                     .clip(LocalConveyStyle.current.shape.control)
-                    .background(ConveyColor.Error)
+                    .background(palette.error)
                     .padding(horizontal = ConveySize.Small),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = item.badge, color = ConveyColor.OnError, style = MaterialTheme.typography.labelSmall)
+                Text(text = item.badge, color = palette.onError, style = MaterialTheme.typography.labelSmall)
             }
         }
     }

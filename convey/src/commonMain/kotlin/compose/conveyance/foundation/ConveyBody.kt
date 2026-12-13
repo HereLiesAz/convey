@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.ConveyKineticText
 import compose.conveyance.ConveyLexicons
 import compose.conveyance.ConveyLife
@@ -36,7 +37,6 @@ import compose.conveyance.ConveyVerbClass
 import compose.conveyance.ConveyVerbLexicon
 import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.toConveyLife
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyTypeVariation
 import compose.conveyance.tokens.conveyTypeFontFamily
 
@@ -193,7 +193,7 @@ private const val BODY_LINE_HEIGHT = 1.5f
 fun ConveyBody(
     lines: List<ConveyBodyLine>,
     modifier: Modifier = Modifier,
-    color: Color = ConveyColor.OnSurface,
+    color: Color = LocalConveyStyle.current.palette.onSurface,
     baseSizeSp: Float = 16f,
     parallaxDistance: Dp = 48.dp,
     entranceZoneFraction: Float = ConveyScrollParallax.DEFAULT_ENTRANCE_ZONE_FRACTION,

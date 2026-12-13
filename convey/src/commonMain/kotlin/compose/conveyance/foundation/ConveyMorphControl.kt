@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.*
 import compose.conveyance.tokens.*
 
@@ -67,8 +68,8 @@ fun ConveyMorphControl(
     value: Float,
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float> = 0f..100f,
-    color: Color = ConveyColor.Primary,
-    contentColor: Color = ConveyColor.OnPrimary,
+    color: Color = LocalConveyStyle.current.palette.primary,
+    contentColor: Color = LocalConveyStyle.current.palette.onPrimary,
     collapsedWidth: Dp = 150.dp,
     expandedWidth: Dp = 230.dp,
     height: Dp = 44.dp,

@@ -15,6 +15,7 @@ import compose.conveyance.tokens.ConveyShape
  *
  * - [tone]: mono, or any accent with its own on-accent colour.
  * - [shape]: the corner family — one radius token per surface class, never hard-coded per element.
+ * - [palette]: the colours every foundation element draws with; see [ConveyPalette]. The default is [compose.conveyance.tokens.ConveyColor]'s reference palette.
  * - [density]: how tall a control draws. The touch target never drops below
  *   [compose.conveyance.tokens.ConveySize.Component.MinTouchTarget] whatever is drawn.
  * - [motionSpeed] and [reduceMotion]: one multiplier over the whole grammar, and the collapse of
@@ -33,6 +34,7 @@ data class ConveyStyle(
     val density: ConveyDensity = ConveyDensity.Comfortable,
     val motionSpeed: Float = 1f,
     val reduceMotion: Boolean = false,
+    val palette: ConveyPalette = ConveyPalette.Default,
 ) {
     init {
         require(motionSpeed > 0f) { "ConveyStyle: motionSpeed must be positive, was $motionSpeed." }

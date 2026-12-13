@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -55,7 +56,6 @@ import compose.conveyance.conveyPress
 import compose.conveyance.conveyRipple
 import compose.conveyance.LocalConveyResolvedWeight
 import compose.conveyance.presentedConveyWeight
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
 
@@ -140,7 +140,7 @@ fun ConveyCard(
     weight: ConveyWeight = ConveyWeight.Secondary,
     elevation: Dp = ConveySize.Elevation.XSmall,
     shape: Shape = ConveyShape.Medium,
-    color: Color = ConveyColor.SurfaceContainer,
+    color: Color = Color.Unspecified,
     minHeight: Dp = ConveySize.Component.CardMinHeight,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     onClick: (() -> Unit)? = null,
@@ -157,16 +157,18 @@ fun ConveyCard(
     val residue = state == ConveyState.Residue
     val selected = state == ConveyState.Selected
     val cardShape = resolveShape(shape, ConveyShape.Medium, style) { it.surface }
-    val fill = resolveToneColor(color, ConveyColor.SurfaceContainer, style, forceTone = selected) { it.accent }
-    val onFill = resolveToneColor(ConveyColor.OnSurface, ConveyColor.OnSurface, style, forceTone = selected) { it.onAccent }
+    val palette = style.palette
+    val base = if (color.isSpecified) color else palette.surfaceContainer
+    val fill = resolveToneColor(base, palette.surfaceContainer, style, forceTone = selected) { it.accent }
+    val onFill = resolveToneColor(palette.onSurface, palette.onSurface, style, forceTone = selected) { it.onAccent }
 
     val background by animateColorAsState(
-        targetValue = if (residue) ConveyColor.SurfaceContainerLow else fill,
+        targetValue = if (residue) palette.surfaceContainerLow else fill,
         animationSpec = grammar["morph"].toColorSpec(),
         label = "ConveyCard.background",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) onFill else if (residue) ConveyColor.OnSurfaceVariant else ConveyColor.OnSurface,
+        targetValue = if (selected) onFill else if (residue) palette.onSurfaceVariant else palette.onSurface,
         animationSpec = grammar["morph"].toColorSpec(),
         label = "ConveyCard.content",
     )
@@ -216,7 +218,7 @@ fun ConveyCard(
                     false
                 }
             }
-            .conveyFocusRing(shape = cardShape, color = ConveyColor.OnSurface, grammar = grammar)
+            .conveyFocusRing(shape = cardShape, color = palette.onSurface, grammar = grammar)
             .focusable()
             .semantics(mergeDescendants = true) {
                 role = Role.Button

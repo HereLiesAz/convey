@@ -50,7 +50,6 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyAffordance
 import compose.conveyance.conveyPress
-import compose.conveyance.tokens.ConveyColor
 
 /**
  * The visible text beside a [ConveySwitch] for the current state, or null for none.
@@ -142,10 +141,10 @@ fun ConveySwitch(
     thumbSize: Dp = 24.dp,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     affordance: ConveyAffordance = ConveyAffordance.PressHint(scale = 0.9f),
-    checkedTrackColor: Color = ConveyColor.Primary,
-    uncheckedTrackColor: Color = ConveyColor.SurfaceContainerHighest,
-    checkedThumbColor: Color = ConveyColor.OnPrimary,
-    uncheckedThumbColor: Color = ConveyColor.OnSurfaceVariant,
+    checkedTrackColor: Color = LocalConveyStyle.current.palette.primary,
+    uncheckedTrackColor: Color = LocalConveyStyle.current.palette.surfaceContainerHighest,
+    checkedThumbColor: Color = LocalConveyStyle.current.palette.onPrimary,
+    uncheckedThumbColor: Color = LocalConveyStyle.current.palette.onSurfaceVariant,
     state: ConveyState = ConveyState.Rest,
     labels: ConveyLabels = ConveyLabels(),
     style: ConveyStyle = LocalConveyStyle.current,
@@ -153,13 +152,14 @@ fun ConveySwitch(
     contentDescription: String? = null,
     minTouchTarget: Dp = Dp.Unspecified,
 ) {
+    val palette = style.palette
     val morphSpec = grammar["morph"]
     val shape = style.shape.control
     val trackPadding = (trackHeight - thumbSize) / 2
     val travel = (trackWidth - thumbSize - trackPadding * 2).value
 
-    val trackOn = resolveToneColor(checkedTrackColor, ConveyColor.Primary, style) { it.accent }
-    val thumbOn = resolveToneColor(checkedThumbColor, ConveyColor.OnPrimary, style) { it.onAccent }
+    val trackOn = resolveToneColor(checkedTrackColor, palette.primary, style) { it.accent }
+    val thumbOn = resolveToneColor(checkedThumbColor, palette.onPrimary, style) { it.onAccent }
 
     val trackColor by animateColorAsState(
         targetValue = if (checked) trackOn else uncheckedTrackColor,
@@ -204,7 +204,7 @@ fun ConveySwitch(
                 },
             )
             .conveyStateMotion(state = state, lean = 8.dp, yieldFill = Color.Transparent, grammar = grammar)
-            .conveyFocusRing(shape = shape, color = ConveyColor.OnSurface, grammar = grammar)
+            .conveyFocusRing(shape = shape, color = palette.onSurface, grammar = grammar)
             .onKeyEvent { event ->
                 val activates = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
                 if (activates) {
@@ -250,7 +250,7 @@ fun ConveySwitch(
         if (text != null) {
             Text(
                 text = text,
-                color = ConveyColor.OnSurface,
+                color = palette.onSurface,
                 style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.06.sp),
             )
         }
