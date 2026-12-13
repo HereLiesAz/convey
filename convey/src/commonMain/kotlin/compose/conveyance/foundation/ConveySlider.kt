@@ -841,7 +841,10 @@ fun ConveySlider(
                             finish()
                         } else {
                             val last = currentEvent.changes.firstOrNull { it.id == down.id }
-                            val tapped = last != null && !last.pressed && !last.isConsumed
+                            // A tap stays put: released, unconsumed, and never past the slop in any direction (a drag
+                            // across the slider that nothing scrolled is not a tap either).
+                            val tapped = last != null && !last.pressed && !last.isConsumed &&
+                                (last.position - down.position).getDistance() <= viewConfiguration.touchSlop
                             if (tapped && latestJumpToTouch) {
                                 begin()
                                 move(first)
