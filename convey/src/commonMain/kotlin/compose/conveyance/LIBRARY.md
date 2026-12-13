@@ -193,7 +193,10 @@ Read the grammar out loud. If it does not sound like a description of what the u
 compose.conveyance
 ├── ConveyGrammar          — Motion vocabulary. The central contract.
 ├── ConveyStyle            — The customization levers as one value: tone (mono or accent), shape
-│                            family, density, motion speed, reduce-motion. Read from
+│                            family (`ConveyShapeSet`: a pair of any two shapes, control and
+│                            surface; presets Pill, Soft, Organic and Rectangle; the small round
+│                            affordances of Chip, NavigationBar, Notice, Rail and Tabs follow its
+│                            control shape), density, motion speed, reduce-motion. Read from
 │                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`. A `Rest`
 │                            motion policy reduces the provided grammar as reduce-motion does.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
@@ -264,6 +267,11 @@ compose.conveyance
 │                            it silencing a Tell after the first real operation. In-memory/
 │                            session-scoped by default, like every other registry here --
 │                            ConveyPracticeRegistry.seed() is the hook for your own persistence.
+├── ConveyWiggle           — Idle-wiggle turn-taking: ConveyWiggleRegistry lets one element wiggle
+│                            at a time (`tryBegin`/`end`) and enforces a quiet gap (default 2 s)
+│                            after each, so wiggles never coincide or follow immediately.
+│                            Ambient via `LocalConveyWiggleRegistry`; ConveySlider is the first
+│                            user.
 ├── ConveyInertia          — Bridges conveyance-core's derived inertia Weight (`weight.inertia`),
 │                            stake-preserving practice-decay (`conveyPracticeFloorFor`), two-voice
 │                            haptics (`ConveyHaptics` / `HapticVoice`), and zero-reflow Azrienoch
@@ -598,7 +606,10 @@ compose.conveyance
 │   │                        (`lockedRanges`) are drawn as hatched bands where they lie. The
 │   │                        handle resists a wall, a jump past one stops at its edge, reaching in
 │   │                        reports `onLockedAttempt` and escorts to `gate`. Replaces the greyed
-│   │                        slider and the "upgrade to unlock" modal.
+│   │                        slider and the "upgrade to unlock" modal. At rest, now and then, the
+│   │                        handle wiggles along its axis; sliders take turns through
+│   │                        `ConveyWiggleRegistry` (one at a time, a quiet gap after each);
+│   │                        `wiggle = false` turns it off.
 │   ├── ConveyChoice       — One-of (`ConveyChoiceMode.One`, round mark) or many-of (`Many`,
 │   │                        square mark; the mark morphs when the mode changes). A blocked
 │   │                        `ConveyChoiceOption` carries its reason on the row, shakes on press,
