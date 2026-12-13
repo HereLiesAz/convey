@@ -265,9 +265,9 @@ internal fun conveySliderTellPlays(enabled: Boolean, practiceCount: Int): Boolea
 
 /**
  * How many decimals the default value label shows: those of [step] when it has any (up to three),
- * otherwise as many as a continuous range needs to tell its values apart. A range of 1 or less
+ * otherwise as many as a continuous range needs to tell its values apart. A range of 2 or less
  * shows two, a range of 10 or less shows one, and a wider range shows none, so integer ranges read
- * as they always did and a 0..1 slider no longer reads 0 or 1.
+ * as they always did and a 0..1 or -1..1 slider no longer reads 0 or 1.
  */
 internal fun conveySliderDecimals(range: ClosedFloatingPointRange<Float>, step: Float): Int {
     if (step > 0f) {
@@ -281,7 +281,7 @@ internal fun conveySliderDecimals(range: ClosedFloatingPointRange<Float>, step: 
     }
     val span = range.endInclusive - range.start
     return when {
-        span <= 1f -> 2
+        span <= 2f -> 2
         span <= 10f -> 1
         else -> 0
     }
