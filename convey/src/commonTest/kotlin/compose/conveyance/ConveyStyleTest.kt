@@ -52,6 +52,14 @@ class ConveyStyleTest {
     }
 
     @Test
+    fun aShapeSetCanBeBuiltFromAnyTwoShapes() {
+        val set = ConveyShapeSet(control = ConveyShape.Cut, surface = ConveyShape.Small)
+        assertEquals(ConveyShape.Cut, set.control)
+        assertEquals(ConveyShape.Small, set.surface)
+        assertEquals(ConveyShapeSet.Pill, ConveyShapeSet(ConveyShape.Circle, ConveyShape.ExtraLarge))
+    }
+
+    @Test
     fun aNonPositiveMotionSpeedIsRejected() {
         assertFailsWith<IllegalArgumentException> { ConveyStyle(motionSpeed = 0f) }
     }

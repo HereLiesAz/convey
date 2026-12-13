@@ -73,19 +73,28 @@ sealed interface ConveyTone {
     data class Accent(override val accent: Color, override val onAccent: Color) : ConveyTone
 }
 
-/** The corner family. [control] is for things you press; [surface] is for things you read. */
-enum class ConveyShapeSet(val control: Shape, val surface: Shape) {
-    /** Fully round controls, generous cards. The library default. */
-    Pill(ConveyShape.Circle, ConveyShape.ExtraLarge),
+/**
+ * The corner family. [control] is for things you press; [surface] is for things you read.
+ *
+ * Neither has to be a circle or any preset: build one from any two [Shape]s, e.g.
+ * `ConveyShapeSet(control = CutCornerShape(8.dp), surface = RectangleShape)`. The presets below
+ * are conveniences.
+ */
+@Immutable
+data class ConveyShapeSet(val control: Shape, val surface: Shape) {
+    companion object {
+        /** Fully round controls, generous cards. The library default. */
+        val Pill = ConveyShapeSet(ConveyShape.Circle, ConveyShape.ExtraLarge)
 
-    /** Rounded rectangles, tighter than [Pill]. */
-    Soft(ConveyShape.Large, ConveyShape.Large),
+        /** Rounded rectangles, tighter than [Pill]. */
+        val Soft = ConveyShapeSet(ConveyShape.Large, ConveyShape.Large)
 
-    /** Squircle controls and cards. */
-    Organic(ConveyShape.Squircle, ConveyShape.Squircle),
+        /** Squircle controls and cards. */
+        val Organic = ConveyShapeSet(ConveyShape.Squircle, ConveyShape.Squircle)
 
-    /** Plain rectangles: square corners on controls and surfaces alike. */
-    Rectangle(ConveyShape.None, ConveyShape.None),
+        /** Plain rectangles: square corners on controls and surfaces alike. */
+        val Rectangle = ConveyShapeSet(ConveyShape.None, ConveyShape.None)
+    }
 }
 
 /** How tall a control draws. */
