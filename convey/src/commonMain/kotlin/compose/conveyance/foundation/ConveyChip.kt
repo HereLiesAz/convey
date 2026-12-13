@@ -118,7 +118,7 @@ import kotlin.math.roundToInt
  *   group (the node then exposes `selected` instead), or [Role.Button] for an action chip that has
  *   no selected state.
  * - It takes keyboard focus, shows a focus ring (a [ConveySize.Stroke.Thick] outline in
- *   [ConveyColor.OnSurface] -- no hue, same as the rest of the library's non-colour cues), and
+ *   the palette's `onSurface` -- no hue, same as the rest of the library's non-colour cues), and
  *   Enter/NumPadEnter/Space activate it; Delete/Backspace trigger [onRemove]. A screen reader gets
  *   the same removal as a custom "[removeLabel]" action, so the 16dp pointer-only "x" is not the
  *   only way to dismiss a chip.
@@ -145,13 +145,12 @@ import kotlin.math.roundToInt
  * @param leading Optional content before [label] — typically a small icon or a [ConveyAvatar].
  * @param onClick If set, the chip body is pressable (ripple + press-scale).
  * @param onRemove If set, shows a trailing dismiss control that calls this directly.
- * @param selectedColor Background while [selected]. Defaults to [ConveyColor.SecondaryContainer]; pass your
- *   product's own role colour — [ConveyColor] is a reference palette, not a theme. Left at that
- *   default, it follows [style]'s tone when the tone is a hue, or when [state] is
+ * @param selectedColor Background while [selected]. Defaults to the style palette's `secondaryContainer`; override the
+ *   palette (`ConveyStyle.palette`) or pass your own colour. Left at that default, it follows [style]'s tone when the tone is a hue, or when [state] is
  *   [ConveyState.Selected].
- * @param selectedContentColor Content colour while [selected].
- * @param unselectedColor Background while not [selected].
- * @param unselectedContentColor Content colour while not [selected].
+ * @param selectedContentColor Content colour while [selected]; defaults to the palette's `onSecondaryContainer`.
+ * @param unselectedColor Background while not [selected]; defaults to the palette's `surfaceContainerHigh`.
+ * @param unselectedContentColor Content colour while not [selected]; defaults to the palette's `onSurfaceVariant`.
  * @param role Semantic role of an interactive chip; null (the default) means [Role.Checkbox]. See
  *   the Accessibility section above.
  * @param removeLabel Accessibility label of the remove action, shown to a screen reader when

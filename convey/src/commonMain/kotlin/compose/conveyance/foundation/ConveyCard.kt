@@ -118,8 +118,9 @@ internal fun cardGateText(state: ConveyState, labels: ConveyLabels): String? =
  *   [ConveyState.Residue] card is flat.
  * @param shape Corner shape. See [compose.conveyance.tokens.ConveyShape]. Left at its default
  *   it follows `style.shape.surface` when the style picks a family other than Pill.
- * @param color Background fill. Left at its default it morphs to the tone when
- *   [ConveyState.Selected], or when the tone is a hue.
+ * @param color Background fill. [Color.Unspecified] (the default) means the style palette's
+ *   `surfaceContainer`; left at that, it morphs to the tone when [ConveyState.Selected], or when the
+ *   tone is a hue.
  * @param minHeight Minimum height. Defaults to [compose.conveyance.tokens.ConveySize.Component.CardMinHeight].
  * @param onClick If set, the card is pressable: ripple + press-scale feedback, same as
  *   [ConveyListItem]. If null, the card is a static container.

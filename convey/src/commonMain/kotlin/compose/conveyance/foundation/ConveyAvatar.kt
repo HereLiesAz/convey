@@ -112,9 +112,9 @@ internal fun avatarDescription(name: String?, presenceText: String?): String? =
  * compresses it, [ConveyState.Refused] shakes it. The avatar is not itself pressable.
  *
  * @param size Diameter. Defaults to [compose.conveyance.tokens.ConveySize.Component.IconXLarge].
- * @param backgroundColor Fill shown behind [content], and behind the initials fallback. Left at
- *   its default it follows the tone when the tone is a hue or when [state] is [ConveyState.Selected].
- * @param contentColor Color of the initials fallback text.
+ * @param backgroundColor Fill shown behind [content], and behind the initials fallback. Defaults to
+ *   the style palette's `secondaryContainer`; left at that it follows the tone when the tone is a hue or when [state] is [ConveyState.Selected].
+ * @param contentColor Color of the initials fallback text. Defaults to the palette's `onSecondaryContainer`.
  * @param name Used for the initials fallback (up to two initials) when [content] is null.
  * @param content Custom content, typically an image. When null, falls back to [name]'s initials.
  * @param presence The presence dot to show, or null for none.
@@ -125,7 +125,7 @@ internal fun avatarDescription(name: String?, presenceText: String?): String? =
  *   circle it always was) and the presence dot takes the tone's accent for online and away.
  * @param grammar Motion vocabulary: the dot morphs with `morph`, breathes with `yield`.
  * @param presenceRing The colour of the cut-out ring around the dot; match the surface behind the
- *   avatar. Defaults to [ConveyColor.Surface].
+ *   avatar. Defaults to the palette's `surface`.
  * @param presenceLabel Words for each [ConveyPresence], for the description.
  */
 @Composable

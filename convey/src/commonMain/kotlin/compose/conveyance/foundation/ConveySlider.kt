@@ -407,7 +407,7 @@ private val SliderWiggleTravel = 6.dp
  * @param size The handle's sizing, as a scrub field's.
  * @param shape The handle's shape, as a scrub field's.
  * @param colors The handle's colours, as a scrub field's.
- * @param titleColor The label's colour, drawn over whatever is behind the slider.
+ * @param titleColor The label's colour, drawn over whatever is behind the slider; defaults to the style palette's `onSurfaceVariant`.
  * @param onValueChangeFinished Called when a drag ends.
  * @param wiggle Whether the occasional idle wiggle plays at all.
  * @param wiggleRegistry Takes turns among sliders; defaults to the ambient registry.
