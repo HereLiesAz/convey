@@ -31,7 +31,6 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 
 /**
@@ -62,10 +61,11 @@ fun <T> ConveyNavigationBar(
     modifier: Modifier = Modifier,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     height: Dp = ConveySize.Component.NavigationBar,
-    color: Color = ConveyColor.SurfaceContainer,
+    color: Color = LocalConveyStyle.current.palette.surfaceContainer,
     icon: @Composable (destination: T, selected: Boolean) -> Unit,
     label: @Composable (destination: T, selected: Boolean) -> Unit,
 ) {
+    val palette = LocalConveyStyle.current.palette
     require(destinations.isNotEmpty()) { "ConveyNavigationBar needs at least one destination" }
     val morphSpec = grammar["morph"]
     val selectedIndex = destinations.indexOf(selected).coerceAtLeast(0)
@@ -96,7 +96,7 @@ fun <T> ConveyNavigationBar(
                     .padding(top = ConveySize.Small)
                     .size(width = pillWidth, height = 32.dp)
                     .clip(LocalConveyStyle.current.shape.control)
-                    .background(ConveyColor.SecondaryContainer),
+                    .background(palette.secondaryContainer),
             )
         }
 

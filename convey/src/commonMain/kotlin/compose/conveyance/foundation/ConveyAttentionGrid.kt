@@ -14,6 +14,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.*
 import compose.conveyance.tokens.*
 
@@ -132,6 +133,7 @@ private fun ConveyExpandOverlay(
     onCollapsed: () -> Unit,
     content: @Composable (collapse: () -> Unit) -> Unit,
 ) {
+    val palette = LocalConveyStyle.current.palette
     val morphSpec = grammar["morph"]
     var collapsing by remember { mutableStateOf(false) }
 
@@ -159,9 +161,9 @@ private fun ConveyExpandOverlay(
             .fillMaxSize()
             .padding(animatedPaddingPx.dp)
             .clip(ConveyShape.ExtraLarge)
-            .background(ConveyColor.SurfaceContainerHigh),
+            .background(palette.surfaceContainerHigh),
     ) {
-        CompositionLocalProvider(LocalContentColor provides ConveyColor.OnSurface) {
+        CompositionLocalProvider(LocalContentColor provides palette.onSurface) {
             content { collapsing = true }
         }
     }

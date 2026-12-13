@@ -78,7 +78,6 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
 import compose.conveyance.conveyRipple
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.roundToInt
 
@@ -181,10 +180,10 @@ fun ConveyChip(
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     onClick: (() -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
-    selectedColor: Color = ConveyColor.SecondaryContainer,
-    selectedContentColor: Color = ConveyColor.OnSecondaryContainer,
-    unselectedColor: Color = ConveyColor.SurfaceContainerHigh,
-    unselectedContentColor: Color = ConveyColor.OnSurfaceVariant,
+    selectedColor: Color = LocalConveyStyle.current.palette.secondaryContainer,
+    selectedContentColor: Color = LocalConveyStyle.current.palette.onSecondaryContainer,
+    unselectedColor: Color = LocalConveyStyle.current.palette.surfaceContainerHigh,
+    unselectedContentColor: Color = LocalConveyStyle.current.palette.onSurfaceVariant,
     role: Role? = null,
     removeLabel: String = "Remove",
     minTouchTarget: Dp = ConveySize.Component.MinTouchTarget,
@@ -194,6 +193,7 @@ fun ConveyChip(
     onRefuse: (() -> Unit)? = null,
     onUndo: (() -> Unit)? = null,
 ) {
+    val palette = style.palette
     val morphSpec = grammar["morph"]
     val residue = state == ConveyState.Residue
     val isSelected = selected || state == ConveyState.Selected
@@ -201,13 +201,13 @@ fun ConveyChip(
 
     val fillSelected = resolveToneColor(
         explicit = selectedColor,
-        legacy = ConveyColor.SecondaryContainer,
+        legacy = palette.secondaryContainer,
         style = style,
         forceTone = state == ConveyState.Selected,
     ) { it.accent }
     val contentSelected = resolveToneColor(
         explicit = selectedContentColor,
-        legacy = ConveyColor.OnSecondaryContainer,
+        legacy = palette.onSecondaryContainer,
         style = style,
         forceTone = state == ConveyState.Selected,
     ) { it.onAccent }
@@ -370,7 +370,7 @@ fun ConveyChip(
                     .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small)
                     .then(
                         if (focused) {
-                            Modifier.border(ConveySize.Stroke.Thick, ConveyColor.OnSurface, controlShape)
+                            Modifier.border(ConveySize.Stroke.Thick, palette.onSurface, controlShape)
                         } else {
                             Modifier
                         },
@@ -402,7 +402,7 @@ fun ConveyChip(
             if (collapse > 0.01f) {
                 Text(
                     text = undoText,
-                    color = ConveyColor.OnSurface,
+                    color = palette.onSurface,
                     style = androidx.compose.ui.text.TextStyle(
                         fontWeight = FontWeight.Medium,
                         textDecoration = TextDecoration.Underline,

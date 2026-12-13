@@ -19,9 +19,11 @@ import compose.conveyance.tokens.ConveyColor
  * ConveySystem(style = ConveyStyle(palette = noir)) { /* ... */ }
  * ~~~
  *
- * Read from [ConveyStyle.palette]. Today `ConveySheet`, `ConveyField`, `ConveyNotice`,
- * `ConveyHold` and `ConveyCard` draw from it; the other elements still use [ConveyColor]
- * directly. Contrast is the caller's job: [ConveyColor.contrastRatio] checks a pair.
+ * Read from [ConveyStyle.palette]. Every element in `compose.conveyance.foundation` draws from it,
+ * and so does the keyboard focus ring of `Modifier.conveyPress`. The one exception is the Mono
+ * tone's accent ([ConveyTone.Mono]), which stays the reference on-surface and surface colours;
+ * to make the accent follow the palette, use `ConveyTone.Accent(palette.onSurface, palette.surface)`.
+ * Contrast is the caller's job: [ConveyColor.contrastRatio] checks a pair.
  */
 @Immutable
 data class ConveyPalette(

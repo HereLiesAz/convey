@@ -38,7 +38,6 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.abs
 
@@ -158,11 +157,12 @@ fun <T> ConveySegmentedControl(
     onRefuse: ((T) -> Unit)? = null,
     label: @Composable (option: T, selected: Boolean) -> Unit,
 ) {
+    val palette = style.palette
     require(options.isNotEmpty()) { "ConveySegmentedControl needs at least one option" }
     val morphSpec = grammar["morph"]
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
     val shape = style.shape.control
-    val indicatorColor = resolveToneColor(ConveyColor.Primary, ConveyColor.Primary, style) { it.accent }
+    val indicatorColor = resolveToneColor(palette.primary, palette.primary, style) { it.accent }
     val cellMinHeight = segmentedCellMinHeight(style)
     val lockedIndices = options.indices.filter { isLocked(options[it]) }
     val direction = segmentedLeanDirection(selectedIndex, lockedIndices)
@@ -189,7 +189,7 @@ fun <T> ConveySegmentedControl(
         modifier = modifier
             .conveyStateMotion(state = engineState, yieldFill = Color.Transparent, grammar = grammar)
             .clip(shape)
-            .background(ConveyColor.SurfaceContainerHigh)
+            .background(palette.surfaceContainerHigh)
             .padding(ConveySize.XSmall)
             .selectableGroup()
             .semantics { if (groupReason != null) stateDescription = groupReason },
@@ -256,7 +256,7 @@ fun <T> ConveySegmentedControl(
                             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
                         ) {
                             label(option, isSelected)
-                            EvolvedGlyph(EvolvedGlyphKind.Lock, ConveyColor.OnSurfaceVariant)
+                            EvolvedGlyph(EvolvedGlyphKind.Lock, palette.onSurfaceVariant)
                         }
                     } else {
                         label(option, isSelected)

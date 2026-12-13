@@ -56,7 +56,6 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -326,6 +325,7 @@ private fun ConveyChoiceRow(
     grammar: ConveyGrammar,
     onPress: () -> Unit,
 ) {
+    val palette = style.palette
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val accent = style.tone.accent
@@ -342,13 +342,13 @@ private fun ConveyChoiceRow(
 
     val fillT = fill.coerceIn(0f, 1f)
     val rowColor = lerpColor(
-        ConveyColor.SurfaceContainerHigh,
-        lerpColor(ConveyColor.SurfaceContainerHigh, accent, 0.3f),
+        palette.surfaceContainerHigh,
+        lerpColor(palette.surfaceContainerHigh, accent, 0.3f),
         fillT,
     )
-    val markColor = lerpColor(ConveyColor.Surface, accent, fillT)
+    val markColor = lerpColor(palette.surface, accent, fillT)
     val markShape = RoundedCornerShape(lerpDp(8.dp, 14.dp, round.coerceIn(0f, 1f)))
-    val lockColor = ConveyColor.OnSurface
+    val lockColor = palette.onSurface
 
     Row(
         modifier = Modifier
@@ -361,7 +361,7 @@ private fun ConveyChoiceRow(
             )
             .clip(shape)
             .background(rowColor)
-            .conveyFocusRing(shape = shape, color = ConveyColor.OnSurface, grammar = grammar)
+            .conveyFocusRing(shape = shape, color = palette.onSurface, grammar = grammar)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -432,7 +432,7 @@ private fun ConveyChoiceRow(
         }
         Text(
             text = option.label,
-            color = ConveyColor.OnSurface,
+            color = palette.onSurface,
             fontSize = 15.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.6.sp,
@@ -441,7 +441,7 @@ private fun ConveyChoiceRow(
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = reason.uppercase(),
-                color = ConveyColor.OnSurfaceVariant,
+                color = palette.onSurfaceVariant,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.5.sp,

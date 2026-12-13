@@ -23,10 +23,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.ConveyKineticSentence
 import compose.conveyance.ConveyKineticText
 import compose.conveyance.ConveyLife
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyTypeVariation
 import compose.conveyance.tokens.conveyTypeFontFamily
 import kotlin.math.abs
@@ -644,7 +644,7 @@ fun ConveyDesign(
     lines: List<ConveyDesignLine>,
     modifier: Modifier = Modifier,
     fullWidth: Dp = Dp.Unspecified,
-    color: Color = ConveyColor.OnSurface,
+    color: Color = LocalConveyStyle.current.palette.onSurface,
     baseSizeSp: Float = ConveyDesignSolver.DEFAULT_BASE_SIZE_SP,
     ratio: Float = ConveyDesignSolver.DEFAULT_RATIO,
     measure: ConveyDesignMeasure = rememberConveyDesignMeasure(),
@@ -674,7 +674,7 @@ fun ConveyDesignPage(
     blocks: List<List<ConveyDesignLine>>,
     modifier: Modifier = Modifier,
     fullWidth: Dp = Dp.Unspecified,
-    color: Color = ConveyColor.OnSurface,
+    color: Color = LocalConveyStyle.current.palette.onSurface,
     baseSizeSp: Float = ConveyDesignSolver.DEFAULT_BASE_SIZE_SP,
     ratio: Float = ConveyDesignSolver.DEFAULT_RATIO,
     blockSpacing: Dp = 24.dp,

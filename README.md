@@ -99,7 +99,7 @@ leave alone while they take turns wiggling. Detail: [docs/SHAPES-AND-WIGGLE.md](
 
 ### Palette overrides (`ConveyPalette`)
 Not yet rendered to a capture; the same `ShapesGallery` draws a card, field, notice and hold under
-the default palette and an overridden one. Detail: [docs/PALETTE.md](docs/PALETTE.md).
+the default palette and an overridden one; the palette reaches every foundation element. Detail: [docs/PALETTE.md](docs/PALETTE.md).
 
 ## The family
 

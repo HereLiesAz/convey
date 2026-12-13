@@ -52,7 +52,6 @@ import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
 import compose.conveyance.conveyRipple
 import compose.conveyance.presentedConveyWeight
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 
 /** What a list row does when pressed in [state]: a removed row restores, otherwise [evolvedPress]. */
@@ -144,6 +143,7 @@ fun ConveyListItem(
     onUndo: (() -> Unit)? = null,
     undoLabel: String = DefaultUndoLabel,
 ) {
+    val palette = style.palette
     // A compatibility claim: present only the resolved level, never the declaration.
     val emphasis = presentedConveyWeight(weight)
     val residue = state == ConveyState.Residue
@@ -157,20 +157,20 @@ fun ConveyListItem(
     val fill by animateColorAsState(
         targetValue = when (state) {
             ConveyState.Selected -> accent
-            ConveyState.Pressed -> ConveyColor.OnSurface.copy(alpha = 0.16f)
-            ConveyState.Residue -> ConveyColor.SurfaceContainerLow.copy(alpha = 0.85f)
+            ConveyState.Pressed -> palette.onSurface.copy(alpha = 0.16f)
+            ConveyState.Residue -> palette.surfaceContainerLow.copy(alpha = 0.85f)
             else -> Color.Transparent
         },
         animationSpec = morph.toColorSpec(),
         label = "ConveyListItem.fill",
     )
     val titleColor by animateColorAsState(
-        targetValue = if (selected) onAccent else ConveyColor.OnSurface,
+        targetValue = if (selected) onAccent else palette.onSurface,
         animationSpec = morph.toColorSpec(),
         label = "ConveyListItem.title",
     )
     val subtitleColor by animateColorAsState(
-        targetValue = if (selected) onAccent.copy(alpha = 0.8f) else ConveyColor.OnSurfaceVariant,
+        targetValue = if (selected) onAccent.copy(alpha = 0.8f) else palette.onSurfaceVariant,
         animationSpec = morph.toColorSpec(),
         label = "ConveyListItem.subtitle",
     )
@@ -217,7 +217,7 @@ fun ConveyListItem(
                     false
                 }
             }
-            .conveyFocusRing(shape = shape, color = ConveyColor.OnSurface, grammar = grammar)
+            .conveyFocusRing(shape = shape, color = palette.onSurface, grammar = grammar)
             .focusable()
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -246,7 +246,7 @@ fun ConveyListItem(
                 .background(fill)
                 .evolvedYieldFill(
                     active = state == ConveyState.Yielding,
-                    color = ConveyColor.OnSurface.copy(alpha = 0.14f),
+                    color = palette.onSurface.copy(alpha = 0.14f),
                     grammar = grammar,
                 )
                 .then(semanticsModifier)

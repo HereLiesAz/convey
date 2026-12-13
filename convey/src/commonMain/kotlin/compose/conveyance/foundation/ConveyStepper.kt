@@ -60,7 +60,6 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -149,6 +148,7 @@ fun ConveyStepper(
     decreaseLabel: String = "Fewer",
     increaseLabel: String = "More",
 ) {
+    val palette = style.palette
     require(step > 0) { "ConveyStepper: step must be positive, was $step." }
     require(!range.isEmpty()) { "ConveyStepper: range must not be empty, was $range." }
 
@@ -175,7 +175,7 @@ fun ConveyStepper(
                 )
                 .conveyStateMotion(state, lean = 6.dp, yieldFill = Color.Transparent, grammar = grammar)
                 .clip(shape)
-                .background(ConveyColor.SurfaceContainerHigh)
+                .background(palette.surfaceContainerHigh)
                 .drawWithContent {
                     drawContent()
                     val fraction = yieldFraction.value.coerceIn(0f, 1f)
@@ -305,11 +305,12 @@ private fun StepperButton(
     grammar: ConveyGrammar,
     onPress: () -> Unit,
 ) {
+    val palette = LocalConveyStyle.current.palette
     Box(
         modifier = Modifier
             .conveyPress(grammar = grammar, onClick = onPress)
             .stepperActivateOnKey(onPress)
-            .conveyFocusRing(shape, ConveyColor.OnSurface, grammar)
+            .conveyFocusRing(shape, palette.onSurface, grammar)
             .focusable()
             .clearAndSetSemantics {
                 role = Role.Button
@@ -321,14 +322,14 @@ private fun StepperButton(
             }
             .size(ConveySize.Component.MinTouchTarget)
             .clip(shape)
-            .background(ConveyColor.Surface)
+            .background(palette.surface)
             .drawBehind {
                 val half = 6.dp.toPx()
                 val stroke = 2.dp.toPx()
                 val c = Offset(size.width / 2f, size.height / 2f)
-                drawLine(ConveyColor.OnSurface, Offset(c.x - half, c.y), Offset(c.x + half, c.y), stroke, StrokeCap.Round)
+                drawLine(palette.onSurface, Offset(c.x - half, c.y), Offset(c.x + half, c.y), stroke, StrokeCap.Round)
                 if (plus) {
-                    drawLine(ConveyColor.OnSurface, Offset(c.x, c.y - half), Offset(c.x, c.y + half), stroke, StrokeCap.Round)
+                    drawLine(palette.onSurface, Offset(c.x, c.y - half), Offset(c.x, c.y + half), stroke, StrokeCap.Round)
                 }
             },
     )
@@ -354,6 +355,7 @@ private fun RollingNumber(
     description: String,
     grammar: ConveyGrammar,
 ) {
+    val palette = LocalConveyStyle.current.palette
     var shown by remember { mutableIntStateOf(value) }
     var from by remember { mutableIntStateOf(value) }
     var direction by remember { mutableIntStateOf(0) }
@@ -392,7 +394,7 @@ private fun RollingNumber(
         Text(
             text = valueText(from),
             style = numberStyle,
-            color = ConveyColor.OnSurface,
+            color = palette.onSurface,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.graphicsLayer {
@@ -403,7 +405,7 @@ private fun RollingNumber(
         Text(
             text = valueText(shown),
             style = numberStyle,
-            color = ConveyColor.OnSurface,
+            color = palette.onSurface,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.graphicsLayer {
@@ -416,6 +418,7 @@ private fun RollingNumber(
 
 @Composable
 private fun StepperMessage(message: String?, grammar: ConveyGrammar) {
+    val palette = LocalConveyStyle.current.palette
     val reveal by animateFloatAsState(
         targetValue = if (message != null) 1f else 0f,
         animationSpec = grammar["reveal"],
@@ -430,7 +433,7 @@ private fun StepperMessage(message: String?, grammar: ConveyGrammar) {
             Text(
                 text = message ?: lastMessage,
                 style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                color = ConveyColor.OnSurfaceVariant,
+                color = palette.onSurfaceVariant,
                 modifier = Modifier
                     .padding(top = 8.dp)
                     .clearAndSetSemantics {

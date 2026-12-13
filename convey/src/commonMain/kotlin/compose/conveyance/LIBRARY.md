@@ -199,8 +199,8 @@ compose.conveyance
 │                            control shape; detail in docs/SHAPES-AND-WIGGLE.md), density, motion speed, reduce-motion. Read from
 │                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`. A `Rest`
 │                            motion policy reduces the provided grammar as reduce-motion does.
-├── ConveyPalette          — The colours of the palette-aware surfaces (sheet, field, notice, hold,
-│                            card), one per ConveyColor role; ConveyStyle.palette; override with
+├── ConveyPalette          — The colours every foundation element draws with, one per ConveyColor
+│                            role; ConveyStyle.palette; override with
 │                            `copy`. Default = ConveyColor. Detail: docs/PALETTE.md.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
 ├── ConveyAct              — The Act-first bridge to conveyance-core (com.hereliesaz.conveyance,

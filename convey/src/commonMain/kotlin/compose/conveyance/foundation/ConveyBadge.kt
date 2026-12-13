@@ -28,7 +28,6 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.tokens.ConveyColor
 
 /** What a [ConveyBadge] is showing, named: a dot is a count without a number. */
 internal enum class ConveyBadgeKind { None, Dot, Count, Overflow }
@@ -98,8 +97,8 @@ internal fun badgeDescription(count: Int?, maxCount: Int, labels: ConveyLabels):
 fun ConveyBadge(
     modifier: Modifier = Modifier,
     count: Int? = null,
-    color: Color = ConveyColor.Error,
-    contentColor: Color = ConveyColor.OnError,
+    color: Color = LocalConveyStyle.current.palette.error,
+    contentColor: Color = LocalConveyStyle.current.palette.onError,
     maxCount: Int = 99,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     state: ConveyState = ConveyState.Rest,

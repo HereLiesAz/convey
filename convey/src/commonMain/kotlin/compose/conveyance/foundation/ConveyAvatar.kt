@@ -43,7 +43,6 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 
 /**
@@ -134,21 +133,22 @@ fun ConveyAvatar(
     name: String? = null,
     modifier: Modifier = Modifier,
     size: Dp = ConveySize.Component.IconXLarge,
-    backgroundColor: Color = ConveyColor.SecondaryContainer,
-    contentColor: Color = ConveyColor.OnSecondaryContainer,
+    backgroundColor: Color = LocalConveyStyle.current.palette.secondaryContainer,
+    contentColor: Color = LocalConveyStyle.current.palette.onSecondaryContainer,
     presence: ConveyPresence? = null,
     state: ConveyState = ConveyState.Rest,
     labels: ConveyLabels = ConveyLabels(),
     style: ConveyStyle = LocalConveyStyle.current,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
-    presenceRing: Color = ConveyColor.Surface,
+    presenceRing: Color = LocalConveyStyle.current.palette.surface,
     presenceLabel: (ConveyPresence) -> String = ::defaultConveyPresenceLabel,
     content: @Composable (BoxScope.() -> Unit)? = null,
 ) {
+    val palette = style.palette
     val shape = style.shape.control
     val selected = state == ConveyState.Selected
-    val fill = resolveToneColor(backgroundColor, ConveyColor.SecondaryContainer, style, forceTone = selected) { it.accent }
-    val ink = resolveToneColor(contentColor, ConveyColor.OnSecondaryContainer, style, forceTone = selected) { it.onAccent }
+    val fill = resolveToneColor(backgroundColor, palette.secondaryContainer, style, forceTone = selected) { it.accent }
+    val ink = resolveToneColor(contentColor, palette.onSecondaryContainer, style, forceTone = selected) { it.onAccent }
     val morph = grammar["morph"]
 
     val animatedFill by animateColorAsState(fill, morph.toColorSpec(), label = "ConveyAvatar.fill")
@@ -216,6 +216,7 @@ private fun PresenceDot(
     grammar: ConveyGrammar,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalConveyStyle.current.palette
     val morph = grammar["morph"]
     val geometry = presenceGeometry(presence)
     val width by animateFloatAsState(geometry.widthFraction, morph, label = "ConveyAvatar.dotWidth")
@@ -224,8 +225,8 @@ private fun PresenceDot(
     val hollow by animateFloatAsState(geometry.hollow, morph, label = "ConveyAvatar.dotHollow")
     val color by animateColorAsState(
         targetValue = when (presence) {
-            ConveyPresence.Busy -> ConveyColor.Error
-            ConveyPresence.Offline -> ConveyColor.Outline
+            ConveyPresence.Busy -> palette.error
+            ConveyPresence.Offline -> palette.outline
             else -> accent
         },
         animationSpec = morph.toColorSpec(),

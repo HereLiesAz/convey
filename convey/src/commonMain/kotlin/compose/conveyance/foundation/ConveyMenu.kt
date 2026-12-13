@@ -72,7 +72,6 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -343,6 +342,7 @@ private fun ConveyMenuItemRow(
     grammar: ConveyGrammar,
     onClick: () -> Unit,
 ) {
+    val palette = style.palette
     val shape = style.shape.control
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -351,12 +351,12 @@ private fun ConveyMenuItemRow(
     val morph = grammar["morph"]
 
     val background by animateColorAsState(
-        if (settled) style.tone.accent else ConveyColor.SurfaceContainerHigh,
+        if (settled) style.tone.accent else palette.surfaceContainerHigh,
         animationSpec = morph.toMenuColorSpec(),
         label = "ConveyMenuItem.background",
     )
     val content by animateColorAsState(
-        if (settled) style.tone.onAccent else ConveyColor.OnSurface,
+        if (settled) style.tone.onAccent else palette.onSurface,
         animationSpec = morph.toMenuColorSpec(),
         label = "ConveyMenuItem.content",
     )
@@ -381,7 +381,7 @@ private fun ConveyMenuItemRow(
             .conveyStateMotion(motionState, lean = 8.dp, yieldFill = Color.Transparent, grammar = grammar)
             .widthIn(min = 190.dp)
             .heightIn(min = conveyMenuControlHeight(style.density))
-            .conveyFocusRing(shape, ConveyColor.OnSurface, grammar)
+            .conveyFocusRing(shape, palette.onSurface, grammar)
             .clip(shape)
             .background(background)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)

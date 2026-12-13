@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import compose.conveyance.tokens.ConveyColor
 import kotlin.math.hypot
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -231,6 +230,7 @@ fun Modifier.conveyPress(
     onClick: (() -> Unit)? = null,
 ): Modifier = composed {
     val spec = (grammar ?: LocalConveyGrammar.current)[meaning]
+    val palette = LocalConveyStyle.current.palette
     val policy = motion ?: rememberConveyMotionPolicy()
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -270,7 +270,7 @@ fun Modifier.conveyPress(
         .drawWithContent {
             drawContent()
             // Keyboard focus is otherwise invisible once the default indication is switched off.
-            if (focused) drawRect(ConveyColor.Primary, style = Stroke(width = 2.dp.toPx()))
+            if (focused) drawRect(palette.primary, style = Stroke(width = 2.dp.toPx()))
         }
 }
 

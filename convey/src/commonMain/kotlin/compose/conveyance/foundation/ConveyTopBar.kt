@@ -15,10 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyResolvedWeight
 import compose.conveyance.presentedConveyWeight
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 
 /**
@@ -50,8 +50,8 @@ fun ConveyTopBar(
     leading: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     height: Dp = ConveySize.Component.TopAppBar,
-    color: Color = ConveyColor.Surface,
-    contentColor: Color = ConveyColor.OnSurface,
+    color: Color = LocalConveyStyle.current.palette.surface,
+    contentColor: Color = LocalConveyStyle.current.palette.onSurface,
     titleWeight: ConveyWeight = ConveyWeight.Primary,
 ) {
     // A compatibility claim: present only the resolved level, never the declaration.

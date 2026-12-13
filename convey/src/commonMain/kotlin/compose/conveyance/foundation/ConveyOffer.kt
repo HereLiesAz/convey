@@ -45,7 +45,6 @@ import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyEscortIdentity
 import compose.conveyance.presentedConveyWeight
 import compose.conveyance.toConveyWeight
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.launch
 
@@ -354,6 +353,7 @@ internal fun ConveyOfferHost(
     weightColors: ((ConveyWeight) -> Pair<Color, Color>)? = null,
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
 ) {
+    val palette = style.palette
     ConveyConstruct(purpose = purpose, weight = weight, produces = outcome) {
         // Emphasis belongs to the Act: claim it here and present only the resolved level.
         val emphasis = presentedConveyWeight(weight)
@@ -416,12 +416,12 @@ internal fun ConveyOfferHost(
         val quiet = state == ConveyState.Blocked || state == ConveyState.Refused
         val weighted = weightColors?.invoke(emphasis.resolved)
         val fill = when {
-            quiet -> ConveyColor.SurfaceContainerHigh
+            quiet -> palette.surfaceContainerHigh
             weighted != null && !targetColor.isSpecified -> weighted.first
             else -> resolveToneColor(targetColor, Color.Unspecified, style) { it.accent }
         }
         val onFill = when {
-            quiet -> ConveyColor.OnSurface
+            quiet -> palette.onSurface
             weighted != null && !targetContentColor.isSpecified -> weighted.second
             else -> resolveToneColor(targetContentColor, Color.Unspecified, style) { it.onAccent }
         }
@@ -446,7 +446,7 @@ internal fun ConveyOfferHost(
                 // not shape-aware, so the fill is drawn inside the host, where the clip applies.
                 .conveyStateMotion(state = state, lean = 14.dp, yieldFill = Color.Transparent, grammar = grammar)
                 .graphicsLayer { translationX = shake.value }
-                .conveyFocusRing(shape = shape, color = ConveyColor.OnSurface, grammar = grammar)
+                .conveyFocusRing(shape = shape, color = palette.onSurface, grammar = grammar)
                 // Always enabled in the semantics tree (the project forbids disabled controls);
                 // an act that is not actionable simply does nothing when invoked.
                 // `clickable` supplies the semantic onClick, focusability and Enter/Space
