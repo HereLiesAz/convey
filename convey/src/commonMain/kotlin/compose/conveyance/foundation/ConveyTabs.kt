@@ -63,7 +63,6 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
-import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.abs
 import kotlin.math.max
@@ -368,7 +367,7 @@ private fun ConveyTabCell(
             Box(
                 modifier = Modifier
                     .defaultMinSize(minWidth = ConveySize.Medium + ConveySize.XSmall, minHeight = ConveySize.Medium + ConveySize.XSmall)
-                    .clip(ConveyShape.Circle)
+                    .clip(LocalConveyStyle.current.shape.control)
                     .background(ConveyColor.Error)
                     .padding(horizontal = ConveySize.Small),
                 contentAlignment = Alignment.Center,

@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
 import compose.conveyance.tokens.ConveyColor
-import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
 
 /**
@@ -95,7 +95,7 @@ fun <T> ConveyNavigationBar(
                     .align(Alignment.TopCenter)
                     .padding(top = ConveySize.Small)
                     .size(width = pillWidth, height = 32.dp)
-                    .clip(ConveyShape.Circle)
+                    .clip(LocalConveyStyle.current.shape.control)
                     .background(ConveyColor.SecondaryContainer),
             )
         }

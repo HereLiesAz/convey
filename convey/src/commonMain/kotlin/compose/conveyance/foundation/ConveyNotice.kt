@@ -52,7 +52,6 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveyColor
-import compose.conveyance.tokens.ConveyShape
 import compose.conveyance.tokens.ConveySize
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -287,7 +286,7 @@ fun ConveyNotice(
                         scaleY = dot.value
                         alpha = dot.value.coerceIn(0f, 1f)
                     }
-                    .clip(ConveyShape.Circle)
+                    .clip(LocalConveyStyle.current.shape.control)
                     .background(ConveyColor.SurfaceContainerHigh)
                     .clickable(
                         onClickLabel = reopenLabel,
