@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +64,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -817,42 +820,33 @@ fun ConveySlider(
                             return@awaitEachGesture
                         }
                         // Off the handle nothing moves on touch-down, so a scroll that starts on the slider scrolls
-                        // its column instead of throwing the handle. The gesture decides once it travels past the
-                        // touch slop: along the slider it is a drag and the handle goes to the finger and follows;
-                        // across it, it belongs to whoever scrolls (the handle is left alone); released without
-                        // travelling it is a tap, which moves the handle to the touch when [jumpToTouch] says so.
-                        val slop = viewConfiguration.touchSlop
-                        var along = false
-                        var tapped = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (change.isConsumed) break
-                            if (!change.pressed) {
-                                tapped = true
-                                break
-                            }
-                            val dx = change.position.x - down.position.x
-                            val dy = change.position.y - down.position.y
-                            val inLine = abs(if (vertical) dy else dx)
-                            val across = abs(if (vertical) dx else dy)
-                            if (max(inLine, across) > slop) {
-                                along = inLine > across
-                                break
-                            }
+                        // its column instead of throwing the handle. The platform's own slop helpers decide: they
+                        // claim a drag only along the slider's axis and give up when something else (a scrolling
+                        // parent) consumes the gesture. A claimed drag takes the handle to the finger and follows;
+                        // a gesture released without travelling is a tap, which moves the handle to the touch when
+                        // [jumpToTouch] says so; anything else is left alone.
+                        val onSlop = { change: PointerInputChange, _: Float -> change.consume() }
+                        val claimed = if (vertical) {
+                            awaitVerticalTouchSlopOrCancellation(down.id, onSlop)
+                        } else {
+                            awaitHorizontalTouchSlopOrCancellation(down.id, onSlop)
                         }
-                        if (along) {
+                        if (claimed != null) {
                             begin()
-                            move(first)
+                            move(conveySliderAlong(claimed.position, total, vertical, rtl))
                             drag(down.id) { change ->
                                 change.consume()
                                 move(conveySliderAlong(change.position, total, vertical, rtl))
                             }
                             finish()
-                        } else if (tapped && latestJumpToTouch) {
-                            begin()
-                            move(first)
-                            finish()
+                        } else {
+                            val last = currentEvent.changes.firstOrNull { it.id == down.id }
+                            val tapped = last != null && !last.pressed && !last.isConsumed
+                            if (tapped && latestJumpToTouch) {
+                                begin()
+                                move(first)
+                                finish()
+                            }
                         }
                     }
                 },
