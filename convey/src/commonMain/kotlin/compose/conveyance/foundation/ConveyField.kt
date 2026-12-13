@@ -62,10 +62,10 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
-import compose.conveyance.tokens.ConveyColor
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp as lerpColor
 
 // ── Pure logic (internal, unit-tested in commonTest) ─────────────────────────
@@ -196,8 +196,10 @@ internal fun ConveyInputMessage(
     text: String?,
     grammar: ConveyGrammar,
     modifier: Modifier = Modifier,
-    color: Color = ConveyColor.OnSurfaceVariant,
+    color: Color = Color.Unspecified,
+    style: ConveyStyle = LocalConveyStyle.current,
 ) {
+    val ink = if (color.isSpecified) color else style.palette.onSurfaceVariant
     var retained by remember { mutableStateOf(text) }
     if (text != null && text != retained) retained = text
     val reveal by animateFloatAsState(
@@ -209,7 +211,7 @@ internal fun ConveyInputMessage(
     if (shown == null || (text == null && reveal <= 0.001f)) return
     Text(
         text = shown,
-        color = color,
+        color = ink,
         fontSize = 14.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Bold,
@@ -363,7 +365,7 @@ fun ConveyField(
                     grammar = grammar,
                 )
                 .clip(style.shape.surface)
-                .background(ConveyColor.SurfaceContainerHigh)
+                .background(style.palette.surfaceContainerHigh)
                 .pointerInput(accepts) {
                     detectTapGestures { if (accepts) focusRequester.requestFocus() }
                 }
@@ -374,7 +376,7 @@ fun ConveyField(
         ) {
             Text(
                 text = label,
-                color = ConveyColor.OnSurfaceVariant,
+                color = style.palette.onSurfaceVariant,
                 fontSize = 17.sp,
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -397,7 +399,7 @@ fun ConveyField(
                 readOnly = !accepts,
                 singleLine = true,
                 textStyle = TextStyle(
-                    color = ConveyColor.OnSurface,
+                    color = style.palette.onSurface,
                     fontSize = 17.sp,
                     lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold,
@@ -434,7 +436,7 @@ fun ConveyField(
                         scaleX = barFill.coerceAtLeast(0f)
                         alpha = pulse
                     }
-                    .background(lerpColor(accent, ConveyColor.Error, barDanger.coerceIn(0f, 1f))),
+                    .background(lerpColor(accent, style.palette.error, barDanger.coerceIn(0f, 1f))),
             )
 
             Canvas(
@@ -452,7 +454,7 @@ fun ConveyField(
                 }
                 drawPath(
                     path = check,
-                    color = ConveyColor.OnSurface,
+                    color = style.palette.onSurface,
                     style = Stroke(width = 3f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }

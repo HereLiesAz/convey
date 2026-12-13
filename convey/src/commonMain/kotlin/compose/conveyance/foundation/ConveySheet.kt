@@ -56,7 +56,6 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 
 /**
@@ -172,7 +171,7 @@ fun ConveySheet(
     val itemCount = if (actions != null) 3 else 2
     val caption = conveyDisclosureCaption(state, labels)
     val description = conveySheetStateDescription(state, labels)
-    val barColor = ConveyColor.InverseOnSurface
+    val barColor = style.palette.inverseOnSurface
 
     Box(
         modifier = modifier
@@ -195,7 +194,7 @@ fun ConveySheet(
                 shape = ConveyCircleReveal(centre, conveySheetRevealRadius(size, centre, progress.value))
                 clip = true
             }
-            .background(ConveyColor.InverseSurface)
+            .background(style.palette.inverseSurface)
             .focusRequester(focusRequester)
             .onKeyEvent { event ->
                 if (event.key == Key.Escape) {
@@ -216,7 +215,7 @@ fun ConveySheet(
                 }
             },
     ) {
-        CompositionLocalProvider(LocalContentColor provides ConveyColor.InverseOnSurface) {
+        CompositionLocalProvider(LocalContentColor provides style.palette.inverseOnSurface) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(ConveySize.Medium + ConveySize.XSmall),
                 verticalArrangement = Arrangement.spacedBy(ConveySize.Medium - ConveySize.XSmall),

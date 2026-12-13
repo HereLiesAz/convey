@@ -51,7 +51,6 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -286,8 +285,8 @@ fun ConveyNotice(
                         scaleY = dot.value
                         alpha = dot.value.coerceIn(0f, 1f)
                     }
-                    .clip(LocalConveyStyle.current.shape.control)
-                    .background(ConveyColor.SurfaceContainerHigh)
+                    .clip(style.shape.control)
+                    .background(style.palette.surfaceContainerHigh)
                     .clickable(
                         onClickLabel = reopenLabel,
                         role = Role.Button,
@@ -298,7 +297,7 @@ fun ConveyNotice(
             ) {
                 Text(
                     text = dotLabel.orEmpty(),
-                    color = ConveyColor.OnSurface,
+                    color = style.palette.onSurface,
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -308,10 +307,10 @@ fun ConveyNotice(
 
 private fun noticeColors(look: ConveyNoticeLook, style: ConveyStyle): Pair<Color, Color> = when (look) {
     ConveyNoticeLook.Settled -> style.tone.accent to style.tone.onAccent
-    ConveyNoticeLook.Escalated, ConveyNoticeLook.Refused -> ConveyColor.ErrorContainer to ConveyColor.OnErrorContainer
-    ConveyNoticeLook.Residue -> ConveyColor.SurfaceContainerLow to ConveyColor.OnSurfaceVariant
+    ConveyNoticeLook.Escalated, ConveyNoticeLook.Refused -> style.palette.errorContainer to style.palette.onErrorContainer
+    ConveyNoticeLook.Residue -> style.palette.surfaceContainerLow to style.palette.onSurfaceVariant
     ConveyNoticeLook.Closed, ConveyNoticeLook.Pending, ConveyNoticeLook.Busy ->
-        ConveyColor.SurfaceContainerHigh to ConveyColor.OnSurface
+        style.palette.surfaceContainerHigh to style.palette.onSurface
 }
 
 /** Collapses this element's height to [fraction] (0..1) of its measured height. */

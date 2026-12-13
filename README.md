@@ -97,6 +97,10 @@ Not yet rendered to a capture; it runs live in the dev apps' `ShapesGallery`
 one chip and switch under Pill, Soft, Organic, Rectangle and a custom set, then three sliders to
 leave alone while they take turns wiggling. Detail: [docs/SHAPES-AND-WIGGLE.md](docs/SHAPES-AND-WIGGLE.md).
 
+### Palette overrides (`ConveyPalette`)
+Not yet rendered to a capture; the same `ShapesGallery` draws a card, field, notice and hold under
+the default palette and an overridden one. Detail: [docs/PALETTE.md](docs/PALETTE.md).
+
 ## The family
 
 Three repositories, versioned independently:

@@ -71,7 +71,6 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveySize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -166,8 +165,8 @@ fun ConveyHold(
 
     val shape = style.shape.control
     val height = style.density.controlHeight
-    val container = if (destructive) ConveyColor.ErrorContainer else style.tone.accent
-    val content = if (destructive) ConveyColor.OnErrorContainer else style.tone.onAccent
+    val container = if (destructive) style.palette.errorContainer else style.tone.accent
+    val content = if (destructive) style.palette.onErrorContainer else style.tone.onAccent
 
     val scope = rememberCoroutineScope()
     val fill = remember { Animatable(0f) }
@@ -251,7 +250,7 @@ fun ConveyHold(
                             else -> false
                         }
                     }
-                    .conveyFocusRing(shape, ConveyColor.OnSurface, grammar)
+                    .conveyFocusRing(shape, style.palette.onSurface, grammar)
                     .focusable()
                     .clearAndSetSemantics {
                         role = Role.Button
@@ -284,7 +283,7 @@ fun ConveyHold(
                             val fraction = fill.value.coerceIn(0f, 1f)
                             if (fraction > 0f) {
                                 drawRect(
-                                    color = ConveyColor.Scrim.copy(alpha = 0.45f),
+                                    color = style.palette.scrim.copy(alpha = 0.45f),
                                     size = Size(size.width * fraction, size.height),
                                 )
                             }
@@ -310,6 +309,7 @@ fun ConveyHold(
                 shape = shape,
                 onUndo = onUndo,
                 grammar = grammar,
+                ink = style.palette.onSurface,
             )
         }
     }
@@ -549,6 +549,7 @@ private fun HoldUndo(
     shape: Shape,
     onUndo: () -> Unit,
     grammar: ConveyGrammar,
+    ink: Color,
 ) {
     Box(
         modifier = Modifier
@@ -561,7 +562,7 @@ private fun HoldUndo(
             .graphicsLayer { alpha = reveal.coerceIn(0f, 1f) }
             .conveyPress(grammar = grammar, onClick = onUndo)
             .holdActivateOnKey(onUndo)
-            .conveyFocusRing(shape, ConveyColor.OnSurface, grammar)
+            .conveyFocusRing(shape, ink, grammar)
             .focusable()
             .clearAndSetSemantics {
                 role = Role.Button
@@ -584,7 +585,7 @@ private fun HoldUndo(
                 letterSpacing = 0.06.em,
                 textDecoration = TextDecoration.Underline,
             ),
-            color = ConveyColor.OnSurface,
+            color = ink,
             maxLines = 1,
             softWrap = false,
         )
