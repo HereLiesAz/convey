@@ -90,6 +90,13 @@ Animated Compose Desktop captures rendered directly from [`ConveyDemoRenderTest`
 ### Substrates & Spatial Layout (`ConveyTopographicalLayout`, `ConveyBatonDock`)
 ![Substrates & Spatial Layout](docs/demos/demo-substrates.gif)
 
+### Corner families & the slider wiggle (`ConveyShapeSet`, `ConveySlider`)
+Not yet rendered to a capture; it runs live in the dev apps' `ShapesGallery`
+([`dev-app`](dev-app/src/jvmMain/kotlin/compose/conveyance/dev/ShapesGallery.kt),
+[`android-dev-app`](android-dev-app/src/main/kotlin/compose/conveyance/devapp/ShapesGallery.kt)):
+one chip and switch under Pill, Soft, Organic, Rectangle and a custom set, then three sliders to
+leave alone while they take turns wiggling. Detail: [docs/SHAPES-AND-WIGGLE.md](docs/SHAPES-AND-WIGGLE.md).
+
 ## The family
 
 Three repositories, versioned independently:

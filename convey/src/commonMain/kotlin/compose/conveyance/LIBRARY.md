@@ -196,7 +196,7 @@ compose.conveyance
 │                            family (`ConveyShapeSet`: a pair of any two shapes, control and
 │                            surface; presets Pill, Soft, Organic and Rectangle; the small round
 │                            affordances of Chip, NavigationBar, Notice, Rail and Tabs follow its
-│                            control shape), density, motion speed, reduce-motion. Read from
+│                            control shape; detail in docs/SHAPES-AND-WIGGLE.md), density, motion speed, reduce-motion. Read from
 │                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`. A `Rest`
 │                            motion policy reduces the provided grammar as reduce-motion does.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
@@ -271,7 +271,7 @@ compose.conveyance
 │                            at a time (`tryBegin`/`end`) and enforces a quiet gap (default 2 s)
 │                            after each, so wiggles never coincide or follow immediately.
 │                            Ambient via `LocalConveyWiggleRegistry`; ConveySlider is the first
-│                            user.
+│                            user. Detail: docs/SHAPES-AND-WIGGLE.md.
 ├── ConveyInertia          — Bridges conveyance-core's derived inertia Weight (`weight.inertia`),
 │                            stake-preserving practice-decay (`conveyPracticeFloorFor`), two-voice
 │                            haptics (`ConveyHaptics` / `HapticVoice`), and zero-reflow Azrienoch
