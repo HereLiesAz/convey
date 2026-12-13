@@ -263,6 +263,43 @@ internal const val ConveySliderTellLimit: Int = 3
 internal fun conveySliderTellPlays(enabled: Boolean, practiceCount: Int): Boolean =
     enabled && practiceCount < ConveySliderTellLimit
 
+/**
+ * How many decimals the default value label shows: those of [step] when it has any (up to three),
+ * otherwise as many as a continuous range needs to tell its values apart. A range of 1 or less
+ * shows two, a range of 10 or less shows one, and a wider range shows none, so integer ranges read
+ * as they always did and a 0..1 slider no longer reads 0 or 1.
+ */
+internal fun conveySliderDecimals(range: ClosedFloatingPointRange<Float>, step: Float): Int {
+    if (step > 0f) {
+        var decimals = 0
+        var scaled = step
+        while (decimals < 3 && abs(scaled - scaled.roundToInt()) > 1e-4f * scaled.coerceAtLeast(1f)) {
+            scaled *= 10f
+            decimals++
+        }
+        return decimals
+    }
+    val span = range.endInclusive - range.start
+    return when {
+        span <= 1f -> 2
+        span <= 10f -> 1
+        else -> 0
+    }
+}
+
+/** [value] written with [conveySliderDecimals] decimals (no locale, no grouping). */
+internal fun conveySliderDefaultLabel(value: Float, range: ClosedFloatingPointRange<Float>, step: Float): String {
+    val decimals = conveySliderDecimals(range, step)
+    if (decimals == 0) return value.roundToInt().toString()
+    var scale = 1
+    repeat(decimals) { scale *= 10 }
+    val scaled = (abs(value) * scale).roundToInt()
+    val whole = scaled / scale
+    val fraction = (scaled % scale).toString().padStart(decimals, '0')
+    val sign = if (value < 0f && scaled != 0) "-" else ""
+    return "$sign$whole.$fraction"
+}
+
 /** The accessibility step count for a slider: the stops strictly between the ends, or 0 for a continuous one. */
 internal fun conveySliderSteps(step: Float, range: ClosedFloatingPointRange<Float>): Int {
     if (step <= 0f) return 0
@@ -393,7 +430,9 @@ private val SliderWiggleTravel = 6.dp
  * @param lockedRanges Stretches of [valueRange] the slider will not enter. They may overlap and may run past the range; they
  *   are normalised first.
  * @param step Distance between allowed values, from the start of the range. 0 means continuous.
- * @param valueLabel Formats a value for the handle and the screen reader.
+ * @param valueLabel Formats a value for the handle and the screen reader. The default writes whole
+ *   numbers for a wide range and the decimals a narrow one needs (a 0..1 range reads `0.40`, not
+ *   `0`; a [step] with decimals sets them), so fractional ranges no longer round to 0 or 1.
  * @param gate If set, a locked attempt escorts the person to where this gate lives, once the gesture ends.
  * @param escortRegistry Where [gate] is resolved. Defaults to the ambient registry.
  * @param tell Whether the first-use Tell plays at all.
@@ -425,7 +464,7 @@ fun ConveySlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..100f,
     lockedRanges: List<ClosedFloatingPointRange<Float>> = emptyList(),
     step: Float = 0f,
-    valueLabel: (Float) -> String = { it.roundToInt().toString() },
+    valueLabel: (Float) -> String = { conveySliderDefaultLabel(it, valueRange, step) },
     gate: ConveyGate? = null,
     escortRegistry: ConveyEscortRegistry = LocalConveyEscortRegistry.current,
     tell: Boolean = true,

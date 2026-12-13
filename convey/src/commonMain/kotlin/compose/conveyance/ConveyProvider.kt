@@ -1,6 +1,8 @@
 package compose.conveyance
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -122,10 +124,18 @@ fun ConveySystem(
         LocalConveyActRegistry provides acts,
         LocalConveyViolationHandler provides handler,
     ) {
-        if (motionPolicy != null) {
-            ConveyMotionPolicyProvider(motionPolicy, content)
+        val inner: @Composable () -> Unit = {
+            if (motionPolicy != null) {
+                ConveyMotionPolicyProvider(motionPolicy, content)
+            } else {
+                content()
+            }
+        }
+        val family = style.fontFamily
+        if (family != null) {
+            ProvideTextStyle(TextStyle(fontFamily = family), inner)
         } else {
-            content()
+            inner()
         }
     }
 }

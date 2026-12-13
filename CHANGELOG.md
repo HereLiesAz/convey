@@ -3,6 +3,18 @@
 Pre-1.0: a minor release may change public API and says so here; a patch release does not (see
 [docs/RELEASING.md](docs/RELEASING.md)). 0.8.8 changes API in a patch release anyway, and says so.
 
+## Unreleased
+
+- `ConveyStyle.fontFamily` (default null, today's look): the typeface `ConveySystem` provides to the
+  text below it, and `ConveyField`'s input text. Elements that set their own family (kinetic and
+  design text) keep it.
+- `ConveyChip(outline = BorderStroke?)`: an outline drawn on the visible chip, inside the 48 dp
+  touch-target box. A border in `modifier` rings the box, not the chip, because `modifier` lands on
+  the outer box.
+- `ConveySlider`'s default `valueLabel` writes the decimals a narrow range or a fractional `step`
+  needs. A 0..1 slider reads `0.40` instead of `0`; integer ranges read as before. An explicit
+  `valueLabel` is unchanged.
+
 ## 0.8.8
 
 ### Added
