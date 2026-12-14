@@ -43,5 +43,11 @@ Chosen per item: `ConveyMenuItem(children = ..., nested = ...)`.
   an icon-only arrow with a floating label.
 
 Pressing a parent never calls `onItemClick`; pressing a leaf does, and the caller closes the menu as
-before. A closed menu reopens at its top level, folded. Sibling `key`s must be distinct. Collapsing
-an expanded parent removes its children at once (opening animates).
+before. A closed menu reopens at its top level, folded. Sibling `key`s must be distinct.
+
+Expanding grows the children in on `reveal`, staggered by sibling; collapsing is its mirror on
+`dismiss`, in the reverse order, and the list closes up as they fold. A parent that collapses
+while its own children are expanded folds all of them away together. The parent reports
+"collapsed" at once, and children that are still folding are out of the accessibility tree and
+cannot be focused or pressed. Under reduce-motion (a snapping `dismiss`) they are removed
+immediately. This holds in the list and the rail, Up and Down.

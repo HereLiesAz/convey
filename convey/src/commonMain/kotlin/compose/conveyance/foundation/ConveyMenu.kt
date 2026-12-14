@@ -39,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -399,7 +401,24 @@ private fun ConveyMenuList(
             level.animateTo(1f, grammar["reveal"])
         }
     }
-    val rows = conveyMenuRows(items, shown, expandedPaths, direction, backLabel)
+    // Collapsing an inline parent keeps its children drawn while they fold away (the mirror of
+    // opening), unless the dismiss meaning is a snap (reduce-motion), which is instant.
+    val retain = remember { ConveyMenuRetained() }
+    val animateExit = grammar["dismiss"] !is SnapSpec<*>
+    val retained = if (animateExit) conveyMenuRetainedAfter(retain.previous, expandedPaths, retain.ids) else emptySet()
+    val exit = remember { Animatable(1f) }
+    LaunchedEffect(expandedPaths) {
+        retain.previous = expandedPaths
+        retain.ids = retained
+    }
+    LaunchedEffect(retained) {
+        if (retained.isNotEmpty()) {
+            exit.animateTo(0f, grammar["dismiss"])
+            retain.ids = emptySet()
+            exit.snapTo(1f)
+        }
+    }
+    val rows = conveyMenuRows(items, shown, expandedPaths, direction, backLabel, retained)
     val backIcon: @Composable () -> Unit = {
         val color = LocalContentColor.current
         Canvas(modifier = Modifier.size(18.dp)) { drawConveyBackGlyph(color) }
@@ -422,6 +441,10 @@ private fun ConveyMenuList(
                     depth = row.depth,
                     expanded = row.expanded,
                     chevron = row.chevron,
+                    leaving = row.leaving,
+                    exit = exit.value,
+                    sibling = row.sibling,
+                    siblings = row.siblings,
                     style = style,
                     grammar = grammar,
                     onClick = {
@@ -451,11 +474,32 @@ private fun ConveyMenuItemRow(
     depth: Int,
     expanded: Boolean?,
     chevron: ConveyMenuChevron,
+    leaving: Boolean,
+    exit: Float,
+    sibling: Int,
+    siblings: Int,
     style: ConveyStyle,
     grammar: ConveyGrammar,
     onClick: () -> Unit,
 ) {
     val palette = style.palette
+    // An inline child grows in on `reveal` and folds away on `dismiss`, staggered by sibling and
+    // reversed on the way out. Top-level rows follow the menu's own openness.
+    val enter = remember { Animatable(if (depth > 0 && grammar["reveal"] !is SnapSpec<*>) 0f else 1f) }
+    LaunchedEffect(Unit) { if (enter.value < 1f) enter.animateTo(1f, grammar["reveal"]) }
+    val shownProgress = when {
+        leaving -> minOf(conveyStaggerProgress(exit, sibling, siblings), progress)
+        depth > 0 -> minOf(conveyStaggerProgress(enter.value, sibling, siblings), progress)
+        else -> progress
+    }
+    val fold = if (depth > 0) {
+        Modifier.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val h = (placeable.height * shownProgress.coerceIn(0f, 1f)).roundToInt()
+            layout(placeable.width, h) { placeable.place(0, 0) }
+        }
+    } else Modifier
+    val gone = if (leaving) Modifier.clearAndSetSemantics {} else Modifier
     val shape = style.shape.control
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -485,7 +529,7 @@ private fun ConveyMenuItemRow(
 
     val motion = Modifier
         .graphicsLayer {
-            val p = progress
+            val p = shownProgress
             val rise = conveyMenuRiseDp(index, p) * density
             alpha = p.coerceIn(0f, 1f)
             translationY = if (direction == ConveyMenuDirection.Up) rise else -rise
@@ -499,11 +543,13 @@ private fun ConveyMenuItemRow(
         Row(
             modifier = Modifier
                 .padding(start = indent)
+                .then(fold)
                 .then(motion)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+                .clickable(interactionSource = interaction, enabled = !leaving, indication = null, role = Role.Button, onClick = onClick)
                 .semantics {
                     if (description != null) stateDescription = description
-                },
+                }
+                .then(gone),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ConveySize.Small),
         ) {
@@ -542,16 +588,18 @@ private fun ConveyMenuItemRow(
         Row(
             modifier = Modifier
                 .padding(start = indent)
+                .then(fold)
                 .then(motion)
                 .widthIn(min = 190.dp - indent)
                 .heightIn(min = height)
                 .conveyFocusRing(shape, palette.onSurface, grammar)
                 .clip(shape)
                 .background(background)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+                .clickable(interactionSource = interaction, enabled = !leaving, indication = null, role = Role.Button, onClick = onClick)
                 .semantics {
                     if (description != null) stateDescription = description
-                },
+                }
+                .then(gone),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (item.icon != null) {
@@ -827,6 +875,9 @@ internal data class ConveyMenuRow(
     val back: Boolean,
     val expanded: Boolean?,
     val chevron: ConveyMenuChevron,
+    val leaving: Boolean = false,
+    val sibling: Int = 0,
+    val siblings: Int = 1,
 )
 
 /**
@@ -864,6 +915,7 @@ internal fun conveyMenuRows(
     expandedIds: Set<List<Any>>,
     direction: ConveyMenuDirection,
     backLabel: String = "Back",
+    retainedIds: Set<List<Any>> = emptySet(),
 ): List<ConveyMenuRow> {
     val (level, valid) = conveyMenuLevel(items, stack)
     val base = valid.flatten()
@@ -872,27 +924,48 @@ internal fun conveyMenuRows(
         val back = listOf<Any>(ConveyMenuBackKey)
         rows += ConveyMenuRow(ConveyMenuItem(backLabel, key = ConveyMenuBackKey), back, back, 0, true, null, ConveyMenuChevron.None)
     }
-    fun emit(list: List<ConveyMenuItem>, parent: List<Any>, depth: Int) {
+    fun emit(list: List<ConveyMenuItem>, parent: List<Any>, depth: Int, leaving: Boolean) {
         for (item in if (direction == ConveyMenuDirection.Up) list.asReversed() else list) {
             val chain = parent + item.key
             val id = base + chain
             val kids = item.children.isNotEmpty()
             val inline = kids && item.nested == ConveyMenuNested.Expand
-            val open = inline && id in expandedIds
+            val live = inline && id in expandedIds
+            val open = live || (inline && id in retainedIds)
             rows += ConveyMenuRow(
                 item, chain, id, depth, false,
-                expanded = if (inline) open else null,
+                expanded = if (inline) live else null,
                 chevron = when {
                     !kids -> ConveyMenuChevron.None
                     inline -> ConveyMenuChevron.Expand
                     else -> ConveyMenuChevron.Drill
                 },
+                leaving = leaving,
+                sibling = list.indexOf(item),
+                siblings = list.size,
             )
-            if (open) emit(item.children, chain, depth + 1)
+            // Children of a parent that has just collapsed (or of a leaving one) are leaving.
+            if (open) emit(item.children, chain, depth + 1, leaving || !live)
         }
     }
-    emit(level, emptyList(), 0)
+    emit(level, emptyList(), 0, false)
     return rows
+}
+
+/**
+ * The ids of inline parents whose children must stay drawn while they fold away: those retained
+ * already, plus the ones that were expanded in [previous] and are not in [current]. One that is
+ * expanded again stops being retained.
+ */
+internal fun conveyMenuRetainedAfter(
+    previous: Set<List<Any>>,
+    current: Set<List<Any>>,
+    retained: Set<List<Any>>,
+): Set<List<Any>> = (retained + (previous - current)) - current
+
+private class ConveyMenuRetained {
+    var previous: Set<List<Any>> = emptySet()
+    var ids: Set<List<Any>> by mutableStateOf(emptySet())
 }
 
 internal fun conveyMenuToggled(expanded: Set<List<Any>>, id: List<Any>): Set<List<Any>> =

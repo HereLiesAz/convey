@@ -46,8 +46,9 @@ class ConveyMenuDesktopTest {
         unfold: ConveyMenuUnfold? = null,
         iconOnly: Boolean = false,
         chosen: MutableList<String> = mutableListOf(),
+        policy: ConveyMotionPolicy = ConveyMotionPolicy.Rest,
     ) = setContent {
-        ConveySystem(motionPolicy = ConveyMotionPolicy.Rest) {
+        ConveySystem(motionPolicy = policy) {
             var open by remember { mutableStateOf(true) }
             ConveyMenu(
                 label = "Actions",
@@ -187,5 +188,48 @@ class ConveyMenuDesktopTest {
         waitForIdle()
         onNodeWithContentDescription("Actions").assertIsDisplayed()
         onNodeWithText("Actions").assertDoesNotExist()
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.collapseKeepsChildrenWhileFolding(unfold: ConveyMenuUnfold?) {
+        mainClock.autoAdvance = false
+        menu(unfold = unfold, policy = ConveyMotionPolicy.Full)
+        mainClock.advanceTimeBy(3_000)
+        onNodeWithText("More").performClick()
+        mainClock.advanceTimeBy(3_000)
+        onNodeWithText("Alpha").assertIsDisplayed()
+        onNodeWithText("More").performClick()
+        mainClock.advanceTimeByFrame()
+        mainClock.advanceTimeBy(40)
+        // Collapsed is reported at once; the children are still drawn but not reachable.
+        assertEquals("collapsed", onNodeWithText("More").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+        onNodeWithText("Alpha", useUnmergedTree = true).assertExists()
+        onNodeWithText("Alpha").assertDoesNotExist()
+        mainClock.advanceTimeBy(3_000)
+        onNodeWithText("Alpha", useUnmergedTree = true).assertDoesNotExist()
+        onNodeWithText("Beta", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun collapsingFoldsTheChildrenAwayInTheList() = runComposeUiTest { collapseKeepsChildrenWhileFolding(null) }
+
+    @Test
+    fun collapsingFoldsTheChildrenAwayInTheRailDown() = runComposeUiTest {
+        collapseKeepsChildrenWhileFolding(ConveyMenuUnfold.Down)
+    }
+
+    @Test
+    fun collapsingFoldsTheChildrenAwayInTheRailUp() = runComposeUiTest { collapseKeepsChildrenWhileFolding(ConveyMenuUnfold.Up) }
+
+    @Test
+    fun underReducedMotionCollapsingRemovesTheChildrenAtOnce() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        menu(policy = ConveyMotionPolicy.Rest)
+        mainClock.advanceTimeBy(1_000)
+        onNodeWithText("More").performClick()
+        mainClock.advanceTimeBy(1_000)
+        onNodeWithText("Alpha").assertIsDisplayed()
+        onNodeWithText("More").performClick()
+        mainClock.advanceTimeByFrame()
+        onNodeWithText("Alpha", useUnmergedTree = true).assertDoesNotExist()
     }
 }

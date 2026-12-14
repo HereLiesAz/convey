@@ -267,4 +267,36 @@ class ConveyMenuNestingTest {
         assertEquals(270f, conveyMenuChevronAngle(ConveyMenuChevron.Expand, expanded = true))
         assertEquals(0f, conveyMenuChevronAngle(ConveyMenuChevron.Drill, expanded = false))
     }
+
+    @Test
+    fun aCollapsedParentIsRetainedUntilItsExitEndsAndReExpandingCancelsIt() {
+        val a = listOf<Any>("More")
+        assertEquals(setOf(a), conveyMenuRetainedAfter(setOf(a), emptySet(), emptySet()))
+        assertEquals(setOf(a), conveyMenuRetainedAfter(emptySet(), emptySet(), setOf(a)))
+        assertEquals(emptySet(), conveyMenuRetainedAfter(emptySet(), setOf(a), setOf(a)))
+        assertEquals(emptySet(), conveyMenuRetainedAfter(setOf(a), setOf(a), emptySet()))
+    }
+
+    @Test
+    fun retainedChildrenStayInTheRowsAsLeavingAndTheParentReadsCollapsed() {
+        val id = listOf<Any>("More")
+        val rows = conveyMenuRows(items, emptyList(), emptySet(), ConveyMenuDirection.Down, retainedIds = setOf(id))
+        assertEquals(listOf("Open", "More", "A", "B", "Share"), labels(rows))
+        assertEquals(false, rows[1].expanded)
+        assertEquals(listOf(false, false, true, true, false), rows.map { it.leaving })
+    }
+
+    @Test
+    fun descendantsOfACollapsingParentAllLeaveEvenIfTheyAreExpanded() {
+        val inner = ConveyMenuItem("Mid", children = listOf(ConveyMenuItem("Leaf")))
+        val top = ConveyMenuItem("Top", children = listOf(inner))
+        val topId = listOf<Any>("Top")
+        val midId = listOf<Any>("Top", "Mid")
+        val rows = conveyMenuRows(listOf(top), emptyList(), setOf(midId), ConveyMenuDirection.Down, retainedIds = setOf(topId))
+        assertEquals(listOf("Top", "Mid", "Leaf"), labels(rows))
+        assertEquals(listOf(false, true, true), rows.map { it.leaving })
+        // Going Up the order is mirrored but they still leave.
+        val up = conveyMenuRows(listOf(top), emptyList(), setOf(midId), ConveyMenuDirection.Up, retainedIds = setOf(topId))
+        assertTrue(up.drop(1).all { it.leaving })
+    }
 }
