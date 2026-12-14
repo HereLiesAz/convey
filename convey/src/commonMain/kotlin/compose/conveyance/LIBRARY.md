@@ -644,6 +644,11 @@ compose.conveyance
 │   ├── ConveyMenu         — Items rise (`ConveyMenuDirection.Up`) or fall (`Down`) out of the
 │   │                        trigger. Each `ConveyMenuItem` carries its own state and labels, so an
 │   │                        item can be Settled, Blocked (with its reason), Refused or Yielding.
+│   │                        Items take an `icon` and `children` with `nested` =
+│   │                        `ConveyMenuNested.Expand` (inline, indented) or `Drill` (back row on
+│   │                        top, any depth); the trigger takes `icon`/`iconOnly` (`label` is then
+│   │                        its accessible label); `unfold = ConveyMenuUnfold.Up/Down` makes a
+│   │                        rail of icons with a floating label each. See docs/MENU.md.
 │   ├── ConveyTabs         — Tabs with one sliding indicator (morph). A `ConveyTab` with a
 │   │                        `blockedReason` is never greyed or removed from focus order: pressing
 │   │                        it reports `onBlockedPress`. An optional `badge` is part of the tab's

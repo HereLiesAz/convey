@@ -118,6 +118,7 @@ class MainActivity : ComponentActivity() {
                         ElementGallery()
                         ScrubGallery()
                         ShapesGallery()
+                        MenuGallery()
                         InventionsGallery()
                         Text(
                             text = "Azrienoch",

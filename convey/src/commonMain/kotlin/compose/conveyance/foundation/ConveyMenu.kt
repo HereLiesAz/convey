@@ -32,6 +32,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -86,6 +89,30 @@ enum class ConveyMenuDirection {
 }
 
 /**
+ * How a [ConveyMenu] unfolds as a rail: only each item's icon, stacked in a column, with the label
+ * floating beside it in a pill. See the `unfold` parameter of [ConveyMenu].
+ */
+enum class ConveyMenuUnfold {
+    /** The rail rises above the trigger. Item 0 is the icon nearest to it. */
+    Up,
+
+    /** The rail falls below the trigger. Item 0 is the icon nearest to it. */
+    Down,
+}
+
+/** How a [ConveyMenuItem] with [ConveyMenuItem.children] shows them. Chosen per item. */
+enum class ConveyMenuNested {
+    /** The children unfold inline beneath the parent, indented. Pressing the parent again folds them. */
+    Expand,
+
+    /**
+     * The list folds up and unfolds again showing the children, with a back row at the top that
+     * goes up one level. Any depth.
+     */
+    Drill,
+}
+
+/**
  * One entry of a [ConveyMenu]. Every item carries its own [state] (and its own [labels]), because
  * an item is an element, not a row of text: it can be [ConveyState.Settled] (just chosen),
  * [ConveyState.Blocked] (cannot be chosen yet, and says why), [ConveyState.Refused] (was pressed
@@ -94,7 +121,14 @@ enum class ConveyMenuDirection {
  * @param label The item's text.
  * @param state The item's state. Owned by the caller.
  * @param labels The item's words. [ConveyLabels.blocked] is the reason a Blocked item prints.
- * @param key Identity, for [ConveyMenu]'s item composition. Defaults to [label].
+ * @param key Identity, for [ConveyMenu]'s item composition. Defaults to [label]. Siblings need
+ *   distinct keys: they also name the item in the menu's inline-expanded and drilled-into paths.
+ * @param icon Optional icon drawn before the label (the only thing a rail shows). Same shape as
+ *   [ConveyFabAction.icon]; it is drawn in the item's content colour. A list may mix items with
+ *   and without icons; a rail draws the label's first letter for one without.
+ * @param children Nested options. An item with children does not call `onItemClick`: pressing it
+ *   expands or drills, per [nested]. Pressing a leaf is what chooses (and closes the whole menu).
+ * @param nested How [children] are shown. Ignored without children.
  */
 @Immutable
 data class ConveyMenuItem(
@@ -102,6 +136,9 @@ data class ConveyMenuItem(
     val state: ConveyState = ConveyState.Rest,
     val labels: ConveyLabels = ConveyLabels(),
     val key: Any = label,
+    val icon: (@Composable () -> Unit)? = null,
+    val children: List<ConveyMenuItem> = emptyList(),
+    val nested: ConveyMenuNested = ConveyMenuNested.Expand,
 )
 
 /**
@@ -167,6 +204,15 @@ data class ConveyMenuItem(
  * @param onBlockedPress Called when the trigger is pressed while Blocked.
  * @param onBlockedItemClick Called when an item is pressed while Blocked. This is where the
  *   caller answers with a refusal on that item.
+ * @param icon Optional icon for the trigger, drawn in `tone.onAccent` before the label.
+ * @param iconOnly Show only [icon] on the trigger. Then [label] is not drawn but is the trigger's
+ *   accessible label (its content description), which is why it stays required. Needs an [icon].
+ * @param unfold Null (the default) is the list described above. Otherwise the menu is a rail: it
+ *   unfolds up or down out of the trigger showing only the items' icons in a column, each with its
+ *   label floating beside it in a pill (`shape.surface`, palette surface). Nesting works in a rail:
+ *   an expanded parent's children stack under it, indented, and a drill's back row is an icon with
+ *   its own floating label. [direction] is ignored for a rail; [unfold] is its direction.
+ * @param backLabel The words and accessible label of a drill's back row.
  */
 @Composable
 fun ConveyMenu(
@@ -184,7 +230,12 @@ fun ConveyMenu(
     triggerWidth: Dp = 150.dp,
     onBlockedPress: () -> Unit = {},
     onBlockedItemClick: (ConveyMenuItem) -> Unit = {},
+    icon: (@Composable () -> Unit)? = null,
+    iconOnly: Boolean = false,
+    unfold: ConveyMenuUnfold? = null,
+    backLabel: String = "Back",
 ) {
+    require(!iconOnly || icon != null) { "ConveyMenu(iconOnly = true) needs an icon" }
     val open = expanded && conveyMenuCanOpen(state)
     val openness = remember { Animatable(0f) }
     LaunchedEffect(open, grammar) {
@@ -199,6 +250,17 @@ fun ConveyMenu(
     val pressed by interaction.collectIsPressedAsState()
     val motionState = conveyPressedMotionState(state, pressed)
     val guard = remember { ConveyMenuDismissGuard() }
+    val effectiveDirection = if (unfold == ConveyMenuUnfold.Down) ConveyMenuDirection.Down
+    else if (unfold == ConveyMenuUnfold.Up) ConveyMenuDirection.Up else direction
+    var path by remember { mutableStateOf<List<List<Any>>>(emptyList()) }
+    var expandedPaths by remember { mutableStateOf<Set<List<Any>>>(emptySet()) }
+    // A closed menu opens at its top level, folded.
+    LaunchedEffect(visible) {
+        if (!visible) {
+            path = emptyList()
+            expandedPaths = emptySet()
+        }
+    }
 
     Box(
         modifier = modifier.conveyEmploymentOf(
@@ -210,7 +272,7 @@ fun ConveyMenu(
     ) {
         Box(
             modifier = Modifier
-                .width(lerp(triggerWidth, height, t.coerceIn(0f, 1f)))
+                .width(lerp(if (iconOnly) height else triggerWidth, height, t.coerceIn(0f, 1f)))
                 .height(height)
                 .conveyStateMotion(motionState, lean = 10.dp, yieldFill = Color.Transparent, grammar = grammar)
                 .conveyFocusRing(shape, style.tone.onAccent, grammar)
@@ -227,6 +289,7 @@ fun ConveyMenu(
                 .semantics {
                     stateDescription = conveyMenuTriggerDescription(open, state, labels)
                     liveRegion = LiveRegionMode.Polite
+                    if (iconOnly) contentDescription = labels.forState(state) ?: label
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -237,19 +300,27 @@ fun ConveyMenu(
                 periodMillis = grammar.yieldPeriodMillis(),
                 maxMotion = grammar.yieldMaxMotion(),
             )
-            Text(
-                text = labels.forState(state) ?: label,
-                color = style.tone.onAccent,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.09.em,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .padding(horizontal = ConveySize.Small)
-                    .graphicsLayer { alpha = (1f - t).coerceIn(0f, 1f) },
-            )
+            Row(
+                modifier = Modifier.graphicsLayer { alpha = (1f - t).coerceIn(0f, 1f) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    ConveyMenuIconSlot(icon, style.tone.onAccent)
+                }
+                if (!iconOnly) {
+                    Text(
+                        text = labels.forState(state) ?: label,
+                        color = style.tone.onAccent,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.09.em,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.padding(horizontal = ConveySize.Small),
+                    )
+                }
+            }
             Canvas(
                 modifier = Modifier
                     .size(18.dp)
@@ -268,7 +339,10 @@ fun ConveyMenu(
 
         if (visible) {
             val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { ConveySize.Small.roundToPx() }
-            val positioner = remember(direction, gapPx) { ConveyMenuPositionProvider(direction, gapPx) }
+            val railIconPx = with(androidx.compose.ui.platform.LocalDensity.current) { height.roundToPx() }
+            val positioner = remember(effectiveDirection, gapPx, unfold, railIconPx) {
+                ConveyMenuPositionProvider(effectiveDirection, gapPx, if (unfold != null) railIconPx else null)
+            }
             Popup(
                 popupPositionProvider = positioner,
                 onDismissRequest = {
@@ -282,7 +356,13 @@ fun ConveyMenu(
                 ConveyMenuList(
                     items = items,
                     openness = openness.value,
-                    direction = direction,
+                    direction = effectiveDirection,
+                    rail = unfold != null,
+                    backLabel = backLabel,
+                    path = path,
+                    onPathChange = { path = it },
+                    expandedPaths = expandedPaths,
+                    onExpandedPathsChange = { expandedPaths = it },
                     style = style,
                     grammar = grammar,
                     onItemClick = onItemClick,
@@ -298,31 +378,60 @@ private fun ConveyMenuList(
     items: List<ConveyMenuItem>,
     openness: Float,
     direction: ConveyMenuDirection,
+    rail: Boolean,
+    backLabel: String,
+    path: List<List<Any>>,
+    onPathChange: (List<List<Any>>) -> Unit,
+    expandedPaths: Set<List<Any>>,
+    onExpandedPathsChange: (Set<List<Any>>) -> Unit,
     style: ConveyStyle,
     grammar: ConveyGrammar,
     onItemClick: (ConveyMenuItem) -> Unit,
     onBlockedItemClick: (ConveyMenuItem) -> Unit,
 ) {
-    // Item 0 is nearest the trigger, so going up it is drawn last.
-    val ordered = if (direction == ConveyMenuDirection.Up) items.indices.reversed() else items.indices
+    // A drill folds the list up, swaps the level, and unfolds it again.
+    var shown by remember { mutableStateOf(path) }
+    val level = remember { Animatable(1f) }
+    LaunchedEffect(path) {
+        if (shown != path) {
+            level.animateTo(0f, grammar["dismiss"])
+            shown = path
+            level.animateTo(1f, grammar["reveal"])
+        }
+    }
+    val rows = conveyMenuRows(items, shown, expandedPaths, direction, backLabel)
+    val backIcon: @Composable () -> Unit = {
+        val color = LocalContentColor.current
+        Canvas(modifier = Modifier.size(18.dp)) { drawConveyBackGlyph(color) }
+    }
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = if (rail) Alignment.Start else Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        for (index in ordered) {
-            val item = items[index]
-            androidx.compose.runtime.key(item.key) {
+        rows.forEachIndexed { visual, row ->
+            androidx.compose.runtime.key(row.id) {
+                // Distance from the trigger: the stagger starts there and works outward.
+                val near = if (direction == ConveyMenuDirection.Up) rows.size - 1 - visual else visual
+                val item = row.item
                 ConveyMenuItemRow(
-                    item = item,
-                    progress = conveyStaggerProgress(openness, index, items.size),
-                    index = index,
+                    item = if (row.back) item.copy(icon = backIcon) else item,
+                    progress = conveyStaggerProgress(openness * level.value, near, rows.size),
+                    index = near,
                     direction = direction,
+                    rail = rail,
+                    depth = row.depth,
+                    expanded = row.expanded,
+                    chevron = row.chevron,
                     style = style,
                     grammar = grammar,
                     onClick = {
-                        when (conveyMenuItemAction(item.state)) {
+                        when (conveyMenuPressAction(item, back = row.back)) {
                             ConveyMenuItemAction.Choose -> onItemClick(item)
                             ConveyMenuItemAction.Refuse -> onBlockedItemClick(item)
+                            ConveyMenuItemAction.Expand ->
+                                onExpandedPathsChange(conveyMenuToggled(expandedPaths, row.id))
+                            ConveyMenuItemAction.Drill -> onPathChange(path + listOf(row.chain))
+                            ConveyMenuItemAction.Back -> onPathChange(conveyMenuBack(path))
                             ConveyMenuItemAction.None -> Unit
                         }
                     },
@@ -338,6 +447,10 @@ private fun ConveyMenuItemRow(
     progress: Float,
     index: Int,
     direction: ConveyMenuDirection,
+    rail: Boolean,
+    depth: Int,
+    expanded: Boolean?,
+    chevron: ConveyMenuChevron,
     style: ConveyStyle,
     grammar: ConveyGrammar,
     onClick: () -> Unit,
@@ -365,70 +478,166 @@ private fun ConveyMenuItemRow(
     val lastGlyph = remember { ConveyMenuLastGlyph() }
     if (glyph != ConveyMenuGlyph.None) lastGlyph.glyph = glyph
     val reason = conveyMenuItemReason(item)
-    val description = conveyMenuItemStateDescription(item)
+    val description = conveyMenuItemStateDescription(item, expanded)
+    val height = conveyMenuControlHeight(style.density)
+    val indent = conveyMenuIndentDp(depth).dp
+    val chevronAngle by animateFloatAsState(conveyMenuChevronAngle(chevron, expanded == true), animationSpec = morph, label = "ConveyMenuItem.chevron")
 
-    Row(
-        modifier = Modifier
-            .graphicsLayer {
-                val p = progress
-                val rise = conveyMenuRiseDp(index, p) * density
-                alpha = p.coerceIn(0f, 1f)
-                translationY = if (direction == ConveyMenuDirection.Up) rise else -rise
-                val sc = 0.8f + 0.2f * p
-                scaleX = sc
-                scaleY = sc
-            }
-            .conveyStateMotion(motionState, lean = 8.dp, yieldFill = Color.Transparent, grammar = grammar)
-            .widthIn(min = 190.dp)
-            .heightIn(min = conveyMenuControlHeight(style.density))
-            .conveyFocusRing(shape, palette.onSurface, grammar)
-            .clip(shape)
-            .background(background)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .semantics {
-                if (description != null) stateDescription = description
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides content) {
-            Column(
-                modifier = Modifier.padding(horizontal = ConveySize.Medium + ConveySize.XSmall, vertical = ConveySize.Small),
+    val motion = Modifier
+        .graphicsLayer {
+            val p = progress
+            val rise = conveyMenuRiseDp(index, p) * density
+            alpha = p.coerceIn(0f, 1f)
+            translationY = if (direction == ConveyMenuDirection.Up) rise else -rise
+            val sc = 0.8f + 0.2f * p
+            scaleX = sc
+            scaleY = sc
+        }
+        .conveyStateMotion(motionState, lean = 8.dp, yieldFill = Color.Transparent, grammar = grammar)
+
+    if (rail) {
+        Row(
+            modifier = Modifier
+                .padding(start = indent)
+                .then(motion)
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+                .semantics {
+                    if (description != null) stateDescription = description
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ConveySize.Small),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(height)
+                    .conveyFocusRing(shape, palette.onSurface, grammar)
+                    .clip(shape)
+                    .background(background),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = item.label,
-                    color = content,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.05.em,
-                )
-                if (reason != null) {
+                if (item.icon != null) {
+                    ConveyMenuIconSlot(item.icon, content)
+                } else {
                     Text(
-                        text = reason,
-                        color = content.copy(alpha = 0.78f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        // Spoken once, as the item's stateDescription.
+                        text = item.label.take(1).uppercase(),
+                        color = content,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
             }
-            Box(
+            // The floating label: a surface beside the icon, in the surface shape.
+            Row(
                 modifier = Modifier
-                    .padding(end = lerp(0.dp, ConveySize.Medium + ConveySize.XSmall, glyphT.coerceIn(0f, 1f)))
-                    .width(lerp(0.dp, 16.dp, glyphT.coerceIn(0f, 1f)))
-                    .clipToBounds()
-                    .clearAndSetSemantics {},
-                contentAlignment = Alignment.CenterStart,
+                    .heightIn(min = ConveySize.Component.ButtonMedium)
+                    .clip(style.shape.surface)
+                    .background(palette.surfaceContainerHighest),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Canvas(modifier = Modifier.size(16.dp).graphicsLayer { alpha = glyphT.coerceIn(0f, 1f) }) {
-                    when (lastGlyph.glyph) {
-                        ConveyMenuGlyph.Check -> drawConveyCheckGlyph(content)
-                        ConveyMenuGlyph.Lock -> drawConveyLockGlyph(content)
-                        ConveyMenuGlyph.None -> Unit
-                    }
+                ConveyMenuLabelBlock(item, reason, palette.onSurface, glyphT, lastGlyph, chevron, chevronAngle, compact = true)
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .padding(start = indent)
+                .then(motion)
+                .widthIn(min = 190.dp - indent)
+                .heightIn(min = height)
+                .conveyFocusRing(shape, palette.onSurface, grammar)
+                .clip(shape)
+                .background(background)
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+                .semantics {
+                    if (description != null) stateDescription = description
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (item.icon != null) {
+                Box(Modifier.padding(start = ConveySize.Medium)) { ConveyMenuIconSlot(item.icon, content) }
+            }
+            ConveyMenuLabelBlock(item, reason, content, glyphT, lastGlyph, chevron, chevronAngle, compact = false)
+        }
+    }
+}
+
+/** The label, the reason, the state glyph and the nesting chevron of one item. */
+@Composable
+private fun ConveyMenuLabelBlock(
+    item: ConveyMenuItem,
+    reason: String?,
+    content: Color,
+    glyphT: Float,
+    lastGlyph: ConveyMenuLastGlyph,
+    chevron: ConveyMenuChevron,
+    chevronAngle: Float,
+    compact: Boolean,
+) {
+    val edge = if (compact) ConveySize.Medium else ConveySize.Medium + ConveySize.XSmall
+    CompositionLocalProvider(LocalContentColor provides content) {
+        Column(
+            modifier = Modifier.padding(
+                start = if (item.icon != null && !compact) ConveySize.Small else edge,
+                end = if (compact) ConveySize.Small else edge,
+                top = ConveySize.Small,
+                bottom = ConveySize.Small,
+            ),
+        ) {
+            Text(
+                text = item.label,
+                color = content,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.05.em,
+            )
+            if (reason != null) {
+                Text(
+                    text = reason,
+                    color = content.copy(alpha = 0.78f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    // Spoken once, as the item's stateDescription.
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .padding(end = lerp(0.dp, edge, glyphT.coerceIn(0f, 1f)))
+                .width(lerp(0.dp, 16.dp, glyphT.coerceIn(0f, 1f)))
+                .clipToBounds()
+                .clearAndSetSemantics {},
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Canvas(modifier = Modifier.size(16.dp).graphicsLayer { alpha = glyphT.coerceIn(0f, 1f) }) {
+                when (lastGlyph.glyph) {
+                    ConveyMenuGlyph.Check -> drawConveyCheckGlyph(content)
+                    ConveyMenuGlyph.Lock -> drawConveyLockGlyph(content)
+                    ConveyMenuGlyph.None -> Unit
                 }
             }
         }
+        if (chevron != ConveyMenuChevron.None) {
+            Canvas(
+                modifier = Modifier
+                    .padding(end = edge)
+                    .size(12.dp)
+                    .clearAndSetSemantics {}
+                    .graphicsLayer { rotationZ = chevronAngle },
+            ) { drawConveyChevronGlyph(content) }
+        }
+    }
+}
+
+/** An icon in its 24 dp slot, drawn in [color]. */
+@Composable
+private fun ConveyMenuIconSlot(icon: @Composable () -> Unit, color: Color) {
+    CompositionLocalProvider(LocalContentColor provides color) {
+        Box(
+            modifier = Modifier.size(ConveySize.Component.IconMedium).clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) { icon() }
     }
 }
 
@@ -450,13 +659,18 @@ private class ConveyMenuDismissGuard {
 private class ConveyMenuPositionProvider(
     private val direction: ConveyMenuDirection,
     private val gapPx: Int,
+    private val railIconPx: Int? = null,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = conveyMenuPopupOffset(anchorBounds, windowSize, popupContentSize, direction, gapPx)
+    ): IntOffset = if (railIconPx == null) {
+        conveyMenuPopupOffset(anchorBounds, windowSize, popupContentSize, direction, gapPx)
+    } else {
+        conveyMenuRailPopupOffset(anchorBounds, windowSize, popupContentSize, direction, gapPx, railIconPx)
+    }
 }
 
 private fun DrawScope.drawConveyCloseGlyph(color: Color) {
@@ -504,12 +718,23 @@ internal fun conveyMenuTriggerAction(state: ConveyState): ConveyMenuTriggerActio
 internal fun conveyMenuShouldToggle(millisSinceOutsideDismiss: Long?, guardMillis: Long = 400L): Boolean =
     millisSinceOutsideDismiss == null || millisSinceOutsideDismiss >= guardMillis
 
-internal enum class ConveyMenuItemAction { Choose, Refuse, None }
+internal enum class ConveyMenuItemAction { Choose, Refuse, Expand, Drill, Back, None }
 
 internal fun conveyMenuItemAction(state: ConveyState): ConveyMenuItemAction = when {
     state == ConveyState.Blocked -> ConveyMenuItemAction.Refuse
     state.acceptsAct -> ConveyMenuItemAction.Choose
     else -> ConveyMenuItemAction.None
+}
+
+/**
+ * What pressing a row does: a back row goes up a level; an item with children expands or drills
+ * (per its [ConveyMenuItem.nested]) when it accepts the act; anything else is [conveyMenuItemAction].
+ */
+internal fun conveyMenuPressAction(item: ConveyMenuItem, back: Boolean = false): ConveyMenuItemAction = when {
+    back -> ConveyMenuItemAction.Back
+    item.children.isNotEmpty() && item.state.acceptsAct ->
+        if (item.nested == ConveyMenuNested.Drill) ConveyMenuItemAction.Drill else ConveyMenuItemAction.Expand
+    else -> conveyMenuItemAction(item.state)
 }
 
 internal enum class ConveyMenuGlyph { None, Check, Lock }
@@ -529,13 +754,17 @@ internal fun conveyMenuItemReason(item: ConveyMenuItem): String? = when (item.st
 }
 
 /** The item's `stateDescription`, or null when it has nothing to add to its label. */
-internal fun conveyMenuItemStateDescription(item: ConveyMenuItem): String? = when (item.state) {
+internal fun conveyMenuItemStateDescription(item: ConveyMenuItem, expanded: Boolean? = null): String? = when (item.state) {
     ConveyState.Blocked -> item.labels.blocked ?: "unavailable"
     ConveyState.Refused -> item.labels.refused ?: item.labels.blocked ?: "unavailable"
     ConveyState.Yielding -> item.labels.yielding ?: "working"
     ConveyState.Settled -> item.labels.settled ?: "done"
     ConveyState.Selected -> item.labels.selected ?: "selected"
-    else -> null
+    else -> when (expanded) {
+        true -> "expanded"
+        false -> "collapsed"
+        null -> null
+    }
 }
 
 /** The trigger's `stateDescription`: open or closed, or the reason it is Blocked, Refused or Yielding. */
@@ -575,4 +804,148 @@ internal fun conveyMenuPopupOffset(
     }
     val y = rawY.coerceIn(0, (window.height - content.height).coerceAtLeast(0))
     return IntOffset(x, y)
+}
+
+// ── Nesting ──────────────────────────────────────────────────────────────────
+
+/** The identity of a drill's back row. */
+private object ConveyMenuBackKey
+
+/** Which chevron a row ends in. */
+internal enum class ConveyMenuChevron { None, Expand, Drill }
+
+/**
+ * One row of the visible list, top to bottom. [chain] is the item's keys from the current level
+ * (parents first); [id] is the same prefixed by the drilled-into chains, and names the row for the
+ * set of inline-expanded rows. [expanded] is null unless the row expands inline.
+ */
+internal data class ConveyMenuRow(
+    val item: ConveyMenuItem,
+    val chain: List<Any>,
+    val id: List<Any>,
+    val depth: Int,
+    val back: Boolean,
+    val expanded: Boolean?,
+    val chevron: ConveyMenuChevron,
+)
+
+/**
+ * The items of the level a drill [stack] is in (each entry the keys down to the drilled item). A
+ * chain that no longer matches an item ends the walk, so a menu whose items change never shows a
+ * level that is not there.
+ */
+internal fun conveyMenuLevel(items: List<ConveyMenuItem>, stack: List<List<Any>>): Pair<List<ConveyMenuItem>, List<List<Any>>> {
+    var level = items
+    val valid = mutableListOf<List<Any>>()
+    for (chain in stack) {
+        var found: ConveyMenuItem? = null
+        var here = level
+        for (key in chain) {
+            found = here.firstOrNull { it.key == key }
+            if (found == null) break
+            here = found.children
+        }
+        if (found == null || found.children.isEmpty()) break
+        level = found.children
+        valid += chain
+    }
+    return level to valid
+}
+
+/**
+ * The rows to draw, top to bottom. Items nearest the trigger come first for [ConveyMenuDirection.Down]
+ * and last for [Up][ConveyMenuDirection.Up] (so item 0 is nearest the trigger either way); an
+ * expanded parent is followed by its children, indented. Inside a drill the first row is the back
+ * row, at the top whichever way the menu unfolds.
+ */
+internal fun conveyMenuRows(
+    items: List<ConveyMenuItem>,
+    stack: List<List<Any>>,
+    expandedIds: Set<List<Any>>,
+    direction: ConveyMenuDirection,
+    backLabel: String = "Back",
+): List<ConveyMenuRow> {
+    val (level, valid) = conveyMenuLevel(items, stack)
+    val base = valid.flatten()
+    val rows = mutableListOf<ConveyMenuRow>()
+    if (valid.isNotEmpty()) {
+        val back = listOf<Any>(ConveyMenuBackKey)
+        rows += ConveyMenuRow(ConveyMenuItem(backLabel, key = ConveyMenuBackKey), back, back, 0, true, null, ConveyMenuChevron.None)
+    }
+    fun emit(list: List<ConveyMenuItem>, parent: List<Any>, depth: Int) {
+        for (item in if (direction == ConveyMenuDirection.Up) list.asReversed() else list) {
+            val chain = parent + item.key
+            val id = base + chain
+            val kids = item.children.isNotEmpty()
+            val inline = kids && item.nested == ConveyMenuNested.Expand
+            val open = inline && id in expandedIds
+            rows += ConveyMenuRow(
+                item, chain, id, depth, false,
+                expanded = if (inline) open else null,
+                chevron = when {
+                    !kids -> ConveyMenuChevron.None
+                    inline -> ConveyMenuChevron.Expand
+                    else -> ConveyMenuChevron.Drill
+                },
+            )
+            if (open) emit(item.children, chain, depth + 1)
+        }
+    }
+    emit(level, emptyList(), 0)
+    return rows
+}
+
+internal fun conveyMenuToggled(expanded: Set<List<Any>>, id: List<Any>): Set<List<Any>> =
+    if (id in expanded) expanded - setOf(id) else expanded + setOf(id)
+
+/** One level up: the stack without its last drill. At the top level it stays there. */
+internal fun conveyMenuBack(stack: List<List<Any>>): List<List<Any>> = stack.dropLast(1)
+
+/** How far an inline child is indented, in dp, at [depth]. */
+internal fun conveyMenuIndentDp(depth: Int): Float = 16f * depth
+
+/** A chevron's rotation: a drill points onward; an inline parent points down, or up once expanded. */
+internal fun conveyMenuChevronAngle(chevron: ConveyMenuChevron, expanded: Boolean): Float = when (chevron) {
+    ConveyMenuChevron.Drill, ConveyMenuChevron.None -> 0f
+    ConveyMenuChevron.Expand -> if (expanded) 270f else 90f
+}
+
+/**
+ * Where a rail's popup goes: the icon column (the popup's left edge) is centred on the anchor, so
+ * the icons stack over the trigger and the labels float out to the side; [gap] above or below it.
+ * Kept inside the window.
+ */
+internal fun conveyMenuRailPopupOffset(
+    anchor: IntRect,
+    window: IntSize,
+    content: IntSize,
+    direction: ConveyMenuDirection,
+    gap: Int,
+    iconSize: Int,
+): IntOffset {
+    val y = conveyMenuPopupOffset(anchor, window, content, direction, gap).y
+    val x = (anchor.left + (anchor.width - iconSize) / 2).coerceIn(0, (window.width - content.width).coerceAtLeast(0))
+    return IntOffset(x, y)
+}
+
+private fun DrawScope.drawConveyBackGlyph(color: Color) {
+    val s = size.minDimension / 24f
+    val path = Path().apply {
+        moveTo(19f * s, 12f * s)
+        lineTo(5f * s, 12f * s)
+        moveTo(11f * s, 6f * s)
+        lineTo(5f * s, 12f * s)
+        lineTo(11f * s, 18f * s)
+    }
+    drawPath(path, color, style = Stroke(width = 2.5f * s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private fun DrawScope.drawConveyChevronGlyph(color: Color) {
+    val s = size.minDimension / 12f
+    val path = Path().apply {
+        moveTo(4f * s, 1.5f * s)
+        lineTo(9f * s, 6f * s)
+        lineTo(4f * s, 10.5f * s)
+    }
+    drawPath(path, color, style = Stroke(width = 1.8f * s, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }

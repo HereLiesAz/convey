@@ -76,6 +76,7 @@ fun main() = application {
                 ElementGallery()
                 ScrubGallery()
                 ShapesGallery()
+                MenuGallery()
                 InventionsGallery()
                 ArchetypesGallery()
                 var weight by remember { mutableFloatStateOf(ConveyTypeAxis.Weight.default) }
