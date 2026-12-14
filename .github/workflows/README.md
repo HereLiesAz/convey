@@ -14,7 +14,6 @@ A grey unknown badge means no recorded outcome. No logs are stored in this READM
 | Deploy docs to GitHub Pages | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Fjekyll-gh-pages.yml)](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Fjekyll-gh-pages.yml&view=run) |
 | Labeler | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Flabel.yml)](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Flabel.yml&view=run) |
 | Publish to GitHub Packages | Central | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Fpublish-packages.yml)](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Fpublish-packages.yml&view=run) |
-| Deploy static content to Pages | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Fstatic.yml)](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Fstatic.yml&view=run) |
 | Vendor Azrienoch | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Fvendor-azrienoch.yml)](https://workflows.hereliesaz.workers.dev/outcome/1345844890?workflow=.github%2Fworkflows%2Fvendor-azrienoch.yml&view=run) |
 
 <!-- central-workflow-outcomes:end -->
