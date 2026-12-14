@@ -147,3 +147,156 @@ class ConveyMenuTest {
         assertEquals(0, at.x)
     }
 }
+
+class ConveyMenuNestingTest {
+
+    private val deep = ConveyMenuItem("Deep")
+    private val inner = ConveyMenuItem("Inner", children = listOf(deep), nested = ConveyMenuNested.Drill)
+    private val share = ConveyMenuItem("Share", children = listOf(ConveyMenuItem("Link"), inner), nested = ConveyMenuNested.Drill)
+    private val more = ConveyMenuItem("More", children = listOf(ConveyMenuItem("A"), ConveyMenuItem("B")))
+    private val items = listOf(ConveyMenuItem("Open"), more, share)
+
+    private fun labels(rows: List<ConveyMenuRow>) = rows.map { it.item.label }
+
+    @Test
+    fun aMenuWithoutNestingListsItsItemsAsBefore() {
+        val plain = listOf(ConveyMenuItem("One"), ConveyMenuItem("Two"), ConveyMenuItem("Three"))
+        assertEquals(listOf("One", "Two", "Three"), labels(conveyMenuRows(plain, emptyList(), emptySet(), ConveyMenuDirection.Down)))
+        // Item 0 is nearest the trigger, so going up it is drawn last.
+        assertEquals(listOf("Three", "Two", "One"), labels(conveyMenuRows(plain, emptyList(), emptySet(), ConveyMenuDirection.Up)))
+        assertTrue(conveyMenuRows(plain, emptyList(), emptySet(), ConveyMenuDirection.Down).all { it.expanded == null && it.depth == 0 })
+    }
+
+    @Test
+    fun expandingAParentShowsItsChildrenBeneathItIndented() {
+        val id = listOf<Any>("More")
+        val closed = conveyMenuRows(items, emptyList(), emptySet(), ConveyMenuDirection.Down)
+        assertEquals(false, closed.first { it.item.label == "More" }.expanded)
+        val open = conveyMenuRows(items, emptyList(), setOf(id), ConveyMenuDirection.Down)
+        assertEquals(listOf("Open", "More", "A", "B", "Share"), labels(open))
+        assertEquals(listOf(0, 0, 1, 1, 0), open.map { it.depth })
+        assertEquals(true, open[1].expanded)
+        assertEquals(setOf(id), conveyMenuToggled(emptySet(), id))
+        assertEquals(emptySet(), conveyMenuToggled(setOf(id), id))
+    }
+
+    @Test
+    fun goingUpTheChildrenStayBeneathTheirParentOnScreen() {
+        val open = conveyMenuRows(items, emptyList(), setOf(listOf<Any>("More")), ConveyMenuDirection.Up)
+        // Visual order, top to bottom: Share, More, then More's children, then Open nearest the trigger.
+        assertEquals(listOf("Share", "More", "B", "A", "Open"), labels(open))
+    }
+
+    @Test
+    fun drillingFoldsToTheSubmenuWithABackRowAtTheTop() {
+        val top = conveyMenuRows(items, emptyList(), emptySet(), ConveyMenuDirection.Down)
+        assertTrue(top.none { it.back })
+        val shareRow = top.first { it.item.label == "Share" }
+        assertEquals(ConveyMenuChevron.Drill, shareRow.chevron)
+        val level1 = conveyMenuRows(items, listOf(shareRow.chain), emptySet(), ConveyMenuDirection.Down, "Back")
+        assertEquals(listOf("Back", "Link", "Inner"), labels(level1))
+        assertTrue(level1.first().back)
+        // Going up, the back row is still first (top) on screen.
+        assertEquals(listOf("Back", "Inner", "Link"), labels(conveyMenuRows(items, listOf(shareRow.chain), emptySet(), ConveyMenuDirection.Up)))
+    }
+
+    @Test
+    fun drillsNestToAnyDepthAndBackGoesUpOneLevelAtATime() {
+        val stack1 = listOf(listOf<Any>("Share"))
+        val stack2 = stack1 + listOf(listOf<Any>("Inner"))
+        assertEquals(listOf("Back", "Deep"), labels(conveyMenuRows(items, stack2, emptySet(), ConveyMenuDirection.Down)))
+        assertEquals(stack1, conveyMenuBack(stack2))
+        assertEquals(emptyList(), conveyMenuBack(stack1))
+        assertEquals(emptyList(), conveyMenuBack(emptyList()))
+    }
+
+    @Test
+    fun aDrillThroughAnExpandedParentStillGoesBackOneDrill() {
+        val nested = ConveyMenuItem("Tools", children = listOf(ConveyMenuItem("Sub", children = listOf(ConveyMenuItem("Leaf")), nested = ConveyMenuNested.Drill)))
+        val stack = listOf(listOf<Any>("Tools", "Sub"))
+        val rows = conveyMenuRows(listOf(nested), stack, emptySet(), ConveyMenuDirection.Down)
+        assertEquals(listOf("Back", "Leaf"), labels(rows))
+        // One back leaves the drill altogether, not a half level inside "Tools".
+        assertEquals(emptyList(), conveyMenuBack(stack))
+    }
+
+    @Test
+    fun aStaleDrillPathFallsBackToTheLevelThatStillExists() {
+        val stale = listOf(listOf<Any>("Gone"))
+        assertEquals(labels(conveyMenuRows(items, emptyList(), emptySet(), ConveyMenuDirection.Down)), labels(conveyMenuRows(items, stale, emptySet(), ConveyMenuDirection.Down)))
+        val half = listOf(listOf<Any>("Share"), listOf<Any>("Gone"))
+        assertEquals(listOf("Back", "Link", "Inner"), labels(conveyMenuRows(items, half, emptySet(), ConveyMenuDirection.Down)))
+    }
+
+    @Test
+    fun pressingAParentExpandsOrDrillsAndAnItemWithoutChildrenChooses() {
+        assertEquals(ConveyMenuItemAction.Expand, conveyMenuPressAction(more))
+        assertEquals(ConveyMenuItemAction.Drill, conveyMenuPressAction(share))
+        assertEquals(ConveyMenuItemAction.Choose, conveyMenuPressAction(ConveyMenuItem("Open")))
+        assertEquals(ConveyMenuItemAction.Back, conveyMenuPressAction(ConveyMenuItem("Back"), back = true))
+        assertEquals(ConveyMenuItemAction.Refuse, conveyMenuPressAction(more.copy(state = ConveyState.Blocked)))
+    }
+
+    @Test
+    fun anExpandableParentReportsExpandedOrCollapsed() {
+        assertEquals("collapsed", conveyMenuItemStateDescription(more, expanded = false))
+        assertEquals("expanded", conveyMenuItemStateDescription(more, expanded = true))
+        assertNull(conveyMenuItemStateDescription(more))
+        // A state's own words still win.
+        assertEquals("done", conveyMenuItemStateDescription(more.copy(state = ConveyState.Settled), expanded = true))
+    }
+
+    @Test
+    fun theRailCentresItsIconColumnOverTheTriggerAndStaysInTheWindow() {
+        val window = IntSize(400, 800)
+        val anchor = IntRect(left = 100, top = 600, right = 250, bottom = 652)
+        val content = IntSize(200, 100)
+        val up = conveyMenuRailPopupOffset(anchor, window, content, ConveyMenuDirection.Up, gap = 8, iconSize = 52)
+        assertEquals(IntOffset(100 + (150 - 52) / 2, 600 - 8 - 100), up)
+        val down = conveyMenuRailPopupOffset(anchor, window, content, ConveyMenuDirection.Down, gap = 8, iconSize = 52)
+        assertEquals(IntOffset(149, 660), down)
+        val edge = conveyMenuRailPopupOffset(IntRect(300, 600, 400, 652), window, content, ConveyMenuDirection.Up, gap = 8, iconSize = 52)
+        assertEquals(200, edge.x)
+    }
+
+    @Test
+    fun indentGrowsWithDepthAndChevronsPointTheRightWay() {
+        assertEquals(0f, conveyMenuIndentDp(0))
+        assertEquals(32f, conveyMenuIndentDp(2))
+        assertEquals(90f, conveyMenuChevronAngle(ConveyMenuChevron.Expand, expanded = false))
+        assertEquals(270f, conveyMenuChevronAngle(ConveyMenuChevron.Expand, expanded = true))
+        assertEquals(0f, conveyMenuChevronAngle(ConveyMenuChevron.Drill, expanded = false))
+    }
+
+    @Test
+    fun aCollapsedParentIsRetainedUntilItsExitEndsAndReExpandingCancelsIt() {
+        val a = listOf<Any>("More")
+        assertEquals(setOf(a), conveyMenuRetainedAfter(setOf(a), emptySet(), emptySet()))
+        assertEquals(setOf(a), conveyMenuRetainedAfter(emptySet(), emptySet(), setOf(a)))
+        assertEquals(emptySet(), conveyMenuRetainedAfter(emptySet(), setOf(a), setOf(a)))
+        assertEquals(emptySet(), conveyMenuRetainedAfter(setOf(a), setOf(a), emptySet()))
+    }
+
+    @Test
+    fun retainedChildrenStayInTheRowsAsLeavingAndTheParentReadsCollapsed() {
+        val id = listOf<Any>("More")
+        val rows = conveyMenuRows(items, emptyList(), emptySet(), ConveyMenuDirection.Down, retainedIds = setOf(id))
+        assertEquals(listOf("Open", "More", "A", "B", "Share"), labels(rows))
+        assertEquals(false, rows[1].expanded)
+        assertEquals(listOf(false, false, true, true, false), rows.map { it.leaving })
+    }
+
+    @Test
+    fun descendantsOfACollapsingParentAllLeaveEvenIfTheyAreExpanded() {
+        val inner = ConveyMenuItem("Mid", children = listOf(ConveyMenuItem("Leaf")))
+        val top = ConveyMenuItem("Top", children = listOf(inner))
+        val topId = listOf<Any>("Top")
+        val midId = listOf<Any>("Top", "Mid")
+        val rows = conveyMenuRows(listOf(top), emptyList(), setOf(midId), ConveyMenuDirection.Down, retainedIds = setOf(topId))
+        assertEquals(listOf("Top", "Mid", "Leaf"), labels(rows))
+        assertEquals(listOf(false, true, true), rows.map { it.leaving })
+        // Going Up the order is mirrored but they still leave.
+        val up = conveyMenuRows(listOf(top), emptyList(), setOf(midId), ConveyMenuDirection.Up, retainedIds = setOf(topId))
+        assertTrue(up.drop(1).all { it.leaving })
+    }
+}

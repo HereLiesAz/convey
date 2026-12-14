@@ -5,6 +5,12 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ## Unreleased
 
+- `ConveyMenu`: icons, a rail and nested options, all defaulted (existing calls render as before).
+  `ConveyMenuItem(icon, children, nested)`; `ConveyMenu(icon, iconOnly, unfold, backLabel)`;
+  `ConveyMenuUnfold` (`Up`/`Down`: the menu unfolds as icons only with a floating label beside
+  each) and `ConveyMenuNested` (`Expand` inline, or `Drill` with a back row, per item, any depth).
+  Inline children grow in on `reveal` and fold away on `dismiss` (reverse stagger; instant under
+  reduce-motion). See [docs/MENU.md](docs/MENU.md).
 - `ConveySlider` no longer jumps the handle to the touch on touch-down. Off the handle, a drag along
   the slider takes over (the handle goes to the finger and follows), a drag across it is left to the
   scrolling column, and a tap moves the handle on release. `jumpToTouch = false` makes only the

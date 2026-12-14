@@ -97,6 +97,12 @@ Not yet rendered to a capture; it runs live in the dev apps' `ShapesGallery`
 one chip and switch under Pill, Soft, Organic, Rectangle and a custom set, then three sliders to
 leave alone while they take turns wiggling. Detail: [docs/SHAPES-AND-WIGGLE.md](docs/SHAPES-AND-WIGGLE.md).
 
+### Menu icons, rail & nesting (`ConveyMenu`)
+Not yet rendered to a capture; it runs live in the dev apps' `MenuGallery`
+([`dev-app`](dev-app/src/jvmMain/kotlin/compose/conveyance/dev/MenuGallery.kt),
+[`android-dev-app`](android-dev-app/src/main/kotlin/compose/conveyance/devapp/MenuGallery.kt)).
+Detail: [docs/MENU.md](docs/MENU.md).
+
 ### Palette overrides (`ConveyPalette`)
 Not yet rendered to a capture; the same `ShapesGallery` draws a card, field, notice and hold under
 the default palette and an overridden one; the palette reaches every foundation element. Detail: [docs/PALETTE.md](docs/PALETTE.md).

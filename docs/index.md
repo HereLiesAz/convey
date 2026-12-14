@@ -13,6 +13,8 @@ A Compose Multiplatform design system built on the
   removed and why.
 - [Corner families and the slider wiggle](SHAPES-AND-WIGGLE.md): `ConveyShapeSet`, its presets,
   which components follow it, and how sliders take turns wiggling.
+- [Menu icons, rail and nesting](MENU.md): `ConveyMenu`'s item and trigger icons, the icon rail,
+  and per-item expand or drill nesting.
 - [Palette overrides](PALETTE.md): `ConveyPalette`, recolouring every foundation element.
 - [Changelog](../CHANGELOG.md): what each release changed, including source-incompatible changes.
 - [Assets](ASSETS.md): the Azrienoch font builds vendored here and in convey-web.
