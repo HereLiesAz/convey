@@ -21,9 +21,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -47,11 +52,20 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -61,7 +75,10 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.conveyPress
+import compose.conveyance.tokens.ConveySize
 import compose.conveyance.conveyEmploymentOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
@@ -279,6 +296,20 @@ internal fun ConveyInputMessage(
  * refused field also publishes the reason as its semantics `error`. The in-place reason is a polite
  * live region. The field is never marked disabled. The drawn field is at least 56 dp tall.
  *
+ * **Masked entry.** `masked = true` draws every character as [maskCharacter] (a
+ * [VisualTransformation]; the cursor, selection and IME work on the real text, and the field's
+ * height, shape, palette and font are unchanged). For secret entry it also asks for a password
+ * keyboard (unless [keyboardOptions] chose another type), turns autocorrect off, publishes the
+ * field as a password to accessibility services (they do not read the characters), and withholds
+ * copy and cut while the text is masked (paste still works). While masked and typing, the one
+ * character just appended stays in the clear for a moment (the period of the grammar's `yield`,
+ * or [lastCharacterMillis]) and then masks; under reduced motion (a snapped grammar) there is no
+ * reveal. With [revealable] a trailing show/hide control (a button, the control shape, 48 dp)
+ * toggles the whole text between masked and clear; its words come from [revealLabels] and are
+ * never the value. The value is in no description, state description or `toString` this field
+ * makes. On Android this does not set `FLAG_SECURE`: blocking screenshots and the recents
+ * thumbnail is the app's decision. See `docs/MASKED-FIELD.md`.
+ *
  * **Verification.** The decisions (look per state, what accepts input, what submit does, which
  * words are said) are unit-tested. Composition and motion were checked by desktop compile only;
  * there has been no visual check.
@@ -297,6 +328,14 @@ internal fun ConveyInputMessage(
  * @param gate If set, a press on the blocked field escorts the person to where this gate lives.
  * @param escortRegistry Where [gate] is resolved. Defaults to the ambient registry.
  * @param keyboardOptions Passed to the text field. The IME action defaults to Done.
+ * @param masked Draw the text as [maskCharacter] and apply secret-entry hygiene (see above). False,
+ *   the default, is the field as it always was.
+ * @param maskCharacter The glyph drawn per character while masked. Defaults to a bullet.
+ * @param revealable While [masked], show the trailing show/hide control. Ignored when not masked.
+ * @param revealLabels The control's spoken words ("Show text"/"Hide text", "hidden"/"shown").
+ * @param lastCharacterMillis How long the just-typed character stays clear while masked. Null takes
+ *   the time from the grammar (its `yield` period), 0 turns the reveal off, a positive number
+ *   replaces the grammar's time. A reduced-motion grammar never reveals, whatever this says.
  * @param onSubmit Called when the submit key is pressed and the field can act (not blocked, not
  *   yielding). Null means the field has no submit.
  * @param onRefuse Called when the person tries to act on a blocked field (a press, or the submit
@@ -315,12 +354,49 @@ fun ConveyField(
     gate: ConveyGate? = null,
     escortRegistry: ConveyEscortRegistry = LocalConveyEscortRegistry.current,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    masked: Boolean = false,
+    maskCharacter: Char = ConveyDefaultMaskCharacter,
+    revealable: Boolean = true,
+    revealLabels: ConveyRevealLabels = ConveyRevealLabels(),
+    lastCharacterMillis: Long? = null,
     onSubmit: (() -> Unit)? = null,
     onRefuse: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
+
+    // Masked entry. [shown] is the show/hide control's choice; the last-character reveal is the one
+    // character just appended to [revealValue], clear from [revealFrom] until the effect below ends it.
+    var shown by remember { mutableStateOf(false) }
+    var revealFrom by remember { mutableIntStateOf(-1) }
+    var revealValue by remember { mutableStateOf("") }
+    var revealToken by remember { mutableIntStateOf(0) }
+    val masking = masked && !shown
+    val revealMillis = conveyMaskRevealMillis(grammar, lastCharacterMillis)
+    LaunchedEffect(masked) { if (!masked) shown = false }
+    LaunchedEffect(revealToken) {
+        if (revealFrom >= 0) {
+            delay(revealMillis)
+            revealFrom = -1
+        }
+    }
+    val clearFrom = if (masking && revealFrom >= 0 && revealValue == value) revealFrom else -1
+    val transformation = remember(masking, maskCharacter, clearFrom) {
+        when {
+            !masking -> VisualTransformation.None
+            // At rest masked, the platform's own transformation, which the text field knows to withhold
+            // copy and cut for. Only the moment of a reveal needs the custom one.
+            clearFrom < 0 -> PasswordVisualTransformation(maskCharacter)
+            else -> ConveyMaskTransformation(maskCharacter, clearFrom)
+        }
+    }
+    // Whatever the text field decides about copy and cut, a masked field puts nothing on the clipboard.
+    val clipboard = LocalClipboard.current
+    val fieldClipboard = remember(clipboard, masking) {
+        if (masking) ConveyNoWriteClipboard(clipboard) else clipboard
+    }
+    val showToggle = masked && revealable
 
     val accent = style.tone.accent
     val look = conveyFieldLook(state, focused, value.isNotEmpty())
@@ -345,6 +421,7 @@ fun ConveyField(
     // The spec shows a settled field as a check mark only, with no overshoot of the whole field.
     val motionState = if (state == ConveyState.Settled) ConveyState.Rest else state
 
+    CompositionLocalProvider(LocalClipboard provides fieldClipboard) {
     Column(
         modifier = modifier
             .defaultMinSize(minWidth = 160.dp)
@@ -393,40 +470,73 @@ fun ConveyField(
                     },
             )
 
-            BasicTextField(
-                value = value,
-                onValueChange = { next -> if (accepts) onValueChange(next) },
-                readOnly = !accepts,
-                singleLine = true,
-                textStyle = TextStyle(
-                    color = style.palette.onSurface,
-                    fontSize = 17.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = style.fontFamily,
-                ),
-                cursorBrush = SolidColor(accent),
-                keyboardOptions = if (keyboardOptions.imeAction == ImeAction.Default) {
-                    keyboardOptions.copy(imeAction = ImeAction.Done)
-                } else {
-                    keyboardOptions
-                },
-                keyboardActions = KeyboardActions(
-                    onAny = {
-                        when (conveyFieldSubmit(state)) {
-                            ConveyFieldSubmit.Submit -> onSubmit?.invoke()
-                            ConveyFieldSubmit.Refuse -> currentRefuse()
-                            ConveyFieldSubmit.Ignore -> Unit
+            // Keyed on [masked]: the text field settles whether it withholds copy and cut when it is
+            // first composed, so a field that starts masked keeps doing so (even while shown), and a
+            // change of [masked] starts the field afresh rather than leave a masked one copyable.
+            key(masked) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = { next ->
+                        if (accepts) {
+                            if (masking) {
+                                revealFrom = conveyMaskRevealStart(value, next, revealMillis > 0L)
+                                revealValue = next
+                                revealToken++
+                            }
+                            onValueChange(next)
                         }
                     },
-                ),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 56.dp, bottom = 10.dp)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { focused = it.isFocused },
-            )
+                    visualTransformation = transformation,
+                    readOnly = !accepts,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = style.palette.onSurface,
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = style.fontFamily,
+                    ),
+                    cursorBrush = SolidColor(accent),
+                    keyboardOptions = conveyMaskKeyboardOptions(
+                        if (keyboardOptions.imeAction == ImeAction.Default) {
+                            keyboardOptions.copy(imeAction = ImeAction.Done)
+                        } else {
+                            keyboardOptions
+                        },
+                        masked,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onAny = {
+                            when (conveyFieldSubmit(state)) {
+                                ConveyFieldSubmit.Submit -> onSubmit?.invoke()
+                                ConveyFieldSubmit.Refuse -> currentRefuse()
+                                ConveyFieldSubmit.Ignore -> Unit
+                            }
+                        },
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = if (showToggle) FieldMaskedEndPadding else 56.dp, bottom = 10.dp)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged {
+                            focused = it.isFocused
+                            if (!it.isFocused) revealFrom = -1
+                        }
+                        .then(
+                            if (masking) {
+                                Modifier.semantics {
+                                    password()
+                                    // The text field also publishes the real text as its input text, whatever
+                                    // the transformation draws; a masked field says only the masked text.
+                                    this[SemanticsProperties.InputText] = AnnotatedString(conveyMaskText(value, maskCharacter, -1))
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -460,6 +570,19 @@ fun ConveyField(
                 )
             }
 
+            if (showToggle) {
+                val (action, stateWords) = conveyRevealDescription(revealLabels, shown)
+                ConveyRevealToggle(
+                    shown = shown,
+                    action = action,
+                    stateWords = stateWords,
+                    style = style,
+                    grammar = grammar,
+                    onToggle = { if (state == ConveyState.Blocked) currentRefuse() else shown = !shown },
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = FieldToggleEnd),
+                )
+            }
+
             if (state == ConveyState.Blocked) {
                 // A blocked field answers a press instead of taking it: it refuses, then escorts.
                 Box(
@@ -472,4 +595,63 @@ fun ConveyField(
 
         ConveyInputMessage(text = reason, grammar = grammar)
     }
+    }
+}
+
+private val FieldToggleEnd = 42.dp
+private val FieldMaskedEndPadding = 100.dp
+
+/**
+ * The show/hide control inside a masked field: an eye (crossed out while the text is shown) on a
+ * 48 dp target in the control shape. It is its own accessibility node (it merges its own
+ * descendants, so the field's merged node does not swallow it): a button whose description is the
+ * action it takes and whose state description says shown or hidden. It never carries the value.
+ */
+@Composable
+private fun ConveyRevealToggle(
+    shown: Boolean,
+    action: String,
+    stateWords: String,
+    style: ConveyStyle,
+    grammar: ConveyGrammar,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = style.shape.control
+    val ink = style.palette.onSurfaceVariant
+    Box(
+        modifier = modifier
+            .size(ConveySize.Component.MinTouchTarget)
+            .conveyPress(grammar = grammar, onClick = onToggle)
+            .conveyFocusRing(shape, style.palette.onSurface, grammar)
+            .clip(shape)
+            .semantics(mergeDescendants = true) {
+                contentDescription = action
+                stateDescription = stateWords
+            }
+            .drawBehind {
+                val unit = size.minDimension / 48f
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val w = 11f * unit
+                val h = 7f * unit
+                val eye = Path().apply {
+                    moveTo(cx - w, cy)
+                    quadraticTo(cx, cy - 2f * h, cx + w, cy)
+                    quadraticTo(cx, cy + 2f * h, cx - w, cy)
+                    close()
+                }
+                val stroke = Stroke(width = 2f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                drawPath(eye, ink, style = stroke)
+                drawCircle(ink, radius = 3f * unit, center = Offset(cx, cy))
+                if (shown) {
+                    drawLine(ink, Offset(cx - w, cy + h), Offset(cx + w, cy - h), 2f * unit, StrokeCap.Round)
+                }
+            },
+    )
+}
+
+/** A clipboard that reads through to [base] but takes no writes: what copy and cut reach for a moment of a masked field's reveal. */
+private class ConveyNoWriteClipboard(private val base: Clipboard) : Clipboard by base {
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) = Unit
 }

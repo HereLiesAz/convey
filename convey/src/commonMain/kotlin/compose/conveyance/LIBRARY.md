@@ -602,6 +602,12 @@ compose.conveyance
 │   │                        value; Blocked leans to its gate and says why; Yielding is async
 │   │                        validation (the bar under the field fills and breathes); Settled
 │   │                        shows a check; Refused shakes and keeps the reason in place.
+│   │                        `masked = true` makes it a secret-entry field: mask glyphs
+│   │                        (`maskCharacter`), a brief last-character reveal on the grammar's
+│   │                        `yield` period (`lastCharacterMillis`; none under reduce-motion), a
+│   │                        show/hide control (`revealable`, `revealLabels` =
+│   │                        `ConveyRevealLabels`), password keyboard, no autocorrect, copy and
+│   │                        cut withheld, password semantics. See docs/MASKED-FIELD.md.
 │   ├── ConveySlider       — A value in a range, with no track: the handle is a scrub field's
 │   │                        field and carries the value; the title (the name of what it
 │   │                        changes) sits at the far end from the handle and slides across when

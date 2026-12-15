@@ -3,6 +3,7 @@ package compose.conveyance.devapp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,6 +65,7 @@ fun ShapesGallery() {
                     Text(name, style = TextStyle(color = ConveyColor.OnSurfaceVariant, fontSize = 14.sp))
                     ConveyChip(label = { Text("Noir") }, selected = on, onClick = { on = !on })
                     ConveySwitch(checked = on, onCheckedChange = { on = it }, contentDescription = "$name switch")
+                    ConveyField(value = "sample-text", onValueChange = {}, label = "Passphrase", masked = true, modifier = Modifier.width(280.dp))
                 }
             }
         }

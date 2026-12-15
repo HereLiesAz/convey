@@ -5,6 +5,16 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ## Unreleased
 
+- `ConveyField(masked = true)`: masked entry for secrets, all new parameters defaulted (a field
+  without `masked` renders and behaves as before). `masked`, `maskCharacter`
+  (`ConveyDefaultMaskCharacter`), `revealable`, `revealLabels` (`ConveyRevealLabels`) and
+  `lastCharacterMillis`, between `keyboardOptions` and `onSubmit`. Characters draw as the mask
+  glyph; the just-typed character shows for the grammar's `yield` period (none under
+  reduce-motion); a trailing show/hide control (48 dp, `shape.control`, its own accessible
+  button with shown/hidden state) toggles clear text. Secret-entry hygiene: password keyboard
+  and autocorrect off, copy and cut withheld while masked (paste allowed), marked as a password
+  to accessibility services, the value in no semantics text. `FLAG_SECURE` is the app's. See
+  [docs/MASKED-FIELD.md](docs/MASKED-FIELD.md).
 - `ConveyMenu`: icons, a rail and nested options, all defaulted (existing calls render as before).
   `ConveyMenuItem(icon, children, nested)`; `ConveyMenu(icon, iconOnly, unfold, backLabel)`;
   `ConveyMenuUnfold` (`Up`/`Down`: the menu unfolds as icons only with a floating label beside
