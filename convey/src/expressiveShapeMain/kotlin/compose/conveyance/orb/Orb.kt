@@ -85,6 +85,9 @@ import kotlin.math.roundToInt
  * @param actions the buttons to offer, hero first.
  * @param onAction a button was tapped (or its [OrbButton.longPress] was long-pressed: that button is passed).
  * @param onSubmitPrompt the prompt input was submitted with this non-blank text.
+ * @param onDrop optional notification after a completed user drag, never on cancellation or layout changes.
+ * @param promptText optional host-controlled input (null retains the local draft).
+ * @param onPromptTextChange updates a host-controlled draft.
  * @param prompt the button that opens the prompt input. While it is in [actions], a tap on the orb
  * goes straight to typing: the orb is the input. `null` for an orb with no input.
  * @param promptLongPress what a long press on the orb does while [prompt] is on offer, or `null`.
@@ -108,6 +111,9 @@ fun OrbShell(
     colors: OrbColors = orbColors(),
     face: (@Composable (ink: Color) -> Unit)? = null,
     dialog: OrbDialog? = null,
+    onDrop: (() -> Unit)? = null,
+    promptText: String? = null,
+    onPromptTextChange: ((String) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val rtl = rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
@@ -158,6 +164,9 @@ fun OrbShell(
                     longPressLabel = promptLongPress?.label,
                     onSubmitPrompt = onSubmitPrompt,
                     face = face,
+                    onDrop = onDrop,
+                    promptText = promptText,
+                    onPromptTextChange = onPromptTextChange,
                 )
             },
             modifier = Modifier.fillMaxSize(),
@@ -256,12 +265,16 @@ private fun OrbFace(
     longPressLabel: String?,
     onSubmitPrompt: (String) -> Unit,
     face: (@Composable (ink: Color) -> Unit)?,
+    onDrop: (() -> Unit)?,
+    promptText: String?,
+    onPromptTextChange: ((String) -> Unit)?,
 ) {
     if (state.promptOpen) {
-        OrbPromptPill(colors, promptHint, towardEnd, onClose = state::collapse, onSubmit = onSubmitPrompt, face = face)
+        OrbPromptPill(colors, promptHint, towardEnd, onClose = state::collapse, onSubmit = onSubmitPrompt, face = face, controlledText = promptText, onTextChange = onPromptTextChange)
         return
     }
     val toggle = rememberUpdatedState(onToggle)
+    val dropped = rememberUpdatedState(onDrop)
     val alpha by animateFloatAsState(if (state.faded) OrbDefaults.FadedAlpha else 1f, label = "orbFade")
     Box(
         Modifier
@@ -271,7 +284,7 @@ private fun OrbFace(
             .background(colors.face)
             .border(2.dp, colors.rim, CircleShape)
             .pointerInput(state) {
-                detectDragGestures { change, drag ->
+                detectDragGestures(onDragEnd = { dropped.value?.invoke() }) { change, drag ->
                     change.consume()
                     state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
                 }
@@ -333,15 +346,17 @@ private fun OrbSendGlyph(color: Color) {
 
 /** The orb opened into a text input. Enter sends where the keyboard has a Send key; the end button also sends. */
 @Composable
-private fun OrbPromptPill(colors: OrbColors, hint: String, towardEnd: Boolean, onClose: () -> Unit, onSubmit: (String) -> Unit, face: (@Composable (ink: Color) -> Unit)? = null) {
-    var text by remember { mutableStateOf("") }
+private fun OrbPromptPill(colors: OrbColors, hint: String, towardEnd: Boolean, onClose: () -> Unit, onSubmit: (String) -> Unit, face: (@Composable (ink: Color) -> Unit)? = null, controlledText: String? = null, onTextChange: ((String) -> Unit)? = null) {
+    var draft by remember { mutableStateOf("") }
+    val text = controlledText ?: draft
+    fun edit(value: String) { if (controlledText == null) draft = value else onTextChange?.invoke(value) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val submit = {
         val trimmed = text.trim()
         if (trimmed.isNotEmpty()) {
             onSubmit(trimmed)
-            text = ""
+            if (controlledText == null) draft = ""
         }
     }
     Row(
@@ -357,7 +372,7 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, towardEnd: Boolean, o
             if (text.isEmpty()) Text(hint, color = colors.quiet)
             BasicTextField(
                 value = text,
-                onValueChange = { text = it },
+                onValueChange = { edit(it) },
                 maxLines = 1,
                 textStyle = TextStyle(color = colors.rim, fontSize = MaterialTheme.typography.bodyLarge.fontSize),
                 cursorBrush = SolidColor(colors.rim),
