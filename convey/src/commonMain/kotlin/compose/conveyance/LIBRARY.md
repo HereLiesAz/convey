@@ -713,7 +713,7 @@ compose.conveyance
 Lifted from HereLiesAz/ideaz, where it was the app's whole control surface. A draggable circle over a
 running app that stays above a sheet and the keyboard; a tap opens a panel of icon-only buttons
 (`OrbButton`: id, label, `ConveyWeight`, `OrbIcon`), and with a `prompt` button on offer the orb itself
-grows into the text input. One `Heroic` button at a time is filled in the hero colour; `Primary` is a
+grows into the text input. The button and prompt face remain anchored at the drop point: captions and the prompt grow toward available horizontal room, and panels/dialogs flip below the orb when necessary. Panels are constrained to the available side rather than moving or covering the orb. One `Heroic` button at a time is filled in the hero colour; `Primary` is a
 high-contrast outline; anything quieter a grey one. `OrbState` keeps the drop point, fade (a touch on the
 app beneath fades it; a double tap or drag restores it) and whether the panel, prompt or places list is open.
 

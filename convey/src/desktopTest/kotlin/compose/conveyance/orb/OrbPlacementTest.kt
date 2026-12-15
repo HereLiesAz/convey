@@ -168,4 +168,34 @@ class OrbPlacementTest {
         state.appTouched()
         assertTrue(state.doubleTapOpens())
     }
+    @Test
+    fun theLeftEdgeGrowsRightWithoutMovingTheAnchor() {
+        val b = bounds()
+        val orb = Offset(20f, 20f)
+        assertTrue(b.growsTowardEnd(orb, 280f))
+        assertEquals(960f, b.anchoredWidth(orb, true))
+        assertEquals(20f, b.anchoredX(orb, 280f, true))
+        assertEquals(1640f, b.panelRoomAt(orb, 20f))
+        assertEquals(Offset(20f, 140f), panelOrigin(orb, 100f, 280f, 300f, 1000f, 1800f, 20f, 20f))
+    }
+
+    @Test
+    fun theRightEdgeGrowsLeftWithoutMovingTheAnchor() {
+        val b = bounds()
+        val orb = Offset(880f, 1680f)
+        assertFalse(b.growsTowardEnd(orb, 280f))
+        assertEquals(960f, b.anchoredWidth(orb, false))
+        assertEquals(700f, b.anchoredX(orb, 280f, false))
+        assertEquals(1640f, b.panelRoomAt(orb, 20f))
+        assertEquals(Offset(700f, 1360f), panelOrigin(orb, 100f, 280f, 300f, 1000f, 1800f, 20f, 20f))
+    }
+
+    @Test
+    fun aNarrowLayerUsesTheRoomierSideRatherThanDisplacingTheFace() {
+        val b = OrbBounds(300f, 400f, 100f, 20f, 0f)
+        val orb = Offset(60f, 100f)
+        assertTrue(b.growsTowardEnd(orb, 280f))
+        assertEquals(220f, b.anchoredWidth(orb, true))
+        assertEquals(60f, b.anchoredX(orb, 220f, true))
+    }
 }

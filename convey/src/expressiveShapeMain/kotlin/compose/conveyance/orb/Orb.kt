@@ -89,7 +89,7 @@ import kotlin.math.roundToInt
  * goes straight to typing: the orb is the input. `null` for an orb with no input.
  * @param promptLongPress what a long press on the orb does while [prompt] is on offer, or `null`.
  * @param promptHint the input's placeholder.
- * @param dialog the host's dialog, shown above the orb while [OrbState.dialogOpen] (see [OrbDialog]); `null` for none.
+ * @param dialog the host's dialog, shown above or below the orb while [OrbState.dialogOpen] (see [OrbDialog]); `null` for none.
  * @param face what the closed orb (and the end of the open prompt while empty) shows instead of the two dots, drawn in
  *   the rim colour: a host's app icon, say. `null` keeps the dots.
  */
@@ -117,8 +117,8 @@ fun OrbShell(
             OrbBounds(
                 widthPx = constraints.maxWidth.toFloat(),
                 heightPx = constraints.maxHeight.toFloat(),
-                orbPx = OrbDefaults.Size.toPx(),
-                marginPx = OrbDefaults.Margin.toPx(),
+                orbPx = OrbDefaults.Size.roundToPx().toFloat(),
+                marginPx = OrbDefaults.Margin.roundToPx().toFloat(),
                 bottomClearancePx = sheetClearance.toPx(),
             )
         }
@@ -128,15 +128,18 @@ fun OrbShell(
         val position = state.position(bounds)
         val gapPx = with(density) { OrbDefaults.PanelGap.toPx() }
         val panelMaxWidthPx = with(density) { OrbDefaults.PanelMaxWidth.roundToPx() }
-        val orbPx = with(density) { OrbDefaults.Size.roundToPx() }
+        val orbPx = bounds.orbPx.toInt()
+        val towardEnd = bounds.growsTowardEnd(position, panelMaxWidthPx.toFloat())
+        val sideWidth = bounds.anchoredWidth(position, towardEnd).toInt()
+        val room = bounds.panelRoomAt(position, gapPx).toInt()
 
         Layout(
             content = {
                 // Always emits a node, empty when closed: the measure block below counts on three children.
-                OrbPanel(state, actions, onAction, colors, beside = state.dialogOpen && dialog != null)
+                OrbPanel(state, actions, onAction, colors, beside = state.dialogOpen && dialog != null, towardEnd = towardEnd)
                 OrbDialogBox(state, dialog, colors)
                 OrbFace(
-                    state, rtl, currentBounds, colors, promptHint,
+                    state, rtl, currentBounds, colors, promptHint, towardEnd,
                     onToggle = {
                         // With the prompt on offer a tap goes straight to typing. A lone button
                         // needs no menu: the tap does what it would do.
@@ -160,18 +163,17 @@ fun OrbShell(
             val beside = state.dialogOpen && dialog != null
             val panel = measurables[0].measure(
                 Constraints(
-                    maxWidth = if (beside) (layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt() - orbPx).coerceAtLeast(0)
-                    else minOf(layoutConstraints.maxWidth, panelMaxWidthPx),
-                    maxHeight = panelMaxHeight(bounds.heightPx, bounds.bottomClearancePx, bounds.marginPx)
-                        .toInt().coerceAtMost(layoutConstraints.maxHeight),
+                    maxWidth = if (beside) (sideWidth - orbPx - gapPx.roundToInt()).coerceAtLeast(0)
+                    else minOf(sideWidth, panelMaxWidthPx),
+                    maxHeight = if (beside) orbPx else room.coerceAtMost(layoutConstraints.maxHeight),
                 ),
             )
-            // Closed it is the circle; with the prompt open it grows leftward into the input box.
+            // Closed it is the circle; with the prompt open it grows into the available side.
             val faceW = if (state.promptOpen) {
-                minOf(panelMaxWidthPx, layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt()).coerceAtLeast(orbPx)
+                minOf(panelMaxWidthPx, sideWidth).coerceAtLeast(orbPx)
             } else orbPx
             val dialogMaxW = (layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt()).coerceAtLeast(0)
-            val dialogMaxH = (bounds.heightPx - bounds.bottomClearancePx - 2 * bounds.marginPx - bounds.orbPx - gapPx).toInt().coerceAtLeast(0)
+            val dialogMaxH = room
             val box = measurables[1].measure(
                 if (dialog != null && state.dialogOpen) {
                     val w = with(density) { dialog.width.roundToPx() }.coerceIn(0, dialogMaxW)
@@ -184,9 +186,9 @@ fun OrbShell(
             val face = measurables[2].measure(Constraints.fixed(faceW, orbPx))
             layout(layoutConstraints.maxWidth, layoutConstraints.maxHeight) {
                 val panelAt = if (beside) {
-                    // With a dialog open the buttons sit in a row beside the orb, the dialog taking the room above.
+                    // The dialog occupies a vertical side; the row occupies the horizontal side.
                     Offset(
-                        (position.x - gapPx - panel.width).coerceAtLeast(bounds.marginPx),
+                        if (towardEnd) position.x + bounds.orbPx + gapPx else position.x - gapPx - panel.width,
                         position.y + (bounds.orbPx - panel.height) / 2f,
                     )
                 } else panelOrigin(
@@ -199,7 +201,8 @@ fun OrbShell(
                     gapPx = gapPx,
                     marginPx = bounds.marginPx,
                 )
-                panel.placeRelative(panelAt.x.roundToInt(), panelAt.y.roundToInt())
+                val panelX = if (beside) panelAt.x else bounds.anchoredX(position, panel.width.toFloat(), towardEnd)
+                panel.placeRelative(panelX.roundToInt(), panelAt.y.roundToInt())
                 if (box.width > 0) {
                     val boxAt = panelOrigin(
                         orb = position, orbPx = bounds.orbPx, panelW = box.width.toFloat(), panelH = box.height.toFloat(),
@@ -207,7 +210,7 @@ fun OrbShell(
                     )
                     box.placeRelative(boxAt.x.roundToInt(), boxAt.y.roundToInt())
                 }
-                val faceX = (position.x + bounds.orbPx - faceW).coerceAtLeast(bounds.marginPx)
+                val faceX = bounds.anchoredX(position, faceW.toFloat(), towardEnd)
                 face.placeRelative(faceX.roundToInt(), position.y.roundToInt())
             }
         }
@@ -233,7 +236,7 @@ private fun OrbDialogBox(state: OrbState, dialog: OrbDialog?, colors: OrbColors)
 /**
  * The orb itself: two dots, draggable; a tap opens the panel (or the input), a double tap does the
  * same while the orb is faded, a long press runs [onLongPress]. With the prompt open it is a pill
- * holding the text input, the dots (or send, once there is text) at its end: the same spot the
+ * holding the text input, the dots (or send, once there is text) at its anchored side: the same spot the
  * circle occupied.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -244,6 +247,7 @@ private fun OrbFace(
     currentBounds: State<OrbBounds>,
     colors: OrbColors,
     promptHint: String,
+    towardEnd: Boolean,
     onToggle: () -> Unit,
     onLongPress: (() -> Unit)?,
     longPressLabel: String?,
@@ -251,7 +255,7 @@ private fun OrbFace(
     face: (@Composable (ink: Color) -> Unit)?,
 ) {
     if (state.promptOpen) {
-        OrbPromptPill(colors, promptHint, onClose = state::collapse, onSubmit = onSubmitPrompt, face = face)
+        OrbPromptPill(colors, promptHint, towardEnd, onClose = state::collapse, onSubmit = onSubmitPrompt, face = face)
         return
     }
     val toggle = rememberUpdatedState(onToggle)
@@ -326,7 +330,7 @@ private fun OrbSendGlyph(color: Color) {
 
 /** The orb opened into a text input. Enter sends where the keyboard has a Send key; the end button also sends. */
 @Composable
-private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, onSubmit: (String) -> Unit, face: (@Composable (ink: Color) -> Unit)? = null) {
+private fun OrbPromptPill(colors: OrbColors, hint: String, towardEnd: Boolean, onClose: () -> Unit, onSubmit: (String) -> Unit, face: (@Composable (ink: Color) -> Unit)? = null) {
     var text by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -345,7 +349,8 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, 
             .border(2.dp, colors.rim, CircleShape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.weight(1f).padding(start = 20.dp), contentAlignment = Alignment.CenterStart) {
+        val input: @Composable () -> Unit = {
+        Box(Modifier.weight(1f).padding(start = if (towardEnd) 0.dp else 20.dp, end = if (towardEnd) 20.dp else 0.dp), contentAlignment = Alignment.CenterStart) {
             if (text.isEmpty()) Text(hint, color = colors.quiet)
             BasicTextField(
                 value = text,
@@ -358,6 +363,8 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, 
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         }
+        }
+        val anchor: @Composable () -> Unit = {
         Box(
             Modifier
                 .size(OrbDefaults.Size)
@@ -371,21 +378,22 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, onClose: () -> Unit, 
         ) {
             if (text.isNotBlank()) OrbSendGlyph(colors.rim) else if (face != null) face(colors.rim) else OrbDots(colors.rim)
         }
+        }
+        if (towardEnd) { anchor(); input() } else { input(); anchor() }
     }
 }
 
 /**
- * The buttons, stacked upward from the orb with nothing behind them: each is its own shape, drawn
- * over the app. They line up with the orb's end edge.
+ * Buttons stack above or below the orb, with captions growing into the available horizontal side.
+ * Their centers stay aligned with the orb, independent of caption width.
  */
 @Composable
-private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbButton) -> Unit, colors: OrbColors, beside: Boolean = false) {
+private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbButton) -> Unit, colors: OrbColors, beside: Boolean = false, towardEnd: Boolean = false) {
     Box {
         if (!state.expanded) return@Box
         // The panel is content that came to the user (they did not navigate): the grammar's "reveal".
         val reveal = remember { Animatable(0f) }
         val grammar = LocalConveyGrammar.current
-        val rise = with(LocalDensity.current) { OrbDefaults.PanelRise.toPx() }
         LaunchedEffect(Unit) { reveal.animateTo(1f, grammar["reveal"]) }
         val buttons: @Composable () -> Unit = {
             actions.forEach { action ->
@@ -394,24 +402,24 @@ private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbBu
                 val caption = action.caption
                 if (caption != null && !beside) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
+                        val hint: @Composable () -> Unit = { Text(
                             caption,
                             color = colors.rim,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier
+                                .weight(1f, fill = false)
                                 .clip(CircleShape)
                                 .background(colors.face)
                                 .border(1.dp, colors.quietRim, CircleShape)
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
-                        face()
+                        ) }
+                        if (towardEnd) { face(); hint() } else { hint(); face() }
                     }
                 } else face()
             }
         }
         val lift = Modifier.graphicsLayer {
             alpha = reveal.value.coerceIn(0f, 1f)
-            translationY = (1f - reveal.value) * rise
         }
         if (beside) {
             // A dialog is open above: the buttons line up in a row to the orb's side, so the two never overlap.
@@ -424,8 +432,11 @@ private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbBu
             Column(
                 lift
                     .verticalScroll(rememberScrollState())
-                    .padding(end = (OrbDefaults.Size - OrbDefaults.ButtonSize) / 2),
-                horizontalAlignment = Alignment.End,
+                    .padding(
+                        start = if (towardEnd) (OrbDefaults.Size - OrbDefaults.ButtonSize) / 2 else 0.dp,
+                        end = if (towardEnd) 0.dp else (OrbDefaults.Size - OrbDefaults.ButtonSize) / 2,
+                    ),
+                horizontalAlignment = if (towardEnd) Alignment.Start else Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) { buttons() }
         }

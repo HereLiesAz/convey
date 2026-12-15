@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * A dialog the orb opens above itself, holding whatever the host composes: a text area, a form, a list, an image,
+ * A dialog the orb opens above or below itself, holding whatever the host composes: a text area, a form, a list, an image,
  * markup. The library draws only the frame (the orb's face colour and rim, rounded) and the box; the content and its
  * format are the host's. Opened with [OrbState.openDialog], closed by [OrbState.collapse], by tapping the orb, or by
  * the `close` the content is handed.

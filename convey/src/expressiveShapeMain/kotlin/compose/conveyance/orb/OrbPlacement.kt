@@ -166,9 +166,8 @@ fun orbReservation(orbHidden: Boolean, orbSize: Dp = OrbDefaults.Size): Dp =
 /**
  * Where to put the orb's panel (top-left, px) given the orb's top-left [orb].
  *
- * Right-aligned to the orb, clamped inside [marginPx] of the sides; above the orb if it fits below
- * the top margin, else below it if that stays above [bottomLimit], else pinned to the top margin
- * (overlapping the orb: nothing fits, and the panel wins).
+ * End-aligned to the orb, clamped inside [marginPx] of the sides; above the orb if it fits, else
+ * below it. Callers constrain height with [panelRoomAt] so the panel never overlaps the orb.
  *
  * @param bottomLimit the lowest y the panel may reach: the layer's height less the sheet/keyboard.
  */
@@ -188,7 +187,7 @@ fun panelOrigin(
     val below = orb.y + orbPx + gapPx
     val y = when {
         above >= marginPx -> above
-        below + panelH <= bottomLimit -> below
+        below + panelH <= bottomLimit - marginPx -> below
         else -> marginPx
     }
     return Offset(x, y)
@@ -201,3 +200,26 @@ fun panelOrigin(
  */
 fun panelMaxHeight(areaH: Float, bottomClearancePx: Float, marginPx: Float): Float =
     maxOf(0f, areaH - bottomClearancePx - 2 * marginPx)
+
+/**
+ * Whether an anchored surface should grow toward layout end. Prefer start when the requested width
+ * fits there; otherwise use the roomier side. Both available widths include the original orb.
+ */
+internal fun OrbBounds.growsTowardEnd(orb: Offset, desiredWidth: Float): Boolean {
+    val startRoom = orb.x + orbPx - marginPx
+    val endRoom = widthPx - marginPx - orb.x
+    return startRoom < desiredWidth && endRoom > startRoom
+}
+
+/** Available width including the orb, with the anchor kept on its original edge. */
+internal fun OrbBounds.anchoredWidth(orb: Offset, towardEnd: Boolean): Float =
+    (if (towardEnd) widthPx - marginPx - orb.x else orb.x + orbPx - marginPx).coerceAtLeast(0f)
+
+/** Start coordinate of an anchored surface; its orb-sized end (or start) stays at the drop point. */
+internal fun OrbBounds.anchoredX(orb: Offset, width: Float, towardEnd: Boolean): Float =
+    if (towardEnd) orb.x else orb.x + orbPx - width
+
+/** Maximum non-overlapping height above or below the orb, with the edge margins and gap reserved. */
+internal fun OrbBounds.panelRoomAt(orb: Offset, gapPx: Float): Float =
+    maxOf(0f, orb.y - gapPx - marginPx,
+        heightPx - bottomClearancePx - marginPx - orb.y - orbPx - gapPx)
