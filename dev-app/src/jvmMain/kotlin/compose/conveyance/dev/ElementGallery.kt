@@ -36,6 +36,7 @@ fun ElementGallery() {
     var checked by remember { mutableStateOf(false) }
     var stepper by remember { mutableIntStateOf(3) }
     var text by remember { mutableStateOf("") }
+    var masked by remember { mutableStateOf("sample-text") }
     val labels = ConveyLabels(
         blocked = "Needs a name first",
         yielding = "Saving",
@@ -65,6 +66,8 @@ fun ElementGallery() {
         )
         ConveyStepper(value = stepper, onValueChange = { stepper = it }, state = state, labels = labels, range = 0..5)
         ConveyField(value = text, onValueChange = { text = it }, label = "Name", state = state, labels = labels)
+        // Masked entry (docs/MASKED-FIELD.md): bullets, a last-character reveal, a show/hide control. Sample text only.
+        ConveyField(value = masked, onValueChange = { masked = it }, label = "Passphrase", state = state, labels = labels, masked = true)
         ConveyHold(onConfirm = {}, state = state, labels = labels, modifier = Modifier.padding(top = 4.dp))
         ConveyNotice(state = state, labels = labels, actionLabel = "Fix", onAction = {})
     }

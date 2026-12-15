@@ -103,6 +103,12 @@ Not yet rendered to a capture; it runs live in the dev apps' `MenuGallery`
 [`android-dev-app`](android-dev-app/src/main/kotlin/compose/conveyance/devapp/MenuGallery.kt)).
 Detail: [docs/MENU.md](docs/MENU.md).
 
+### Masked entry (`ConveyField(masked = true)`)
+Not yet rendered to a capture; it runs live in the dev apps' `ElementGallery` and `ShapesGallery`
+([`dev-app`](dev-app/src/jvmMain/kotlin/compose/conveyance/dev/ElementGallery.kt),
+[`android-dev-app`](android-dev-app/src/main/kotlin/compose/conveyance/devapp/ElementGallery.kt)).
+Detail: [docs/MASKED-FIELD.md](docs/MASKED-FIELD.md).
+
 ### Palette overrides (`ConveyPalette`)
 Not yet rendered to a capture; the same `ShapesGallery` draws a card, field, notice and hold under
 the default palette and an overridden one; the palette reaches every foundation element. Detail: [docs/PALETTE.md](docs/PALETTE.md).
