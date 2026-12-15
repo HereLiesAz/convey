@@ -740,3 +740,5 @@ and the rules are cited by the ids in
 - [ ] The grammar has 11 or fewer meanings (`ConveyGrammar.MAX_RECOMMENDED_MEANINGS`; `audit()` warns past it)
 
 If any of these are false, the surface is not finished.
+
+The orb shell also accepts `onDrop`, called once on completed user drags (not cancellation or layout changes). Optional `promptText` and `onPromptTextChange` let the host own the expanded input draft; submitting does not erase a host-owned draft. Hosts can use this for a local review rather than sending a prompt.

@@ -10,6 +10,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -106,5 +108,31 @@ class OrbShellDesktopTest {
         waitForIdle()
         val anchor = onNode(clickLabelled("Close prompt")).fetchSemanticsNode().boundsInRoot
         assertEquals(before, anchor)
+    }
+    @Test
+    fun completedDragNotifiesHostOnce() = runComposeUiTest {
+        val state = OrbState()
+        var drops = 0
+        setContent { OrbShell(state, 0.dp, false, two, {}, {}, onDrop = { drops++ }) }
+        onNode(clickLabelled("Open actions")).performTouchInput { swipe(center, center - Offset(160f, 0f)) }
+        waitForIdle()
+        assertEquals(1, drops)
+        assertTrue(state.dropPoint != null)
+        state.returnHome()
+        waitForIdle()
+        assertEquals(1, drops)
+    }
+
+    @Test
+    fun hostOwnedReviewIsNotErasedBySubmit() = runComposeUiTest {
+        val state = OrbState()
+        var submitted = ""
+        setContent { OrbShell(state, 0.dp, false, two, {}, { submitted = it }, promptText = "A review", onPromptTextChange = {}) }
+        state.openPrompt()
+        waitForIdle()
+        onNode(clickLabelled("Send")).performClick()
+        waitForIdle()
+        assertEquals("A review", submitted)
+        onNodeWithText("A review").assertIsDisplayed()
     }
 }
