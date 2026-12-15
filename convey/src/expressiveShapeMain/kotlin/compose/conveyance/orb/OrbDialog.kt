@@ -11,8 +11,8 @@ import androidx.compose.ui.unit.dp
  * format are the host's. Opened with [OrbState.openDialog], closed by [OrbState.collapse], by tapping the orb, or by
  * the `close` the content is handed.
  *
- * @param width the width the developer wants; the dialog never exceeds the layer less its margins.
- * @param height the height the developer wants, clamped the same way; `null` sizes the dialog to its content (up to what
+ * @param width the width the developer wants; the dialog never exceeds the horizontal room on the chosen side of the orb.
+ * @param height the height the developer wants, clamped to the available room above or below the orb; `null` sizes the dialog to its content (up to what
  *   the layer allows), so it grows and shrinks as the content does. The content scrolls if it needs more than is allowed.
  * @param content the dialog's body, given a function that closes it.
  */

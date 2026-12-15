@@ -110,7 +110,7 @@ class OrbState {
     var placesOpen: Boolean by mutableStateOf(false)
         private set
 
-    /** Whether the host's dialog (see [OrbDialog]) is showing above the orb. Only meaningful while [expanded]. */
+    /** Whether the host's dialog (see [OrbDialog]) is showing above or below the orb. Only meaningful while [expanded]. */
     var dialogOpen: Boolean by mutableStateOf(false)
         private set
 

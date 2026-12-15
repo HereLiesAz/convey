@@ -90,7 +90,7 @@ import kotlin.math.roundToInt
  * @param promptLongPress what a long press on the orb does while [prompt] is on offer, or `null`.
  * @param promptHint the input's placeholder.
  * @param dialog the host's dialog, shown above or below the orb while [OrbState.dialogOpen] (see [OrbDialog]); `null` for none.
- * @param face what the closed orb (and the end of the open prompt while empty) shows instead of the two dots, drawn in
+ * @param face what the closed orb (and the anchored end of the open prompt while empty) shows instead of the two dots, drawn in
  *   the rim colour: a host's app icon, say. `null` keeps the dots.
  */
 @Composable
@@ -132,6 +132,8 @@ fun OrbShell(
         val towardEnd = bounds.growsTowardEnd(position, panelMaxWidthPx.toFloat())
         val sideWidth = bounds.anchoredWidth(position, towardEnd).toInt()
         val room = bounds.panelRoomAt(position, gapPx).toInt()
+        val requestedDialogW = with(density) { dialog?.width?.roundToPx() ?: 0 }.coerceAtLeast(0)
+        val dialogTowardEnd = bounds.growsTowardEnd(position, requestedDialogW.toFloat())
 
         Layout(
             content = {
@@ -172,11 +174,11 @@ fun OrbShell(
             val faceW = if (state.promptOpen) {
                 minOf(panelMaxWidthPx, sideWidth).coerceAtLeast(orbPx)
             } else orbPx
-            val dialogMaxW = (layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt()).coerceAtLeast(0)
+            val dialogMaxW = bounds.anchoredWidth(position, dialogTowardEnd).toInt()
             val dialogMaxH = room
             val box = measurables[1].measure(
                 if (dialog != null && state.dialogOpen) {
-                    val w = with(density) { dialog.width.roundToPx() }.coerceIn(0, dialogMaxW)
+                    val w = requestedDialogW.coerceIn(0, dialogMaxW)
                     val h = dialog.height
                     // A fixed height is exact; none means "as tall as the content, up to the room there is".
                     if (h != null) Constraints.fixed(w, with(density) { h.roundToPx() }.coerceIn(0, dialogMaxH))
@@ -208,7 +210,8 @@ fun OrbShell(
                         orb = position, orbPx = bounds.orbPx, panelW = box.width.toFloat(), panelH = box.height.toFloat(),
                         areaW = bounds.widthPx, bottomLimit = bounds.heightPx - bounds.bottomClearancePx, gapPx = gapPx, marginPx = bounds.marginPx,
                     )
-                    box.placeRelative(boxAt.x.roundToInt(), boxAt.y.roundToInt())
+                    val boxX = bounds.anchoredX(position, box.width.toFloat(), dialogTowardEnd)
+                    box.placeRelative(boxX.roundToInt(), boxAt.y.roundToInt())
                 }
                 val faceX = bounds.anchoredX(position, faceW.toFloat(), towardEnd)
                 face.placeRelative(faceX.roundToInt(), position.y.roundToInt())
@@ -422,7 +425,7 @@ private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbBu
             alpha = reveal.value.coerceIn(0f, 1f)
         }
         if (beside) {
-            // A dialog is open above: the buttons line up in a row to the orb's side, so the two never overlap.
+            // The dialog is above or below: the buttons occupy the horizontal side of the orb.
             Row(
                 lift.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
