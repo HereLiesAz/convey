@@ -1,6 +1,8 @@
 package compose.conveyance.orb
 
 import androidx.compose.material3.Text
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyWeight
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -74,5 +77,34 @@ class OrbShellDesktopTest {
         state.openDialog()
         waitForIdle()
         onNodeWithText("short").assertIsDisplayed()
+    }
+    @Test
+    fun captionsFlipAtTopStartWithoutMovingTheOrb() = runComposeUiTest {
+        val state = OrbState()
+        state.dragBy(Offset(-10_000f, -10_000f), OrbBounds(1000f, 1000f, 56f, 16f, 0f))
+        val actions = listOf(two.first().copy(caption = "I'm signed in"), two.last())
+        setContent { OrbShell(state, sheetClearance = 0.dp, atFullHeight = false, actions = actions, onAction = {}, onSubmitPrompt = {}) }
+        val before = onNode(clickLabelled("Open actions")).fetchSemanticsNode().boundsInRoot
+        state.toggle()
+        waitForIdle()
+        val after = onNode(clickLabelled("Close actions")).fetchSemanticsNode().boundsInRoot
+        val action = onNodeWithContentDescription("A").fetchSemanticsNode().boundsInRoot
+        val hint = onNodeWithText("I'm signed in").fetchSemanticsNode().boundsInRoot
+        assertEquals(before, after)
+        assertEquals(before.center.x, action.center.x, absoluteTolerance = 1f)
+        assertTrue(action.top >= before.bottom)
+        assertTrue(hint.left >= action.right)
+    }
+
+    @Test
+    fun promptExpandsRightAtTheStartEdgeWithoutMovingTheFace() = runComposeUiTest {
+        val state = OrbState()
+        state.dragBy(Offset(-10_000f, 0f), OrbBounds(1000f, 1000f, 56f, 16f, 0f))
+        setContent { OrbShell(state, sheetClearance = 0.dp, atFullHeight = false, actions = two, onAction = {}, onSubmitPrompt = {}) }
+        val before = onNode(clickLabelled("Open actions")).fetchSemanticsNode().boundsInRoot
+        state.openPrompt()
+        waitForIdle()
+        val anchor = onNode(clickLabelled("Close prompt")).fetchSemanticsNode().boundsInRoot
+        assertEquals(before, anchor)
     }
 }
