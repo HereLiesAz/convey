@@ -19,7 +19,7 @@ androidxGraphicsShapes = "1.1.0"
 # HereLiesAz/Conveyance's conveyance-core (the Act model), through JitPack. 0.5.4 is the first tag
 # carrying the Act API this library uses; 0.5.6 adds Act.crossesNetwork, which ConveyTether reads.
 # Released by HereLiesAz/workflows. Moving to a later release is this one line.
-conveyanceCore = "0.5.8"
+conveyanceCore = "0.6.0"
 
 [libraries]
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
