@@ -5,10 +5,12 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ## Unreleased
 
+## 0.9.0
+
 - Toolchain: Kotlin 2.5.0, Compose Multiplatform 1.13.0, material3 1.13.0 (declared directly; the
   `compose.material3` accessor resolves 1.9.0), Gradle 9.9.4, Android platform 37.2, build-tools
   37.0.0; JDK stays 21. wasmJs and iOS consumers need Kotlin 2.5.0 or newer.
-- `conveyance-core` 0.6.1, activity-compose 1.13.1, core-ktx 1.20.0, Dokka 2.3.1, Azrienoch v1.3.1.
+- `conveyance-core` 0.7.0, activity-compose 1.13.1, core-ktx 1.20.0, Dokka 2.3.1, Azrienoch v1.3.1.
 - `ConveyField(masked = true)`: masked entry for secrets, all new parameters defaulted (a field
   without `masked` renders and behaves as before). `masked`, `maskCharacter`
   (`ConveyDefaultMaskCharacter`), `revealable`, `revealLabels` (`ConveyRevealLabels`) and
