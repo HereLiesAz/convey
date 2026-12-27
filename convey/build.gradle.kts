@@ -190,7 +190,7 @@ kotlin {
                 // The Act model (Act, Gate, ActEmphasis, Verb, Reversal) from HereLiesAz/Conveyance.
                 // `api`: ConveyOffer(act = ...) and the mapping functions in ConveyAct.kt take and
                 // return its types, so a consumer compiles against them too. Core has no runtime
-                // dependency of its own. It is compiled by Kotlin 2.4.21; this module's 2.5.0 reads it.
+                // dependency of its own. It is compiled by Kotlin 2.5.0, as this module is.
                 api(libs.conveyance.core)
             }
             resources.srcDir(licenseJavaResources)
