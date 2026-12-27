@@ -40,7 +40,7 @@ From the repo root:
 ./gradlew :convey:build --stacktrace
 ~~~
 
-- Requires JDK 21 and an Android SDK with `platforms;android-37.0` / `build-tools;36.0.0`
+- Requires JDK 21 and an Android SDK with `platforms;android-37.2` / `build-tools;37.0.0`
   installed (the `androidLibrary` target in `convey/build.gradle.kts` compiles against
   `compileSdk = 37`; `jitpack.yml` installs the same two packages). Locally this means either
   `ANDROID_HOME`/`ANDROID_SDK_ROOT` pointing at an installed SDK, or a `local.properties` file at
@@ -93,11 +93,11 @@ From the repo root:
   `convey/build.gradle.kts`).
 - `:convey` depends on `conveyance-core` from HereLiesAz/Conveyance (the `Act` model), as an `api`
   dependency of `commonMain`, resolved from JitPack (`com.github.HereLiesAz.Conveyance:conveyance-core`,
-  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.6` tag
+  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.5.8` tag
   (released by HereLiesAz/workflows; `0.5.4` was the first with the Act API, `0.5.6` adds
   `Act.crossesNetwork`); moving to a later release is that one line).
   `settings.gradle.kts` adds `maven("https://jitpack.io")` filtered to `com\.github\.HereLiesAz.*`.
-  Both builds use Kotlin 2.4.21; a klib from a newer Kotlin than this one would not link on wasmJs
+  This build uses Kotlin 2.5.0, which reads klibs from older compilers; a klib from a newer Kotlin than this one would not link on wasmJs
   or iOS, so keep the pins together. Core's JitPack build (Linux) has no iOS klibs, so the macOS
   `publish-packages.yml` cannot publish this library until a core release with iOS klibs exists
   (`docs/RELEASING.md`, "The conveyance-core dependency"). The JitPack coordinate resolves and
@@ -438,7 +438,7 @@ real, not assumed: `:convey:compileKotlinWasmJs` failed this way with the depend
 `commonMain`. So `ConveyExpressiveShape.kt` and its dependency live in an `expressiveShapeMain`
 intermediate source set (a custom `expressiveShape` group in `applyDefaultHierarchyTemplate`)
 that only the Android and desktop compilations belong to. **The Kotlin pin that reason rested on
-is gone (now 2.4.21); the split is kept unchanged and whether wasmJs/iOS can now take the
+is gone (now 2.5.0); the split is kept unchanged and whether wasmJs/iOS can now take the
 dependency in `commonMain` has not been re-tested.**
 Wired into both dev galleries (`dev-app`/`android-dev-app`) as a real, visible clip-shape demo —
 not just inert tokens — and actually visually verified: see "Dev loop" below for the same
@@ -476,7 +476,7 @@ by swapping the order to `.clip(shape).drawBehind { drawRect(color) }` (the same
 an actual circle/cookie9Sided/heart shape morph rather than a plain rectangle. All five new
 composables are wired into both dev galleries and visually verified the same way.
 `ConveyTypeAxis` ranges are the font's own: `wght` 100-900, `wdth` 0-100 (0 is the monospaced setting; `ConveyDesign`'s condensation floor stays 75), `SERF` 0 sans to 100 slab (the sans/serif choice, one file); `ConveyTypePreset` names every weight Thin to Black plus `Condensed`, `Mono`, `Sans` and `Slab`.
-The shipped font is the Azrienoch release pinned in `fonts/azrienoch.pin.json` (v1.3.0, size and SHA-256 per asset, published by the central registry from HereLiesAz/azrienoch); `scripts/vendor-azrienoch.mjs` verifies it into `vendor/azrienoch` (kept out of LFS by `.gitattributes`), `.github/workflows/vendor-azrienoch.yml` is HereLiesAz/workflows' reviewed caller, and `ConveyFontPinTest` fails unless the Compose resource and the vendored files hash to the pin (written where Gradle could not run; CI's `:convey:desktopTest` is its first run).
+The shipped font is the Azrienoch release pinned in `fonts/azrienoch.pin.json` (v1.3.1, size and SHA-256 per asset, published by the central registry from HereLiesAz/azrienoch); `scripts/vendor-azrienoch.mjs` verifies it into `vendor/azrienoch` (kept out of LFS by `.gitattributes`), `.github/workflows/vendor-azrienoch.yml` is HereLiesAz/workflows' reviewed caller, and `ConveyFontPinTest` fails unless the Compose resource and the vendored files hash to the pin (written where Gradle could not run; CI's `:convey:desktopTest` is its first run).
 `ConveyType` is this library's official typeface — [Azrienoch](https://github.com/HereLiesAz/Azrienoch),
 a multiplex variable font (SIL OFL 1.1) exposing `wght`/`wdth`/`SERF`/`GRAD` as one family
 instead of a family per weight or style; the compiled font ships as a Compose resource

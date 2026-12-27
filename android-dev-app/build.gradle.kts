@@ -12,7 +12,9 @@ plugins {
 
 android {
     namespace = "compose.conveyance.devapp"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "compose.conveyance.devapp"
@@ -54,7 +56,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 dependencies {
     implementation(project(":convey"))
-    implementation(compose.material3)
+    implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
 }

@@ -100,7 +100,9 @@ kotlin {
     // there is no `publishLibraryVariants`/`singleVariant` step.
     androidLibrary {
         namespace = "compose.conveyance"
-        compileSdk = libs.versions.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 }
+        }
         minSdk = libs.versions.minSdk.get().toInt()
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
@@ -182,13 +184,13 @@ kotlin {
                 implementation(compose.animation)
                 implementation(compose.animationGraphics)
                 implementation(compose.ui)
-                implementation(compose.material3)
+                implementation(libs.compose.material3)
                 implementation(compose.components.resources)
                 implementation(libs.kotlinx.coroutines.core)
                 // The Act model (Act, Gate, ActEmphasis, Verb, Reversal) from HereLiesAz/Conveyance.
                 // `api`: ConveyOffer(act = ...) and the mapping functions in ConveyAct.kt take and
                 // return its types, so a consumer compiles against them too. Core has no runtime
-                // dependency of its own. It is compiled by the same Kotlin as this module (2.4.21).
+                // dependency of its own. It is compiled by Kotlin 2.4.21; this module's 2.5.0 reads it.
                 api(libs.conveyance.core)
             }
             resources.srcDir(licenseJavaResources)
@@ -217,7 +219,7 @@ kotlin {
         // in commonMain, while the Android and desktop compiles were clean against the same
         // dependency (JVM classfiles don't have this klib-ABI version coupling). So this source
         // set carries `graphics-shapes` and ConveyExpressiveShape.kt for android+desktop only.
-        // The pin is now Kotlin 2.4.21; the split is kept as it was and has NOT been re-tested
+        // The pin is now Kotlin 2.5.0; the split is kept as it was and has NOT been re-tested
         // against wasmJs/iOS. -PconveyRetireExpressiveShapeSplit=true (see the switch near the top
         // of this file) builds without it, which is that test.
         // Created by the `expressiveShape` group declared with `applyDefaultHierarchyTemplate`
