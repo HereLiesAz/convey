@@ -1,25 +1,28 @@
 [versions]
 # AGP 9 replaces the classic `androidTarget {}` + `com.android.library` combination with the
 # `com.android.kotlin.multiplatform.library` plugin, which convey/build.gradle.kts now applies.
-# Toolchain matches Conveyance's own pin (Kotlin 2.4.x, Compose Multiplatform 1.12.x).
+# Toolchain matches Conveyance's own pin (Kotlin 2.5.x, Compose Multiplatform 1.13.x).
 agp = "9.5.3"
-kotlin = "2.4.21"
-compose = "1.12.2"
+kotlin = "2.5.0"
+compose = "1.13.0"
+# Declared directly: the plugin's `compose.material3` accessor still resolves to 1.9.0.
+composeMaterial3 = "1.13.0"
 composeHotReload = "1.3.0"
-dokka = "2.3.0"
+dokka = "2.3.1"
 coroutines = "1.11.0"
 compileSdk = "37"
 minSdk = "24"
-activityCompose = "1.13.0"
-coreKtx = "1.19.1"
+activityCompose = "1.13.1"
+coreKtx = "1.20.0"
 androidxCollection = "1.7.0"
 androidxGraphicsShapes = "1.1.0"
 # HereLiesAz/Conveyance's conveyance-core (the Act model), through JitPack. 0.5.4 is the first tag
 # carrying the Act API this library uses; 0.5.6 adds Act.crossesNetwork, which ConveyTether reads.
 # Released by HereLiesAz/workflows. Moving to a later release is this one line.
-conveyanceCore = "0.5.6"
+conveyanceCore = "0.5.8"
 
 [libraries]
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

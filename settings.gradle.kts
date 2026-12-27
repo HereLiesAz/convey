@@ -15,7 +15,7 @@ plugins {
 
 rootProject.name = "conveyance-convey"
 
-// Compose Multiplatform 1.12.2 and Compose Hot Reload 1.3.0 are release builds on Maven Central
+// Compose Multiplatform 1.13.0 and Compose Hot Reload 1.3.0 are release builds on Maven Central
 // (the plugin POMs and the compose runtime POM answer 200 there). The old
 // maven.pkg.jetbrains.space/public/p/compose/dev repo only carried pre-release builds and did not
 // answer when probed (status 000 through a proxy, so a proxy block was not ruled out). If a bump to
