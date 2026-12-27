@@ -93,7 +93,7 @@ From the repo root:
   `convey/build.gradle.kts`).
 - `:convey` depends on `conveyance-core` from HereLiesAz/Conveyance (the `Act` model), as an `api`
   dependency of `commonMain`, resolved from JitPack (`com.github.HereLiesAz.Conveyance:conveyance-core`,
-  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.6.0` tag
+  version `conveyanceCore` in `gradle/libs.versions.toml`, pinned to Conveyance's `0.6.1` tag
   (released by HereLiesAz/workflows; `0.5.4` was the first with the Act API, `0.5.6` adds
   `Act.crossesNetwork`); moving to a later release is that one line).
   `settings.gradle.kts` adds `maven("https://jitpack.io")` filtered to `com\.github\.HereLiesAz.*`.
