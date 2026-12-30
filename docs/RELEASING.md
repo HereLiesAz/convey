@@ -52,8 +52,8 @@ migration note, not in a patch.
 
 The root artifact is `compose.conveyance:convey`; each target publishes `convey-<target>`
 (`convey-desktop`, `convey-android`, `convey-wasm-js`, `convey-iosarm64`,
-`convey-iossimulatorarm64`). Published from a Linux host the iOS targets are absent, which is why
-`publish-packages.yml` runs on macOS.
+`convey-iossimulatorarm64`). The iOS targets are declared on a macOS host, or anywhere with
+`-PconveyIosTargets=true`; a Linux publish without that flag, JitPack's included, leaves them out.
 
 ## The conveyance-core dependency
 
@@ -77,22 +77,28 @@ Consumers need JitPack too. A build that resolves Convey (from JitPack or GitHub
 be able to resolve `conveyance-core` from JitPack, so it declares `maven("https://jitpack.io")`
 as well.
 
-**iOS.** Core's JitPack build runs on Linux and carries no iOS klibs (Conveyance's
-`conveyance-core/README.md` says so); only its GitHub Packages release, built on macOS, does.
-This repository's Linux CI and its JitPack build do not declare the iOS targets at all
-(`convey/build.gradle.kts` declares them on a macOS host only): `kotlin.native.ignoreDisabledTargets`
-alone skipped the iOS compiles but still had commonMain's metadata resolve core's `iosarm64`
-variant, which core's JitPack build advertises without a klib, and `:convey:build` failed on it.
-`publish-packages.yml` runs on macOS and compiles the iOS targets: it
-cannot publish until it resolves a `conveyance-core` that has iOS variants. That needs a core
-release with iOS klibs (a tag published from macOS) and, if it is on GitHub Packages rather than
-JitPack, that repository and a `read:packages` token in this build.
+**iOS.** Core 0.7.0's JitPack build carries both iOS klibs (Kotlin 2.5 compiles them on Linux). What
+stops a build is one file name: JitPack drops the classifier when it rewrites Gradle module metadata, so
+core's iOS metadata jar, served as `conveyance-core-iosarm64-0.7.0-metadata.jar`, is listed as
+`conveyance-core-iosarm64-0.7.0.jar`, which is a 404. Every build that declares an iOS target needs that
+file, on macOS as much as on Linux, and failed on it. A component metadata rule at the end of
+`convey/build.gradle.kts` puts the name right. A consumer whose own shared code declares iOS targets and
+resolves core from JitPack will meet the same 404 and needs the same rule.
 
-**Verified in CI only.** The environment this was written in could not reach JitPack or Google's
-Maven repository. CI run 47179267856 (PR #57) resolved the coordinate and compiled the Android,
-desktop and wasmJs targets against it, so the split-module (`-android`/`-desktop`) resolution
-problem Conveyance's `docs/PUBLISHING.md` records for the composable sets does not hit
-`conveyance-core` from this build. The macOS iOS path is still unverified (see above).
+Checked on Linux on 2026-12-30:
+
+~~~
+./gradlew :convey:publishToMavenLocal -PconveyIosTargets=true
+~~~
+
+It failed on that file without the rule, and with it wrote every target, both iOS klibs included. Not
+checked: an iOS app that uses them, iOS tests, or a run on macOS.
+
+**What has been published is not known from here.** `.github/workflows/publish-packages.yml` only hands off
+to HereLiesAz/workflows. A green run of it says the request was sent, not that anything was published,
+and the outcome recorded for it is `unknown` (2026-12-30). Before the rule above, a central
+run that declared iOS would have failed; look at the central run, or at the package page, before telling anyone
+iOS is available.
 
 ## What ships, and the licences that go with it
 

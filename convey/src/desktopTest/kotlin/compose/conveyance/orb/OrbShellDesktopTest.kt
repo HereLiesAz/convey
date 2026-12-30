@@ -1,7 +1,10 @@
 package compose.conveyance.orb
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -16,6 +19,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import compose.conveyance.ConveyPalette
+import compose.conveyance.ConveyStyle
+import compose.conveyance.ConveySystem
 import compose.conveyance.ConveyWeight
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -134,5 +140,24 @@ class OrbShellDesktopTest {
         waitForIdle()
         assertEquals("A review", submitted)
         onNodeWithText("A review").assertIsDisplayed()
+    }
+
+    @Test
+    fun theOrbWearsTheConveyPaletteUnlessAskedForMaterials() = runComposeUiTest {
+        val noir = ConveyPalette(surface = Color(0xFF010101), onSurface = Color(0xFFFEFEFE), outline = Color(0xFF777777), error = Color(0xFFAA0000))
+        lateinit var orb: OrbColors
+        lateinit var material: OrbColors
+        setContent {
+            MaterialTheme(darkColorScheme(background = Color.Blue, onBackground = Color.Yellow)) {
+                ConveySystem(style = ConveyStyle(palette = noir)) {
+                    orb = orbColors()
+                    material = orbMaterialColors()
+                }
+            }
+        }
+        waitForIdle()
+        assertEquals(listOf(noir.surface, noir.onSurface, noir.onSurfaceVariant, noir.outline, noir.error), listOf(orb.face, orb.rim, orb.quiet, orb.quietRim, orb.destructive))
+        assertEquals(OrbAmber to Color.Black, orb.hero to orb.onHero)
+        assertEquals(Color.Blue to Color.Yellow, material.face to material.rim)
     }
 }

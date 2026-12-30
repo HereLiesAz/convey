@@ -213,7 +213,7 @@ real display where each one's doc comment says so, not by automated tests.
 
 **Not yet done, and said so where it matters:** the visual components haven't all been checked
 against a real display; no Maven Central coordinates yet; CI runs the common tests on wasmJs but no
-Compose UI tests there, and does not build iOS at all (it needs a macOS host).
+Compose UI tests there, and does not build iOS (it can be built with `-PconveyIosTargets=true`; nothing has run on iOS yet).
 
 ## Building
 

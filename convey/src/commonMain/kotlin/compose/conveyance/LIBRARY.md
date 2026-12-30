@@ -644,11 +644,13 @@ compose.conveyance
 │   ├── ConveyHold         — Replaces the "Are you sure?" dialog: confirm by holding for
 │   │                        `holdMillis`. The fill is driven by real elapsed time; releasing early
 │   │                        springs back and calls `onCancel`; completing calls `onConfirm` once.
+│   │                        A screen reader's action starts the same hold and can let go of it.
 │   │                        Settled shrinks to a check, Residue leaves an Undo (`onUndo`).
 │   ├── ConveyRail         — Numbered steps for a flow. The current step unfolds its name,
 │   │                        completed steps tick (one overshoot each, the line between them
 │   │                        fills), a step whose `ConveyRailStep.gate` is unmet leans and escorts.
-│   │                        Does not scroll horizontally.
+│   │                        Lines share the spare width; when the steps do not fit, the rail
+│   │                        scrolls and keeps the current step in the middle.
 │   ├── ConveyDisclosure   — Expand/collapse. The body's room is a 0..1 fraction of its natural
 │   │                        height (no measured height); plus morphs to minus. Yielding is
 │   │                        "opening content that has to load"; Blocked shows a lock and the
@@ -657,8 +659,8 @@ compose.conveyance
 │   ├── ConveySheet        — A surface that grows from the control that asked for it (`origin`, or
 │   │                        a `Modifier.conveyOrigin` key via `originKey`) and goes back into it.
 │   │                        Blocked means it cannot be left yet (`onBlockedDismiss`); Yielding is
-│   │                        working. Has no Residue: wrap what it edits in ConveyReversal if a
-│   │                        discard should be recoverable.
+│   │                        working. Closed and Residue with `onUndo`, an Undo unfolds beside its
+│   │                        origin; the caller keeps what was discarded and brings it back.
 │   ├── ConveyMenu         — Items rise (`ConveyMenuDirection.Up`) or fall (`Down`) out of the
 │   │                        trigger. Each `ConveyMenuItem` carries its own state and labels, so an
 │   │                        item can be Settled, Blocked (with its reason), Refused or Yielding.
@@ -667,7 +669,7 @@ compose.conveyance
 │   │                        top, any depth); the trigger takes `icon`/`iconOnly` (`label` is then
 │   │                        its accessible label); `unfold = ConveyMenuUnfold.Up/Down` makes a
 │   │                        rail of icons with a floating label each. See docs/MENU.md.
-│   ├── ConveyTabs         — Tabs with one sliding indicator (morph). A `ConveyTabItem` with a
+│   ├── ConveyTabs         — Tabs with one indicator that travels with the panels (navigate). A `ConveyTabItem` with a
 │   │                        `blockedReason` is never greyed or removed from focus order: pressing
 │   │                        it reports `onBlockedPress`. An optional `badge` is part of the tab's
 │   │                        accessible text.
@@ -722,7 +724,7 @@ compose.conveyance
 ---
 
 
-## The orb (`compose.conveyance.orb`, Android and desktop)
+## The orb (`compose.conveyance.orb`)
 
 Lifted from HereLiesAz/ideaz, where it was the app's whole control surface. A draggable circle over a
 running app that stays above a sheet and the keyboard; a tap opens a panel of icon-only buttons
@@ -732,8 +734,8 @@ high-contrast outline; anything quieter a grey one. `OrbState` keeps the drop po
 app beneath fades it; a double tap or drag restores it) and whether the panel, prompt or places list is open.
 
 The library has no action table: the host decides which buttons are pertinent now and maps a tapped
-`OrbButton.id` back to its own action. Lives in the `expressiveShape` source set (Android and desktop) with
-the expressive shapes; it needs nothing from them and moves to `commonMain` with them if the split is retired.
+`OrbButton.id` back to its own action. Its colours come from the style's palette (`orbColors()`);
+`orbMaterialColors()` reads the surrounding Material theme instead, for a host that has no Convey style.
 Pure placement math is tested in `desktopTest` (`OrbPlacementTest`), the shell in `OrbShellDesktopTest`; the composables
 have not been run on a device.
 

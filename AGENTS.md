@@ -47,16 +47,17 @@ From the repo root:
   the repo root with `sdk.dir=/path/to/android-sdk` (there is no `local.properties` checked in).
   Without a usable Android SDK, `:convey:build` fails at the Android compile tasks.
 - Kotlin Multiplatform targets: `androidLibrary` (AGP 9's `com.android.kotlin.multiplatform.library`
-  plugin, single variant, no `BuildConfig`), `iosArm64`/`iosSimulatorArm64` (macOS hosts only, see below), a
+  plugin, single variant, no `BuildConfig`), `iosArm64`/`iosSimulatorArm64` (declared on macOS hosts only by default, see below), a
   desktop `jvm("desktop")`, and `wasmJs { browser(); binaries.executable() }` (Compose Multiplatform 1.12 refuses wasmJs UI tests
   without the executable binary; see `convey/build.gradle.kts`).
-- **iOS targets need a macOS host.** Kotlin/Native's iOS toolchain won't run on Linux, so
-  `convey/build.gradle.kts` declares `iosArm64`/`iosSimulatorArm64` only when the host is macOS
-  (`-PconveyIosTargets=true`/`false` overrides that). `kotlin.native.ignoreDisabledTargets=true`
-  (in `gradle.properties`) was not enough on its own: it skips the iOS compile tasks, but declared
-  iOS targets still make commonMain's metadata transform resolve every dependency's iOS variant,
-  and conveyance-core's JitPack (Linux) build advertises `iosarm64` variants with no klib, so on
-  Linux `:convey:build` failed in `transformCommonMainDependenciesMetadata`.
+- **iOS targets are declared on a macOS host only**, or anywhere with `-PconveyIosTargets=true`
+  (`=false` turns them off on a Mac). Kotlin 2.5 compiles iOS klibs on Linux too: checked here on
+  2026-12-30, `:convey:publishToMavenLocal -PconveyIosTargets=true` on Linux wrote non-empty
+  `convey-iosarm64` and `convey-iossimulatorarm64` klibs. Running iOS tests or linking an app still needs
+  a Mac, and neither has been done. CI and JitPack leave iOS off, so nothing checks it on a pull request.
+  The end of `convey/build.gradle.kts` corrects one file name in conveyance-core's JitPack metadata;
+  without it any build that declares an iOS target fails in `transformCommonMainDependenciesMetadata`,
+  on a Mac as well (`docs/RELEASING.md`, "The conveyance-core dependency").
 - **wasmJs browser tests need a real Chrome or Firefox binary** on the machine running the build;
   without one, the `wasmJsBrowserTest` task fails even though compilation itself succeeds. CI and
   most sandboxed environments may not have one — don't attribute a wasmJs test failure to a code
@@ -98,18 +99,13 @@ From the repo root:
   `Act.crossesNetwork`); moving to a later release is that one line).
   `settings.gradle.kts` adds `maven("https://jitpack.io")` filtered to `com\.github\.HereLiesAz.*`.
   This build uses Kotlin 2.5.0, which reads klibs from older compilers; a klib from a newer Kotlin than this one would not link on wasmJs
-  or iOS, so keep the pins together. Core's JitPack build (Linux) has no iOS klibs, so the macOS
-  `publish-packages.yml` cannot publish this library until a core release with iOS klibs exists
+  or iOS, so keep the pins together. Core 0.7.0 on JitPack does carry iOS klibs
   (`docs/RELEASING.md`, "The conveyance-core dependency"). The JitPack coordinate resolves and
   every Linux target compiles against it in CI (run 47179267856); it has not been resolved
   locally where this was written (no access to JitPack or Google Maven).
 - The artifact version is read from `version.properties` by `convey/build.gradle.kts`
   (`-PconveyVersion=` overrides it for a release); `docs/RELEASING.md` has the process, the
   coordinates, and the licence packaging.
-- `-PconveyRetireExpressiveShapeSplit=true` builds with `src/expressiveShapeMain` and
-  graphics-shapes in `commonMain` for every target, so `:convey:compileKotlinWasmJs` and
-  `compileKotlinIosSimulatorArm64` show whether the `expressiveShape` source-set split is still
-  needed. It is off by default and the build is unchanged without it.
 
 ## Module shape
 
@@ -424,14 +420,15 @@ exactly that duration); the escort's own shake used to
 be a hand-timed 160 ms. `ConveyOffer` credits its own jobs (Progress, Report, Confirm, Warn, plus
 Interrupt when it can be interrupted, and the derived Invite). `ConveyNavigationBar` is a selectable
 group of `Role.Tab` nodes with `selected`. `ConveyOriginRegistry` keeps the 256 most recently laid
-out origins (`capacity`), and `ConveyEnter` re-measures when its `key` changes. Known gaps:
-`ConveySheet` has no Residue; `ConveyRail` does not scroll; `ConveyHold`'s screen-reader long-click
-action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; of the twelve new
-elements `ConveySlider`, `ConveyMenu` and a masked `ConveyField` have desktop UI tests, `ConveyTabs`,
-`ConveyNotice` and `ConveyTell` only a check of their jobs, and the other six pure-logic tests alone (of the evolved ones, `ConveyOffer`,
-`ConveyChip`, `ConveySwitch`, `ConveySegmentedControl` and `ConveyBadge` have them; `ConveyCard`
-has only `ConveyResolvedEmphasisTest`'s resolved-weight check, `ConveyListItem` and `ConveyAvatar`
-have none beyond the jobs audit). Every element that acts declares `ConveyEmployment` jobs, and
+out origins (`capacity`), and `ConveyEnter` re-measures when its `key` changes. A `ConveyHold`
+is held for its full time whoever asks: a screen reader's long-click action starts the hold and, while it
+runs, lets go. `ConveyRail` scrolls sideways once a line between steps would fall under 20 dp, and keeps
+the current step in the middle. `ConveySheet(onUndo = ...)` leaves an Undo beside its origin while closed
+and `Residue`; the caller keeps what was thrown away. `ConveyTabs`' indicator and panels are one
+`navigate`. Every one of the twelve and of the eight has desktop UI tests (`ConveyHoldDesktopTest`,
+`ConveyRailDesktopTest`, `ConveySheetDesktopTest`, `ConveyInputsDesktopTest`: field, choice, stepper;
+`ConveySurfacesDesktopTest`: disclosure, list item, avatar, card, top bar; `ConveySignalsDesktopTest`:
+tabs, notice, tell; the others in files of their own names or `ConveyEvolvedSemanticsTest`). Every element that acts declares `ConveyEmployment` jobs, and
 `ConveyJobAuditDesktopTest` composes each one and holds the claim against what it publishes; the containers
 (`ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyTopBar`, `ConveyConstruct`, `ConveyStateHost`) claim nothing,
 because only their caller knows what they are for. The dev gallery (`ElementGallery` in
@@ -461,14 +458,10 @@ newer Compose/Kotlin toolchain than this project's then-pinned Kotlin 2.1.20, an
 alongside the JetBrains Compose Multiplatform `compose.material3` this module already depends
 on risks real classpath conflicts. This port depends only on `androidx.graphics:graphics-shapes`
 (the lower-level KMP geometry library `MaterialShapes` itself is built on). That dependency's
-`wasmJs` variant is compiled by Kotlin 2.2.0 (confirmed via its klib manifest) and failed to link
-against the then-pinned Kotlin 2.1.20 with a blanket "unresolved reference" — verified for
-real, not assumed: `:convey:compileKotlinWasmJs` failed this way with the dependency in
-`commonMain`. So `ConveyExpressiveShape.kt` and its dependency live in an `expressiveShapeMain`
-intermediate source set (a custom `expressiveShape` group in `applyDefaultHierarchyTemplate`)
-that only the Android and desktop compilations belong to. **The Kotlin pin that reason rested on
-is gone (now 2.5.0); the split is kept unchanged and whether wasmJs/iOS can now take the
-dependency in `commonMain` has not been re-tested.**
+`wasmJs` variant would not link against the then-pinned Kotlin 2.1.20, so the file, the expressive
+badges and offer, and the orb lived in a source set of their own that only Android and desktop
+compiled. On Kotlin 2.5.0 it links everywhere: they are in `commonMain`, and that source set and its
+`conveyRetireExpressiveShapeSplit` switch are gone.
 Wired into both dev galleries (`dev-app`/`android-dev-app`) as a real, visible clip-shape demo —
 not just inert tokens — and actually visually verified: see "Dev loop" below for the same
 Xvfb/`java.awt.Robot` screenshot method used for `ConveyBody`.
@@ -476,9 +469,8 @@ Xvfb/`java.awt.Robot` screenshot method used for `ConveyBody`.
 (five roles — Display/Headline/Title/Body/Label — times three sizes), ported from
 `conveyance-expressive`'s own `Type.kt`/`ExpressiveType`, including its `step(name)` lookup and
 h2g2-style aliases (`hero`, `section`, `lead`, `body`, `eyebrow`, `micro`). Lives in `commonMain`
-(no `ConveyExpressiveShape` dependency), so it compiles and works on every target including
-wasmJs. `foundation/ConveyExpressiveBadge.kt` and `foundation/ConveyExpressiveOffer.kt` (in the
-same `expressiveShapeMain` source set as `ConveyExpressiveShape`, for the same reason) port the
+(no `ConveyExpressiveShape` dependency). `foundation/ConveyExpressiveBadge.kt` and
+`foundation/ConveyExpressiveOffer.kt` port the
 rest of `conveyance-expressive`'s `Templates.kt` composable gamut — `ShapeBadge`, `CompoundBadge`,
 `TitleTile`, `MorphControl` — as `ConveyExpressiveBadge`, `ConveyExpressiveCompoundBadge`,
 `ConveyExpressiveTile`, and `ConveyExpressiveOffer`, re-parametrized onto this library's own

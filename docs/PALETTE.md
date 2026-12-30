@@ -32,8 +32,11 @@ badge, disclosure, list item, offer, fab) draw their fills, content and rings fr
 own colour parameters (`color`, `selectedColor`, `checkedTrackColor`, ...) default to the palette
 role they always meant, and an explicit colour still wins.
 
-**Not covered.** The orb reads `MaterialTheme.colorScheme` on purpose: it is made to be dropped into an
-existing Material app (`orbColors()`). The expressive badges and tile read `ConveyColor` directly. Every
+The orb reads it too (`orbColors()`: surface, on-surface, on-surface-variant, outline, error; the hero stays
+amber unless passed). An orb dropped into an existing Material app takes that app's colours with
+`colors = orbMaterialColors()`.
+
+**Not covered.** The expressive badges and tile read `ConveyColor` directly. Every
 element in `foundation/` reads the palette.
 
 Two things are not palette roles:

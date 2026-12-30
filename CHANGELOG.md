@@ -7,6 +7,10 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ### Added
 
+- **`ConveySheet(onUndo = ...)`.** While the sheet is closed and `ConveyState.Residue`, an Undo unfolds where it
+  went, beside the control named by `originKey`.
+- **`orbMaterialColors()`**, the Material theme colours `orbColors()` used to return.
+- **`ConveyHold(stopActionLabel = ...)`**, the name of the screen-reader action that lets go of a hold.
 - **Motion derived from the act.** `ConveyOffer(act = ...)`, `ConveySeal`, `ConveyReversal(act = ...)`,
   `ConveyFuse` and `ConveyTether` speak the grammar at the act's own weight (`ConveyGrammar.forAct`): a
   heavy act starts slower and does not overshoot. An offer also gets quicker with practice, down to the
@@ -34,6 +38,12 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ### Changed
 
+- **The orb wears the style's palette.** `orbColors()` read the Material theme; pass
+  `colors = orbMaterialColors()` to keep that.
+- **The expressive shapes, badges, tile and offer, and the orb, are on every target.** They were Android and desktop
+  only; they are now in `commonMain`, so wasmJs and iOS have them too.
+- `ConveyRail` scrolls when its steps do not fit, instead of squeezing the lines between them to nothing.
+- `ConveyTabs`' indicator travels with its panels (`navigate`) instead of at its own speed (`morph`).
 - 27 elements read `ConveyStyle.palette`, not `MaterialTheme.colorScheme`: **an app that coloured them through
   Material alone must set the palette.** See `docs/PALETTE.md`; the orb still follows Material.
 - `ConveyBench`, `ConveyLedger`, `ConveyReceipt`, `ConveyScope`, `ConveyStrata`, `ConveyDelta`, `ConveyGraftSeam`,
@@ -47,6 +57,14 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ### Fixed
 
+- **A screen reader could confirm a `ConveyHold` at once.** Its long-press action now starts the hold, which runs
+  for the same time and can be let go. A key held down no longer goes on holding after focus has left.
+- **`ConveyField`'s `onSubmit` never ran** unless the caller named an IME action: the documented default of Done
+  was not applied.
+- **A blocked `ConveyField` did not refuse.** A press, Enter or a screen reader's click now calls `onRefuse` and
+  escorts to the gate, as documented.
+- What a card, row or chip folded away as `Residue` was still read out and still reachable with Tab.
+- A build that declares iOS targets could not resolve conveyance-core from JitPack (`docs/RELEASING.md`).
 - **Refusal.** Under reduced motion `ConveyStateController.refuse` showed `Refused` for 0 ms; it is now
   held still for 700 ms, and a failed `yieldWhile` for at least 1.6 s. Work that throws ends as a refusal
   (and rethrows), and cancelled work returns the element to where it was: neither leaves it `Yielding`.

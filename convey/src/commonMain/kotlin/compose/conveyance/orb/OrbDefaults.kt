@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
+import compose.conveyance.LocalConveyStyle
 
 /** The orb's measurements. */
 object OrbDefaults {
@@ -62,9 +63,19 @@ data class OrbColors(
 /** Amber: the hero fill ideaz uses. */
 val OrbAmber = Color(0xFFFFC107)
 
-/** Colours read from the surrounding Material theme (background, onBackground, outline, error). */
+/** Colours read from the surrounding [ConveyStyle][compose.conveyance.ConveyStyle]'s palette, as every other element's are. */
 @Composable
 fun orbColors(hero: Color = OrbAmber, onHero: Color = Color.Black): OrbColors {
+    val p = LocalConveyStyle.current.palette
+    return OrbColors(
+        face = p.surface, rim = p.onSurface, hero = hero, onHero = onHero,
+        quiet = p.onSurfaceVariant, quietRim = p.outline, destructive = p.error,
+    )
+}
+
+/** Colours read from the surrounding Material theme, for an orb dropped into an app that has one and no Convey style. */
+@Composable
+fun orbMaterialColors(hero: Color = OrbAmber, onHero: Color = Color.Black): OrbColors {
     val s = MaterialTheme.colorScheme
     return OrbColors(
         face = s.background, rim = s.onBackground, hero = hero, onHero = onHero,

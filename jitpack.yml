@@ -12,8 +12,8 @@ before_install:
       "$SDKM" "platforms;android-37.2" "build-tools;37.0.0" || true
     fi
 
-# Publishes every target buildable on Linux (root KMP module, android, desktop, wasmJs; iOS is
-# skipped via kotlin.native.ignoreDisabledTargets). settings.gradle.kts leaves the dev modules out
+# Publishes every target buildable on Linux by default (root KMP module, android, desktop, wasmJs; iOS is
+# declared only with -PconveyIosTargets=true, see docs/RELEASING.md). settings.gradle.kts leaves the dev modules out
 # when JITPACK is set, so nothing but :convey is configured here. $VERSION is the tag/commit
 # JitPack is building; it overrides the version in version.properties, which every other build
 # reads (see convey/build.gradle.kts and docs/RELEASING.md).
