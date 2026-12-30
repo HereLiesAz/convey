@@ -20,6 +20,9 @@ counts compilations and is not part of the artifact version.
 git tag v0.1.0 && git push origin v0.1.0
 ~~~
 
+The tags so far have no `v` (`0.9.0`, `0.8.16`), so they do not match `publish-packages.yml`'s `v*`
+trigger; for such a tag, run that workflow manually.
+
 A tag that disagrees with the file stops the publish before anything is uploaded.
 
 ## Compatibility statement

@@ -119,9 +119,11 @@ Top-level source files in `convey/src/commonMain/kotlin/compose/conveyance/` (a 
 map and public-API-level detail):
 
 - `ConveyGrammar` — the motion vocabulary contract (`ConveyMeaning` → `AnimationSpec`); every
-  other composable's motion is driven through this, not a raw spec.
-- `ConveyStyle` — the five customization levers (tone, shape family, density, motion speed,
-  reduce-motion) as one value, provided via `ConveySystem(style = ...)` and read from
+  element's state motion should be driven through this, not a raw spec. Still outside it: `ConveyLife`,
+  the SVO physics, `ConveyFab`, `Modifier.conveyYield` and several archetypes (`ConveyBench`, `ConveyLedger`,
+  `ConveyDelta`, `ConveyScope`, `ConveyStrata`, ...).
+- `ConveyStyle` — the customization levers (tone, shape family, density, motion speed,
+  reduce-motion, palette, font family) as one value, provided via `ConveySystem(style = ...)` and read from
   `LocalConveyStyle`. `ConveySystem` hands elements a grammar already resolved through it
   (`ConveyGrammar.scaled`/`reduced`), so elements never scale durations themselves. The grammar
   is also reduced when the effective `ConveyMotionPolicy` is `Rest` (the system's `motionPolicy`
@@ -236,8 +238,8 @@ map and public-API-level detail):
   `CONVEY_KINETIC_SETUP.md` next to them is the setup guide.
 - `ConveyProvider` — the `ConveySystem` root that activates all enforcement.
 - `internal/ConveyVerbData.kt` and `internal/ConveyNounData.kt` — **generated, do not hand-edit**;
-  compiled WordNet/VerbNet data blobs. See each doc file's own "Generation pipeline" section to
-  regenerate them, and [`docs/THIRD_PARTY_NOTICES.md`](convey/docs/THIRD_PARTY_NOTICES.md) for
+  compiled WordNet/VerbNet data blobs. See each doc file's own "Generation pipeline" section for
+  how they were made (the scripts are not in this repository, so they cannot be regenerated from here), and [`docs/THIRD_PARTY_NOTICES.md`](convey/docs/THIRD_PARTY_NOTICES.md) for
   their license attribution.
 
 `foundation/` holds composables built on the above: `ConveyStateHost`, `ConveyFab`,
@@ -400,8 +402,9 @@ Interrupt when it can be interrupted, and the derived Invite). `ConveyNavigation
 group of `Role.Tab` nodes with `selected`. `ConveyOriginRegistry` keeps the 256 most recently laid
 out origins (`capacity`), and `ConveyEnter` re-measures when its `key` changes. Known gaps:
 `ConveySheet` has no Residue; `ConveyRail` does not scroll; `ConveyHold`'s screen-reader long-click
-action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; the twelve new
-elements have pure-logic tests but no Compose UI semantics tests (of the evolved ones, `ConveyOffer`,
+action skips the hold time; `ConveyTabs`' indicator uses `morph`, not `navigate`; of the twelve new
+elements `ConveySlider`, `ConveyMenu` and a masked `ConveyField` have desktop UI tests, `ConveyTabs`,
+`ConveyNotice` and `ConveyTell` only a check of their jobs, and the other six pure-logic tests alone (of the evolved ones, `ConveyOffer`,
 `ConveyChip`, `ConveySwitch`, `ConveySegmentedControl` and `ConveyBadge` have them; `ConveyCard`
 has only `ConveyResolvedEmphasisTest`'s resolved-weight check, `ConveyListItem` and `ConveyAvatar`
 have none); of the evolved
@@ -517,7 +520,8 @@ them are published, and none change what `:convey:build` produces:
 - `android-dev-app` — the same idea for an actual Android device: a real, installable
   `com.android.application` module (`convey` itself can't be `adb install`ed, it's a library) with
   a `MainActivity` hosting a similar gallery (the same element, inventions and scrub galleries, the
-  sentence, SVO-scene, body and expressive demos; it leaves out `dev-app`'s Azrienoch axis sliders
+  sentence, SVO-scene, body and expressive demos; it leaves out `dev-app`'s Azrienoch axis sliders,
+  `ArchetypesGallery`
   and its standalone `ConveyKineticText`/`ConveyLife` demo). Needs a matching `jvmTarget`/`compileOptions` pin to `JVM_11`, same as `convey`'s own
   `androidLibrary` target. (Under AGP 8 it also needed its own `org.jetbrains.kotlin.android`
   plugin — without it Gradle registered no `compileDebugKotlin` task and silently dropped
@@ -537,7 +541,7 @@ them are published, and none change what `:convey:build` produces:
 
 ## Docs accuracy discipline
 
-The three files in `convey/docs/` are research reports with an "Implementation status" section
+The two research reports in `convey/docs/` (verb classification and procedural animation) are written with an "Implementation status" section
 added at the top of each, stating plainly what's real (built against actual WordNet/VerbNet data,
 not a hand-curated word list), what's an honest approximation and why, and what's explicitly out
 of scope and why it can't be built here. When touching the code those sections describe, check

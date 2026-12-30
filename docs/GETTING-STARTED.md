@@ -35,9 +35,12 @@ dependencyResolutionManagement {
         mavenLocal()
         mavenCentral()
         google()
+        maven("https://jitpack.io") // conveyance-core, which convey depends on
     }
 }
 ~~~
+
+The `includeBuild` route needs the same `jitpack.io` line, for the same dependency.
 
 ~~~kotlin
 // your app's build.gradle.kts
@@ -181,7 +184,8 @@ Until you fix it, both elements resolve one rung lower (`ConveyWeightClaim.resol
 resolved level is what components hand on: `ConveyOffer` (and, for compatibility, `ConveyCard`,
 `ConveyListItem` and `ConveyTopBar`'s title) give it to their content as
 `LocalConveyResolvedWeight` and publish it as `ConveyResolvedWeightKey`, never the declaration.
-The library draws nothing from it; how a level looks is yours. That's
+Of the library's own elements only the expressive ones (`ConveyExpressiveBadge`,
+`ConveyExpressiveCompoundBadge`, `ConveyExpressiveTile`, `ConveyExpressiveOffer`) colour from it; elsewhere how a level looks is yours. That's
 [`ConveyWeightRegistry`](../convey/src/commonMain/kotlin/compose/conveyance/ConveyWeight.kt)
 — every weight claim (`Modifier.conveyWeight()`, and the one `ConveyOffer`'s `weight` and the
 compatibility weights of `ConveyCard`, `ConveyListItem` and `ConveyTopBar` make internally) registers into the ambient
@@ -258,12 +262,12 @@ ConveySystem(
 
 Read it out loud once you've written it. If it doesn't sound like a description of what the
 person using your product actually experiences, that's the signal to revise it — the grammar is
-documentation the compiler enforces, not decoration.
+documentation the running app enforces, not decoration.
 
 ## Where to go from here
 
 - **[LIBRARY.md](../convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md)** — the full
-  package map: every composable in the library, what it replaces, and why. Start here for
+  package map: the library's composables, what they replace, and why. Start here for
   anything not covered above — `ConveyEscort`, `ConveyReversal`, `ConveyMigration`,
   `ConveyEnter`, the chip/badge/avatar/switch/segmented-control/navigation-bar catalog, and the
   WordNet+VerbNet-backed kinetic typography layer (`ConveyKineticText`, `ConveySvoScene`).

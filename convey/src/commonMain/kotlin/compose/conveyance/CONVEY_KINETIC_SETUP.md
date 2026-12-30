@@ -30,7 +30,8 @@ The font file this library ships is `convey/src/commonMain/composeResources/font
 of your own needs the font in its own `composeResources/font/` folder to reference it as a
 `FontResource`.
 
-The registered axes have these ranges in the shipped font: `wght` 100 to 900 and `wdth` 75 to 100.
+The registered axes have these ranges in the shipped font: `wght` 100 to 900 and `wdth` 0 to 100
+(0 is the monospaced setting).
 `wdth` above 100 does nothing, so a reservation box built with `wdth` 125 reserves nothing extra.
 `SERF` and `GRAD` are custom axes; see `tokens/ConveyType.kt` for what each platform does with them.
 

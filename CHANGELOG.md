@@ -53,7 +53,7 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
   sliders through `ConveyWiggleRegistry` (one at a time, a quiet gap after each). `wiggle = false`
   turns it off; `wiggleRegistry` takes your own registry.
 - `ConveyPalette` and `ConveyStyle.palette`: one colour per `ConveyColor` role, default equal to
-  `ConveyColor`. Every foundation element and the press focus ring draw from it, so any of them
+  `ConveyColor`. The core foundation elements and the press focus ring draw from it, so any of them
   can be recoloured, including `ConveySheet`. See [docs/PALETTE.md](docs/PALETTE.md).
 - `ShapesGallery` in both dev apps, demonstrating the shape families, the wiggle and the palette.
 

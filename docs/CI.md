@@ -7,7 +7,8 @@ Every workflow in `.github/workflows/` is listed here with what it does and why 
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `build.yml` | pull request, push to `main`, manual | This repository's own CI. JDK 21 and Android SDK `platforms;android-37.2` + `build-tools;37.0.0`; `:convey:desktopTest`; `:convey:build`, which includes the wasmJs browser tests when the runner has Chrome or Chromium (`CHROME_BIN`) and skips them by name, with a step summary, when it has none; `:hotswap:test`; compiles both dev apps; last, `ci-report` records the run in the central ledger. iOS targets are not declared on Linux (`convey/build.gradle.kts` declares them on a macOS host only). |
-| `publish-packages.yml` | tag `v*`, manual | Publishes to GitHub Packages from a macOS runner after checking the tag against `version.properties`. Never runs on a push to `main`. See [RELEASING.md](RELEASING.md). |
+| `publish-packages.yml` | tag `v*`, manual | Hands off to the central workflow, which publishes to GitHub Packages from a macOS runner after checking the tag against `version.properties`. Never runs on a push to `main`. See [RELEASING.md](RELEASING.md). |
+| `vendor-azrienoch.yml` | push to `main` touching the font pin or `vendor/azrienoch/`, manual | Calls the central `pinned-asset-vendor.yml`, which commits the Azrienoch release pinned in `fonts/azrienoch.pin.json` under `vendor/azrienoch`. |
 | `jekyll-gh-pages.yml` | push to `main` touching `docs/`, manual | Builds `docs/` with Jekyll and deploys it to GitHub Pages. The only Pages workflow. |
 
 ## The central rules these follow
