@@ -1,7 +1,9 @@
 package compose.conveyance.dev
 
 import java.io.File
+import java.math.RoundingMode
 import java.util.Properties
+import kotlin.math.roundToInt
 
 /** How the wall is painted, and what a square metre of it costs. */
 enum class Finish(val label: String, val rate: Int) { Brush("Brush", 95), Spray("Spray", 70), Both("Both", 120) }
@@ -14,7 +16,10 @@ data class Wall(val id: String, val name: String = "", val width: Float = 4f, va
 /** A mural being quoted. */
 data class Commission(val client: String = "", val walls: List<Wall> = emptyList(), val finish: Finish = Finish.Brush) {
     val area: Float get() = walls.fold(0f) { sum, wall -> sum + wall.area }
-    val price: Int get() = (area * finish.rate).toInt()
+    val price: Int get() = (area * finish.rate).roundToInt()
+
+    /** The area as it is priced: "10.5", and "30" where it is whole. */
+    val areaText: String get() = area.toBigDecimal().setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 }
 
 /** What the commission screen needs from the world. Everything here may block and may throw. */
@@ -54,7 +59,11 @@ class FileCommissionStore(private val directory: File) : CommissionStore {
             saved["${it.id}.width"] = it.width.toString()
             saved["${it.id}.height"] = it.height.toString()
         }
-        draftFile.writer().use { saved.store(it, null) }
+        // Written beside it and moved over it, so being stopped halfway leaves the last draft whole.
+        val next = File(directory, "draft.next")
+        next.writer().use { saved.store(it, null) }
+        // Not every system renames over a file that is there.
+        if (!next.renameTo(draftFile)) next.copyTo(draftFile, overwrite = true)
     }
 
     override fun send(proposal: Commission): String {

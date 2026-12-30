@@ -160,6 +160,43 @@ class CommissionScreenTest {
     }
 
     @Test
+    fun aSentProposalIsNotADraftToSendAgain() = runComposeUiTest {
+        open()
+        fillIn()
+        press("Send")
+        waitUntil { onAllNodesWithText("$2850 to Maya").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(Commission(), store.draft())
+        press("Undo Proposal")
+        assertEquals("Maya", store.draft().client, "taken back, it is a draft again")
+        press("Send")
+        waitUntil { onAllNodesWithText("$2850 to Maya").fetchSemanticsNodes().isNotEmpty() }
+        visit++
+        waitForIdle()
+        onNodeWithText("$0").assertExists()
+        assertEquals(1, store.sent())
+    }
+
+    @Test
+    fun aDraftThatCannotBeReadOrKeptSaysSo() = runComposeUiTest {
+        File(directory, "draft.properties").writeText("client=\\u00zz")
+        open()
+        onNodeWithText("Not saved", substring = true).assertExists()
+        type("Client", "Maya")
+        assertEquals(0, onAllNodesWithText("Not saved", substring = true).fetchSemanticsNodes().size)
+        File(directory, "draft.next").mkdirs()
+        type("Client", "!")
+        onNodeWithText("Not saved", substring = true).assertExists()
+    }
+
+    @Test
+    fun theAreaShownIsTheAreaPriced() {
+        val quote = Commission(walls = listOf(Wall("wall1", width = 3.5f, height = 1.5f)))
+        assertEquals("5.25", quote.areaText)
+        assertEquals(499, quote.price)
+        assertEquals("30", Commission(walls = listOf(Wall("wall1", width = 10f))).areaText)
+    }
+
+    @Test
     fun everyGalleryComposesAndClaimsOnlyWhatItsElementsDo() {
         val galleries = mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
             "Element" to { ElementGallery() }, "Scrub" to { ScrubGallery() }, "Shapes" to { ShapesGallery() },

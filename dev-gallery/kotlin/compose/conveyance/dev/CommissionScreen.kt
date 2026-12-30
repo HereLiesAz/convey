@@ -48,7 +48,9 @@ import compose.conveyance.foundation.rememberConveyLedgerState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -70,7 +72,17 @@ class CommissionDesk(
         private set
     var sending by mutableStateOf(ConveyOfferPhase.Invite)
         private set
+
+    /** Why the last send failed. */
     var trouble by mutableStateOf<String?>(null)
+        private set
+
+    /** Why what is on the screen is not what is on the disk, or null when it is. */
+    var unsaved by mutableStateOf<String?>(null)
+        private set
+
+    /** False until the draft has been read: writing before then would put an empty one over it. */
+    var loaded by mutableStateOf(false)
         private set
     var sentCount by mutableIntStateOf(0)
         private set
@@ -97,17 +109,42 @@ class CommissionDesk(
         emphasis = ActEmphasis.Primary,
     )
 
+    /** Whether the commission can still change. While it is being sent, what goes is what was there. */
+    private val open: Boolean get() = sending == ConveyOfferPhase.Invite || sending == ConveyOfferPhase.Failure
+
     suspend fun load() {
-        val (draft, count) = withContext(io) { store.draft() to store.sent() }
-        if (commission == Commission()) commission = draft
-        sentCount = count
+        attempt { store.draft() }.onSuccess { commission = it }.onFailure { unsaved = it.reason() }
+        attempt { store.sent() }.onSuccess { sentCount = it }
+        loaded = true
     }
 
     fun edit(change: Commission.() -> Commission) {
+        if (!open) return
         commission = commission.change()
-        if (sending == ConveyOfferPhase.Failure) sending = ConveyOfferPhase.Invite
-        // One at a time, and always the latest: an older draft must not land on a newer one.
-        scope.launch { saving.withLock { attempt { store.save(commission) } } }
+        sending = ConveyOfferPhase.Invite
+        keep()
+    }
+
+    /** What belongs on the disk: the commission until it is sent, and nothing after. */
+    private val draft: Commission get() = if (sending == ConveyOfferPhase.Success) Commission() else commission
+
+    /**
+     * Puts [draft] on the disk. One at a time, and each reads the draft when its turn comes, so an older one never
+     * lands on a newer one. Leaving the screen does not stop it.
+     */
+    private fun keep() {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable) {
+                saving.withLock {
+                    val now = draft
+                    unsaved = attempt { store.save(now) }.exceptionOrNull()?.reason()
+                }
+            }
+        }
+    }
+
+    fun remove(wall: Wall) {
+        if (open) removal.destroy(wall.id)
     }
 
     fun edit(wall: Wall) = edit { copy(walls = walls.map { if (it.id == wall.id) wall else it }) }
@@ -121,14 +158,15 @@ class CommissionDesk(
         val proposal = commission
         sending = ConveyOfferPhase.Progress
         scope.launch {
-            val sent = attempt { store.send(proposal) }
-            if (sent == null) {
+            reference = attempt { store.send(proposal) }.getOrElse {
+                trouble = it.reason()
                 sending = ConveyOfferPhase.Failure
                 return@launch
             }
-            reference = sent
             sentCount++
             sending = ConveyOfferPhase.Success
+            // It is no longer a draft: coming back to it would be an offer to send it twice.
+            keep()
             // The proposal leaves for the sent count first; then the form folds into what it became.
             delay(SETTLE_MILLIS)
             receipt.seal("$${proposal.price} to ${proposal.client}")
@@ -138,19 +176,21 @@ class CommissionDesk(
     /** Takes the proposal back out of the outbox. If it has gone, the receipt says so and stands. */
     fun recall() {
         val taken = reference ?: return
+        // Asked once: a second press must not find it already taken and call that a failure.
+        reference = null
         scope.launch {
-            if (attempt { store.recall(taken) } == null) {
-                receipt.settle(trouble.orEmpty())
-            } else {
+            attempt { store.recall(taken) }.onSuccess {
                 sentCount--
                 again()
+            }.onFailure {
+                reference = taken
+                receipt.settle(it.reason())
             }
         }
     }
 
     fun startOver() {
         commission = Commission()
-        edit { this }
         again()
     }
 
@@ -158,17 +198,19 @@ class CommissionDesk(
         reference = null
         sending = ConveyOfferPhase.Invite
         receipt.reset()
+        keep()
     }
 
-    /** [work] off the main thread; null when it failed, with what went wrong in [trouble]. */
-    private suspend fun <T : Any> attempt(work: () -> T): T? = try {
-        withContext(io) { work() }.also { trouble = null }
+    /** [work] off the main thread. A failure is returned; being cancelled is not one. */
+    private suspend fun <T> attempt(work: () -> T): Result<T> = try {
+        Result.success(withContext(io) { work() })
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        trouble = e.message ?: "It did not go through"
-        null
+        Result.failure(e)
     }
+
+    private fun Throwable.reason(): String = message ?: "It did not go through"
 
     private companion object {
         const val SETTLE_MILLIS = 700L
@@ -199,7 +241,7 @@ fun CommissionScreen(store: CommissionStore, modifier: Modifier = Modifier, io: 
                 ConveyReceipt(
                     state = desk.receipt,
                     title = "Proposal",
-                    draftingContent = { Quote(desk) },
+                    draftingContent = { if (desk.loaded) Quote(desk) },
                     onReverse = desk::recall,
                 )
                 if (desk.receipt.phase != ConveyReceiptPhase.Drafting) {
@@ -231,6 +273,7 @@ private fun Quote(desk: CommissionDesk) {
         Button(add, "Add a wall", { desk.addWall() }, Modifier.conveyGateLocation(Walls)) { "Wall +" }
 
         Price(desk.quoted)
+        desk.unsaved?.let { Text("Not saved: $it", color = LocalConveyStyle.current.palette.error, fontSize = 13.sp) }
 
         Button(desk.send, "Send the proposal", { desk.sendProposal() }, phase = desk.sending) { phase ->
             when (phase) {
@@ -284,7 +327,7 @@ private fun WallRow(desk: CommissionDesk, wall: Wall) {
                 Text("×")
                 ConveyScrubField(wall.height, { desk.edit(wall.copy(height = it)) }, "Height", valueRange = 0.5f..20f, step = 0.5f, valuePerDp = 0.1f)
                 Text("m", Modifier.weight(1f))
-                Button(remove, "Remove the wall", { desk.removal.destroy(wall.id) }) { "Remove" }
+                Button(remove, "Remove the wall", { desk.remove(wall) }) { "Remove" }
             }
         }
     }
@@ -294,7 +337,7 @@ private fun WallRow(desk: CommissionDesk, wall: Wall) {
 private fun Price(quoted: Commission) {
     val ledger = rememberConveyLedgerState()
     LaunchedEffect(quoted) {
-        ledger.put(ConveyLedgerEntry("area", "${quoted.finish.label}, $${quoted.finish.rate} a square metre", "${quoted.area.toInt()} m²"))
+        ledger.put(ConveyLedgerEntry("area", "${quoted.finish.label}, $${quoted.finish.rate} a square metre", "${quoted.areaText} m²"))
         ledger.put(ConveyLedgerEntry("total", "Total", "$${quoted.price}", emphasized = true))
     }
     ConveyLedger(ledger)

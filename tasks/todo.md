@@ -30,7 +30,7 @@ Baseline: see the review section. Each item lands with regression tests and its 
 
 ## Review
 Run locally on Linux: `:convey:build` (desktop 1032, Android host 779, wasmJs in Chromium 779), `:hotswap:test` 23,
-`:dev-app:jvmTest` 5, `:android-dev-app:assembleDebug`. No failures. Desktop was 955 tests before.
+`:dev-app:jvmTest` 8, `:android-dev-app:assembleDebug`. No failures. Desktop was 955 tests before.
 
 - Building a real screen found what the unit tests had not: a field with no name for a screen reader, a selected
   segment that could not be read, an escort that stopped at the box around a field, and gates the audit called dead ends.
