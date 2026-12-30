@@ -120,7 +120,7 @@ map and public-API-level detail):
 
 - `ConveyGrammar` — the motion vocabulary contract (`ConveyMeaning` → `AnimationSpec`); every
   element's state motion should be driven through this, not a raw spec. Still outside it: `ConveyLife`,
-  the SVO physics, `ConveyFab`, `Modifier.conveyYield` and several archetypes (`ConveyBench`, `ConveyLedger`,
+  the SVO physics, `Modifier.conveyYield` and several archetypes (`ConveyBench`, `ConveyLedger`,
   `ConveyDelta`, `ConveyScope`, `ConveyStrata`, ...).
 - `ConveyStyle` — the customization levers (tone, shape family, density, motion speed,
   reduce-motion, palette, font family) as one value, provided via `ConveySystem(style = ...)` and read from
@@ -147,6 +147,14 @@ map and public-API-level detail):
   `Modifier.conveyGateLocation(ElementId)` (see `foundation/` below). `commonTest`'s `ConveyActTest`
   and `foundation/ConveyActOfferLogicTest` cover the mappings and the offer's gate and reversal
   decisions; `desktopTest`'s `ConveyActOfferTest` covers the composables.
+- `ConveyActMotion` — motion derived from the act: `ConveyGrammar.forAct(act, operationCount)` (every
+  meaning at the act's weight and practice, except `refuse`/`yield`/`tell`/`load`/`error`) and
+  `timingOf(verb)` (the grammar's own word for a verb, else what core's `Signature` calls for).
+  `ConveyOffer(act = ...)`, `ConveySeal`, `ConveyReversal(act = ...)`, `ConveyFuse` and `ConveyTether` apply it.
+  `foundation/ConveyActStage` + `Modifier.conveyActTarget` play what a succeeded act did, and
+  `ConveyEnter(act = ...)` grows what it opened. Tested in `ConveyActMotionTest` and
+  `ConveyActStageDesktopTest`; not judged on a screen. `ConveyDogEar`, `ConveyShoal`, `ConveyBaton` and
+  `ConveySummons` take acts too but still speak the plain grammar.
 - `ConveyWeight` — the canon's five-level emphasis outline (`Heroic`/`Primary`/`Secondary`/`Tertiary`/
   `Supporting`), matching convey-web's `weight.ts`: there is **no quota on any level but `Heroic`**
   (`emphasis.no-quota`), and a second visible `Heroic` demotes the whole outline one rung

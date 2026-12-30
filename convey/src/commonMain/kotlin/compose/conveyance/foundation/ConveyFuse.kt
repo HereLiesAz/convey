@@ -57,6 +57,7 @@ import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.forAct
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -410,6 +411,7 @@ fun ConveyFuse(
     val haptics = LocalHapticFeedback.current
     val phase = state.phase
     val burning = phase == ConveyFusePhase.Burning
+    val spoken = state.act?.let { grammar.forAct(it) } ?: grammar
 
     // The reverted fuse's unburnt length travelling back, and the seal drawing closed.
     val back = remember { Animatable(0f) }
@@ -420,13 +422,13 @@ fun ConveyFuse(
             ConveyFusePhase.Reverted -> {
                 shownAfterRevert = true
                 back.snapTo(state.revertedAtFraction)
-                back.animateTo(0f, grammar["navigate"])
+                back.animateTo(0f, spoken["navigate"])
                 shownAfterRevert = false
             }
             ConveyFusePhase.Committed -> {
                 if (policy != ConveyMotionPolicy.Rest) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 seal.snapTo(0f)
-                seal.animateTo(1f, grammar["confirm"])
+                seal.animateTo(1f, spoken["confirm"])
             }
             else -> {
                 seal.snapTo(0f)

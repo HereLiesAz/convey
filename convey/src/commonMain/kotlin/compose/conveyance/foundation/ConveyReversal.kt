@@ -28,6 +28,7 @@ import com.hereliesaz.conveyance.Consequence
 import com.hereliesaz.conveyance.Reversal
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.forAct
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -320,8 +321,9 @@ fun <T> ConveyReversal(
         "ConveyReversal(act = ${act.id}): only a reversible destruction (Act.destroy) leaves a residue; " +
             "${act.id} is a ${act.verb}${if (act.inverse == null) " with no inverse" else ""}."
     }
+    val spoken = remember(grammar, act.weight) { grammar.forAct(act) }
     ConveyReversalHost(
-        item, state, windowMillis, residueHeight, residueShape, grammar, modifier,
+        item, state, windowMillis, residueHeight, residueShape, spoken, modifier,
         context = ConveyReversalContext(act = act),
         undoLabel = undoLabel,
         residueContent = residueContent,

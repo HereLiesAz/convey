@@ -305,6 +305,9 @@ compose.conveyance
 │   │                        declares the weight) and a selected tile grows in place to fill the
 │   │                        surface.
 │   ├── ConveyMorphControl — A control that becomes a structurally different control on demand.
+│   ├── ConveyActStage     — Plays what an act did, from core's Signature: `Modifier.conveyActTarget`
+│   │                        marks where an act names, and on success a send or a creation travels
+│   │                        there from its offer (`ConveyEnter(act = ...)` grows what it opened).
 │   ├── ConveyEscort       — Replaces disabled controls: a ConveyGate knows where its blocking
 │   │                        condition lives, and a blocked ConveyEscorted performs a Refuse
 │   │                        shake (timed by the grammar's `refuse`, none under reduced

@@ -14,7 +14,7 @@ Baseline: see the review section. Each item lands with regression tests and its 
 - [x] Verify, then fix: MorphControl, Fab, Chip, Notice, Aperture, Delta, Avatar/Field loops, undrawn blocked reasons, SVO
 
 ## 2. Motion derived from the act
-- [ ] One derivation from verb, weight and reversibility; elements that take an `Act` use it
+- [x] One derivation from verb, weight and reversibility; elements that take an `Act` use it
 
 ## 3. The jobs check looks at behaviour
 - [ ] Credit is given for observed evidence; elements with no registration get one; the audit reads real jobs

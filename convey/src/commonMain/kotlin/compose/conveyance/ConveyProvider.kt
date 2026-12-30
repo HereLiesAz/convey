@@ -12,10 +12,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import compose.conveyance.foundation.ConveyActRegistry
+import compose.conveyance.foundation.ConveyActStageState
 import compose.conveyance.foundation.ConveyConstructRegistry
 import compose.conveyance.foundation.ConveyEscortRegistry
 import compose.conveyance.foundation.ConveyOriginRegistry
 import compose.conveyance.foundation.LocalConveyActRegistry
+import compose.conveyance.foundation.LocalConveyActStage
 import compose.conveyance.foundation.LocalConveyConstructRegistry
 import compose.conveyance.foundation.LocalConveyEscortRegistry
 import compose.conveyance.foundation.LocalConveyOriginRegistry
@@ -114,6 +116,7 @@ fun ConveySystem(
         }
     }
 
+    val stage = remember { ConveyActStageState() }
     // An app that already provides its own, to read the audit from, keeps it.
     val constructs = LocalConveyConstructRegistry.current ?: remember { ConveyConstructRegistry() }
 
@@ -127,6 +130,7 @@ fun ConveySystem(
         LocalConveyOriginRegistry provides origins,
         LocalConveyActRegistry provides acts,
         LocalConveyConstructRegistry provides constructs,
+        LocalConveyActStage provides stage,
         LocalConveyViolationHandler provides handler,
     ) {
         val inner: @Composable () -> Unit = {

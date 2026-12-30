@@ -53,6 +53,7 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyEscortIdentity
+import compose.conveyance.forAct
 import compose.conveyance.rememberConveyHaptics
 import compose.conveyance.tokens.ConveySize
 import kotlinx.coroutines.Job
@@ -167,7 +168,8 @@ fun ConveySeal(
     val holdMs = conveySealDurationMillis(act)
     val haptics = rememberConveyHaptics()
     val scope = rememberCoroutineScope()
-    val grammar = LocalConveyGrammar.current
+    val ambient = LocalConveyGrammar.current
+    val grammar = remember(ambient, act.weight, act.reversible) { ambient.forAct(act) }
     val style = LocalConveyStyle.current
     val palette = style.palette
     val shape = style.shape.control

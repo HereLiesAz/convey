@@ -1,6 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,10 +17,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.Verb
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyMotionPolicy
+import compose.conveyance.forAct
 import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.timingOf
 
 /**
  * `continuity.antecedent`: "Nothing appears from nowhere and nothing goes nowhere."
@@ -72,7 +77,39 @@ fun ConveyEnter(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val navigateSpec = grammar["navigate"]
+    ConveyEnterHost(key, registry, grammar["navigate"], modifier, content)
+}
+
+/** Whether what an act of [verb] opens grows out of the element that offered it. */
+internal fun conveyOpens(verb: Verb): Boolean = verb == Verb.Enter || verb == Verb.Reveal
+
+/**
+ * [ConveyEnter] for what [act] opened: its content grows out of the `ConveyOffer(act = ...)` that was
+ * pressed, which marks itself as the origin, on the act's own timing ([timingOf] its verb: `navigate`
+ * for an `Act.enter`, `reveal` for an `Act.reveal`) at its own weight. Any other act opens nothing and
+ * is refused with an [IllegalArgumentException].
+ */
+@Composable
+fun ConveyEnter(
+    act: Act,
+    registry: ConveyOriginRegistry = LocalConveyOriginRegistry.current,
+    grammar: ConveyGrammar = LocalConveyGrammar.current,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    require(conveyOpens(act.verb)) { "ConveyEnter(act = ${act.id}): a ${act.verb} opens nothing to enter." }
+    val spec = remember(grammar, act.verb, act.weight) { grammar.forAct(act).timingOf(act.verb) }
+    ConveyEnterHost(act.id, registry, spec, modifier, content)
+}
+
+@Composable
+private fun ConveyEnterHost(
+    key: Any,
+    registry: ConveyOriginRegistry,
+    navigateSpec: AnimationSpec<Float>,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
     val policy = rememberConveyMotionPolicy()
     val progress = remember { Animatable(0f) }
     // Keyed on [key] like the origin: one ConveyEnter reused for another destination (the same

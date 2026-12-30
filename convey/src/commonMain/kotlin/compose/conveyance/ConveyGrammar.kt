@@ -106,7 +106,7 @@ class ConveyGrammar private constructor(
     fun scaled(speed: Float): ConveyGrammar {
         require(speed > 0f) { "ConveyGrammar.scaled: speed must be positive, was $speed." }
         if (speed == 1f) return this
-        return remap { it.scaledBy(speed) }
+        return remap { _, spec -> spec.scaledBy(speed) }
     }
 
     /**
@@ -115,13 +115,13 @@ class ConveyGrammar private constructor(
      * only their duration is. The result deliberately has many meanings sharing one signature,
      * which [Builder.meaning] would refuse; it is derived, never declared.
      */
-    fun reduced(): ConveyGrammar = remap { snap() }
+    fun reduced(): ConveyGrammar = remap { _, _ -> snap() }
 
     // Builds the entries directly rather than through [Builder.meaning]: reducing motion makes every
     // meaning a snap on purpose, which the builder's one-signature-per-meaning rule would refuse.
-    private fun remap(transform: (AnimationSpec<Float>) -> AnimationSpec<Float>): ConveyGrammar {
+    internal fun remap(transform: (meaning: String, AnimationSpec<Float>) -> AnimationSpec<Float>): ConveyGrammar {
         val remapped = LinkedHashMap<String, GrammarEntry>()
-        entries.values.forEach { entry -> remapped[entry.meaning] = entry.copy(spec = transform(entry.spec)) }
+        entries.values.forEach { entry -> remapped[entry.meaning] = entry.copy(spec = transform(entry.meaning, entry.spec)) }
         return ConveyGrammar(remapped)
     }
 

@@ -5,6 +5,21 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ## Unreleased
 
+### Added
+
+- **Motion derived from the act.** `ConveyOffer(act = ...)`, `ConveySeal`, `ConveyReversal(act = ...)`,
+  `ConveyFuse` and `ConveyTether` speak the grammar at the act's own weight (`ConveyGrammar.forAct`): a
+  heavy act starts slower and does not overshoot. An offer also gets quicker with practice, down to the
+  floor its stakes allow; an irreversible heavy act never does. `refuse`, `yield`, `tell`, `load` and
+  `error` are the same on every act. **Offers of an act therefore move differently than in 0.9.0.**
+- `ConveyActStage` and `Modifier.conveyActTarget(ElementId)`: when an offer's phase becomes `Success`,
+  what the act did is played from its core `Signature`. A send fades into its destination, a creation
+  lands whole in its collection, an alteration shows where it changed; under `Rest` the target is
+  outlined and nothing travels. The commit is felt once, by weight.
+- `ConveyEnter(act = ...)`: what an `enter` or `reveal` opened grows out of the offer that was pressed.
+- `ConveyGrammar.timingOf(Verb)`: a verb's own meaning if the grammar declares one by its name
+  (`"send"`, `"create"`, ...), else the timing its signature calls for.
+
 ### Fixed
 
 - **Refusal.** Under reduced motion `ConveyStateController.refuse` showed `Refused` for 0 ms; it is now
