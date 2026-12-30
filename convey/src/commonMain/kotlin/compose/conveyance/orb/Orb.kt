@@ -293,9 +293,9 @@ private fun OrbDialogBox(state: OrbState, dialog: OrbDialog?, colors: OrbColors)
 }
 
 /**
- * The orb itself: two dots, draggable; a tap opens the panel (or the input), a double tap does the
- * same while the orb is faded, a long press runs [onLongPress]. With the prompt open it is a pill
- * holding the text input, the dots (or send, once there is text) at its anchored side: the same spot the
+ * The orb itself: its icon (two dots unless given another), draggable; a tap opens the panel (or the
+ * input), a double tap does the same while the orb is faded, a long press runs [onLongPress]. With the prompt open it is a pill
+ * holding the text input, the icon (or send, once there is text) at its anchored side: the same spot the
  * circle occupied.
  */
 @OptIn(ExperimentalFoundationApi::class)

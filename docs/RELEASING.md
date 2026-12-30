@@ -8,7 +8,7 @@ counts compilations and is not part of the artifact version.
 
 | Build | Version |
 |---|---|
-| Any local or CI build | the file's version with `-SNAPSHOT`, for example `0.6.0-SNAPSHOT` |
+| Any local or CI build | the file's version with `-SNAPSHOT`, for example `0.9.0-SNAPSHOT` |
 | JitPack | `-PconveyVersion=$VERSION`, the tag or commit JitPack is building (see `jitpack.yml`) |
 | `publish-packages.yml` | `-PconveyVersion=<tag without the leading v>`, after the workflow checks the tag equals the file's version |
 
@@ -17,7 +17,7 @@ counts compilations and is not part of the artifact version.
 ~~~
 # 1. set versionMajor/Minor/Patch in version.properties and merge it
 # 2. tag the merge commit with the same numbers
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.9.0 && git push origin v0.9.0
 ~~~
 
 The tags so far have no `v` (`0.9.0`, `0.8.16`), so they do not match `publish-packages.yml`'s `v*`

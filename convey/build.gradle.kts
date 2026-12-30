@@ -14,8 +14,8 @@ plugins {
 
 // GitHub wikis render Markdown (via Gollum), not a static HTML site with its own CSS/JS assets --
 // Dokka's default output. This registers GitHub-Flavored-Markdown as an additional Dokka output
-// format (`dokkaGenerateMarkdown`) so the API reference can be pushed straight into the wiki repo
-// (see .github/workflows/publish-docs.yml). HTML output (`dokkaGenerateHtml`) is untouched.
+// format (`dokkaGenerateMarkdown`) for a wiki repo; no workflow here publishes it. HTML output
+// (`dokkaGenerateHtml`) is untouched.
 @OptIn(InternalDokkaGradlePluginApi::class)
 abstract class DokkaMarkdownPlugin : DokkaFormatPlugin(formatName = "markdown") {
     override fun DokkaFormatPlugin.DokkaFormatPluginContext.configure() {

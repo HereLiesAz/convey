@@ -44,9 +44,9 @@
 > of this implementation. Nor is **selectional-restriction-based syntactic coercion**
 > (§"Selectional Restrictions and Syntactic Coercion") implemented — see
 > `ConveyKineticSentence`'s own doc comment for why (no parser; every verb classifies from its own
-> WordNet/VerbNet senses in isolation, never from its surrounding syntactic frame). Nor is the
+> WordNet/VerbNet senses in isolation, never from its surrounding syntactic frame). The
 > report's **static topographical/concrete-poetry layout**
-> (§"Static Topographical Alignment and Concrete Poetry") **is** now implemented — generalized
+> (§"Static Topographical Alignment and Concrete Poetry") **is** implemented — generalized
 > past the report's one worked example (a downward staircase for descent verbs) into an actual
 > procedural generator:
 > [`ConveyTopographicalLayout`](../src/commonMain/kotlin/compose/conveyance/foundation/ConveyTopographicalLayout.kt)

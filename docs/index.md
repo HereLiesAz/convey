@@ -15,7 +15,7 @@ A Compose Multiplatform design system built on the
   which components follow it, and how sliders take turns wiggling.
 - [Menu icons, rail and nesting](MENU.md): `ConveyMenu`'s item and trigger icons, the icon rail,
   and per-item expand or drill nesting.
-- [Palette overrides](PALETTE.md): `ConveyPalette`, recolouring the core elements, and which ones it does not reach yet.
+- [Palette overrides](PALETTE.md): `ConveyPalette`, recolouring the elements and the orb, and the few fills that stay fixed.
 - [Masked entry](MASKED-FIELD.md): `ConveyField(masked = true)`, the last-character reveal, the
   show/hide control and the secret-entry hygiene.
 - [Changelog](../CHANGELOG.md): what each release changed, including source-incompatible changes.
@@ -32,7 +32,7 @@ A Compose Multiplatform design system built on the
 Pre-1.0. The compatibility statement is in [Releasing and versions](RELEASING.md); which tags of
 the three repositories pair with which is in the canon's
 [`docs/COMPATIBILITY.md`](https://github.com/HereLiesAz/Conveyance/blob/main/docs/COMPATIBILITY.md).
-Accessibility is only partly delivered (semantics are tested for a few components, headless, on
-desktop only): per-component status is in
+Accessibility is only partly delivered (semantics are tested headless, on desktop only, never with a
+real screen reader): per-component status is in
 [LIBRARY.md](../convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md), which is the
 authority; this page does not repeat it.

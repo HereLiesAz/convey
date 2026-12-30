@@ -299,6 +299,7 @@ compose.conveyance
 │                            enforceHierarchy, strict, onViolation, motionPolicy and style. A
 │                            deprecated overload still accepts maxPrimaryWeight and ignores it:
 │                            there is no Primary quota (`emphasis.no-quota`).
+├── ConveyViolationException — Thrown, after reporting, only under `ConveySystem(strict = true)`.
 │
 ├── foundation/
 │   ├── ConveyState        — The nine states every element speaks (Rest, Pressed, Focused,
@@ -306,7 +307,8 @@ compose.conveyance
 │   │                        (words per state) and ConveyStateController (drives the transient ones).
 │   ├── ConveyStateMotion  — Modifier.conveyStateMotion / conveyFocusRing: the engine that moves an
 │   │                        element the way its state says, using only grammar meanings.
-│   ├── ConveyStateHost    — Single element across multiple states.
+│   ├── ConveyStateHost    — Single element across multiple states. The same file has
+│   │                        ConveySubmitButton (idle/loading/success/error in one button).
 │   ├── ConveyFab          — The morphing FAB: grows to contain its actions instead of spawning a
 │   │                        sheet. The Manifesto's canonical one-element example.
 │   ├── ConveyConstruct    — Purpose declaration and surface auditing.
@@ -611,7 +613,8 @@ compose.conveyance
 │   │  place (trailing-edge fill, see ConveyYield), Refused shakes once. Parameter order:
 │   │  required inputs, then `modifier, state, labels, style, grammar`, then callbacks/slots.
 │   ├── ConveyField        — A text field. The label is one element that travels up on focus or
-│   │                        value; Blocked leans to its gate and says why; Yielding is async
+│   │                        value; the keyboard action is Done unless `keyboardOptions` names
+│   │                        another, and calls `onSubmit`; Blocked leans to its gate and says why; Yielding is async
 │   │                        validation (the bar under the field fills and breathes); Settled
 │   │                        shows a check; Refused shakes and keeps the reason in place.
 │   │                        `masked = true` makes it a secret-entry field: mask glyphs
@@ -644,7 +647,8 @@ compose.conveyance
 │   ├── ConveyHold         — Replaces the "Are you sure?" dialog: confirm by holding for
 │   │                        `holdMillis`. The fill is driven by real elapsed time; releasing early
 │   │                        springs back and calls `onCancel`; completing calls `onConfirm` once.
-│   │                        A screen reader's action starts the same hold and can let go of it.
+│   │                        A screen reader's action starts the same hold and can let go of it
+│   │                        (named by `stopActionLabel`, default "Stop").
 │   │                        Settled shrinks to a check, Residue leaves an Undo (`onUndo`).
 │   ├── ConveyRail         — Numbered steps for a flow. The current step unfolds its name,
 │   │                        completed steps tick (one overshoot each, the line between them
@@ -692,15 +696,21 @@ compose.conveyance
 │   and render the nine states in place: a Blocked chip, switch, card or row leans toward its gate
 │   and says why, Yielding fills (chip, card, row) or stretches the thumb (switch), Refused
 │   shakes once. Per-element state logic lives in internal functions covered by commonTest.
-│   desktopTest checks the Compose UI semantics of ConveyOffer, ConveyChip, ConveySwitch,
-│   ConveySegmentedControl and ConveyBadge, and drives ConveySlider, ConveyMenu and a masked
-│   ConveyField. ConveyChoice, ConveyStepper, ConveyHold, ConveyRail, ConveyDisclosure, ConveySheet,
-│   ConveyListItem and ConveyAvatar have none; ConveyTabs, ConveyNotice and ConveyTell are checked
-│   only for their jobs, ConveyCard only for its resolved weight.
+│   Each of the twelve stateful elements and the eight evolved ones has desktop UI tests in
+│   convey/src/desktopTest, and ConveyJobAuditDesktopTest holds their job claims against what
+│   they publish. None has been judged with a real screen reader.
+│
+│   Expressive (M3 Expressive shapes; colours from the style palette by *resolved* weight):
+│   ├── ConveyExpressiveBadge / ConveyExpressiveCompoundBadge / ConveyExpressiveTile — a label in a
+│   │                        named `ConveyExpressiveShape` polygon (`shapeName`); badge and tile
+│   │                        take an optional `onClick`, the tile a `subtitle`.
+│   └── ConveyExpressiveOffer — ConveyOffer whose shape follows the phase (`restShapeName`,
+│                            `busyShapeName`, `resolvedShapeName`).
 │
 └── tokens/
     ├── ConveyMotion       — Spring presets named for what they communicate.
     ├── ConveyShape        — Corner radius tokens named for what they signal.
+    ├── ConveyExpressiveShape — The 35 M3 Expressive `MaterialShapes` polygons; `byName`, `shapeOf`.
     ├── ConveyColor        — Semantic role-based color system.
     ├── ConveySize         — Proportional spacing and component sizes.
     ├── ConveyType         — The library's own typeface, Azrienoch (a variable font with wght/
@@ -715,8 +725,8 @@ compose.conveyance
 ## What this library will not do
 
 - Choose your brand colors. `ConveyColor` ships a reference palette (the Material 3 baseline dark
-  scheme) as a vocabulary of roles, and components default to it; map your own palette onto those
-  roles.
+  scheme) as a vocabulary of roles, and `ConveyStyle.palette` defaults to it; override the roles
+  with `ConveyPalette.copy` ([docs/PALETTE.md](../../../../../../../docs/PALETTE.md)).
 - Replace your typography system wholesale. Everything that draws text takes your own
   `TextStyle`, with two exceptions that do choose a face: `ConveyDesign`/`ConveyDesignPage` and
   `ConveyBody` render in Azrienoch (`ConveyType`), because their weight and condensation come
@@ -740,6 +750,24 @@ The library has no action table: the host decides which buttons are pertinent no
 `OrbButton.id` back to its own action. Its colours come from the style's palette (`orbColors()`);
 `orbMaterialColors()` reads the surrounding Material theme instead, for a host that has no Convey style.
 
+~~~kotlin
+OrbShell(
+    state = rememberOrbState(),
+    sheetClearance = 0.dp,      // room to keep clear above a sheet
+    atFullHeight = false,       // the sheet is at full height
+    actions = listOf(OrbButton("save", "Save", ConveyWeight.Heroic, OrbIcon.Vector(saveIcon))),
+    onAction = { button -> handle(button.id) },
+    onSubmitPrompt = { text -> send(text) },
+)
+~~~
+
+Also on `OrbShell`: `prompt` and `promptLongPress` buttons, `promptHint`, `face` (what the orb wears instead of the
+dots) and `dialog = OrbDialog(width, height, content = { close -> })`, a host panel above or below the orb, shown
+once `state.openDialog()` has opened it. `onDrop` is called once per completed user drag (not on cancellation or
+layout changes). `promptText`/`onPromptTextChange` let the host own the draft; submitting does not erase it.
+`OrbButton` also takes `longPress`, `destructive` and `caption`. An `OrbIcon` is `Vector(image)` or `Draw(content)`
+(`Draw.keyed(key, content)` where the lambda is rebuilt on recomposition); `OrbIcons` has `Dots` and `DottedSquare`.
+
 **The icon.** `OrbShell(icon = ...)` puts any `OrbIcon` in the middle; `fillOpacity` thins the orb's own fill and
 leaves its rim, icon and buttons solid. `Modifier.orbBackdrop(state, icon)` marks content that names an icon: while
 the orb's centre is over it the orb wears that one (the smallest such region wins), else `icon`, else `face`, else two
@@ -751,7 +779,8 @@ one colour, the icon's average; its own colours and detail arrive as it lands. U
 
 The orb also moves without a drag (arrow keys, and "Move" actions for assistive technology), closes on Escape and the
 platform back gesture, takes the style's typeface, and keeps its drop point across recreation with `rememberOrbState()`.
-Pure placement math is tested in `desktopTest` (`OrbPlacementTest`), the shell in `OrbShellDesktopTest`; the composables
+Pure placement math is tested in `desktopTest` (`OrbPlacementTest`), the shell in `OrbShellDesktopTest` and the icon in
+`OrbIconDesktopTest`; the composables
 have not been run on a device.
 
 ## Compliance
@@ -771,5 +800,3 @@ and the rules are cited by the ids in
 - [ ] The grammar has 11 or fewer meanings (`ConveyGrammar.MAX_RECOMMENDED_MEANINGS`; `audit()` warns past it)
 
 If any of these are false, the surface is not finished.
-
-The orb shell also accepts `onDrop`, called once on completed user drags (not cancellation or layout changes). Optional `promptText` and `onPromptTextChange` let the host own the expanded input draft; submitting does not erase a host-owned draft. Hosts can use this for a local review rather than sending a prompt.

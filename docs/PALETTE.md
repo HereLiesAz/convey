@@ -27,7 +27,8 @@ Any element's own `style` parameter takes the same value, so one element can be 
 
 The core elements in `compose.conveyance.foundation` (sheet, field, notice, hold, card, chip, switch,
 stepper, slider, tabs, rail, navigation bar, top bar, menu, choice, segmented control, avatar,
-badge, disclosure, list item, offer, fab, and the expressive badge, compound badge, tile and offer) draw their fills, content and rings from
+badge, disclosure, list item, offer, fab, and the expressive badge, compound badge, tile and offer) and the
+archetype elements (pleat, bench, thread, baton, tug, sieve, ledger, seal, receipt and the rest) draw their fills, content and rings from
 `style.palette`, and so does the keyboard focus ring of `Modifier.conveyPress`. A component's
 own colour parameters (`color`, `selectedColor`, `checkedTrackColor`, ...) default to the palette
 role they always meant, and an explicit colour still wins.
@@ -36,7 +37,8 @@ The orb reads it too (`orbColors()`: surface, on-surface, on-surface-variant, ou
 amber unless passed). An orb dropped into an existing Material app takes that app's colours with
 `colors = orbMaterialColors()`.
 
-**Not covered.** Three fills are not palette roles and keep fixed defaults, each overridable by its
+**Not covered.** The fuse, shoal, summons, tether, aperture and understudy take their ink from Material's
+`LocalContentColor`, not the palette; the scrub field's and slider's handles take `style.tone`. Three fills are not palette roles and keep fixed defaults, each overridable by its
 own parameter: the press ripple and long-press progress (translucent white), and the aperture's blades
 (`bladeColor`).
 

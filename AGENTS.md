@@ -25,7 +25,7 @@ typography and physics.
 
 Everything relevant is under `convey/`, plus the three dev modules (`dev-app`, `android-dev-app`,
 `hotswap`) and the source folder the two apps share (`dev-gallery`), `docs/` (published as the GitHub Pages site by `.github/workflows/jekyll-gh-pages.yml`)
-and the build files. An earlier React 19 + Vite + Tailwind scaffold ("figma-make-app"), the
+the build files, and the font's pin, fetch script and vendored release (`fonts/`, `scripts/`, `vendor/`). An earlier React 19 + Vite + Tailwind scaffold ("figma-make-app"), the
 Azrienoch UFO design masters (229 MB), and tool captures (`.figma/`, `.playwright-mcp/`) were
 removed from the tree; they were never part of the library. The masters live in
 [HereLiesAz/Azrienoch](https://github.com/HereLiesAz/Azrienoch); `fonts/README.md` says so, and
@@ -74,7 +74,7 @@ From the repo root:
 - `.github/workflows/build.yml` runs on every pull request and push to `main`: JDK 21, the Android
   SDK packages above, `:convey:desktopTest`, `:convey:build` (with the wasmJs browser tests when the
   runner has Chrome or Chromium, skipped by name and reported in the step summary when it has
-  none), `:hotswap:test`, and compiles both dev apps. Treat that workflow as the source of truth for
+  none), `:hotswap:test`, `:dev-app:jvmTest`, and assembles the Android dev app. Treat that workflow as the source of truth for
   what CI runs. Its last step calls `HereLiesAz/workflows`' `ci-report` action, which is what
   declares it as this repository's own CI to the central workflow sync (a workflow file the
   central registry does not know is otherwise refused, and the whole sync fails).
@@ -101,16 +101,16 @@ From the repo root:
   This build uses Kotlin 2.5.0, which reads klibs from older compilers; a klib from a newer Kotlin than this one would not link on wasmJs
   or iOS, so keep the pins together. Core 0.7.0 on JitPack does carry iOS klibs
   (`docs/RELEASING.md`, "The conveyance-core dependency"). The JitPack coordinate resolves and
-  every Linux target compiles against it in CI (run 47179267856); it has not been resolved
-  locally where this was written (no access to JitPack or Google Maven).
+  every Linux target compiles against it in CI (run 47179267856); it also resolved and built
+  in a cloud container (2026-12-30).
 - The artifact version is read from `version.properties` by `convey/build.gradle.kts`
   (`-PconveyVersion=` overrides it for a release); `docs/RELEASING.md` has the process, the
   coordinates, and the licence packaging.
 
 ## Module shape
 
-Top-level source files in `convey/src/commonMain/kotlin/compose/conveyance/` (a `foundation/`,
-`internal/`, and `tokens/` subpackage hold the rest — see
+Top-level source files in `convey/src/commonMain/kotlin/compose/conveyance/` (the `foundation/`,
+`orb/`, `internal/`, and `tokens/` subpackages hold the rest — see
 [`LIBRARY.md`](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md) for the full package
 map and public-API-level detail):
 
@@ -171,7 +171,8 @@ map and public-API-level detail):
   leaves; `ConveyCard`/`ConveyListItem`/`ConveyTopBar` keep their weight claims for compatibility
   and present resolved the same way. No component draws anything from the level (emphasis is not
   colour or size), with one exception: `ConveyExpressiveOffer`'s default colours are
-  `ConveyColor.containerFor` of the *resolved* weight, so it repaints one rung down while a second
+  the style palette's container and content for the *resolved* weight (the default palette's are
+  `ConveyColor.containerFor`), so it repaints one rung down while a second
   Heroic is on screen (`ConveyKnownBugsDesktopTest` reads the pixel). The expressive badges/tile
   (`ConveyExpressiveBadge`, `ConveyExpressiveCompoundBadge`, `ConveyExpressiveTile`) now claim
   their `weight` as `ConveyCard` does and colour from the resolved level, so they repaint one rung
@@ -498,7 +499,7 @@ by swapping the order to `.clip(shape).drawBehind { drawRect(color) }` (the same
 an actual circle/cookie9Sided/heart shape morph rather than a plain rectangle. All five new
 composables are wired into both dev galleries and visually verified the same way.
 `ConveyTypeAxis` ranges are the font's own: `wght` 100-900, `wdth` 0-100 (0 is the monospaced setting; `ConveyDesign`'s condensation floor stays 75), `SERF` 0 sans to 100 slab (the sans/serif choice, one file); `ConveyTypePreset` names every weight Thin to Black plus `Condensed`, `Mono`, `Sans` and `Slab`.
-The shipped font is the Azrienoch release pinned in `fonts/azrienoch.pin.json` (v1.3.1, size and SHA-256 per asset, published by the central registry from HereLiesAz/azrienoch); `scripts/vendor-azrienoch.mjs` verifies it into `vendor/azrienoch` (kept out of LFS by `.gitattributes`), `.github/workflows/vendor-azrienoch.yml` is HereLiesAz/workflows' reviewed caller, and `ConveyFontPinTest` fails unless the Compose resource and the vendored files hash to the pin (written where Gradle could not run; CI's `:convey:desktopTest` is its first run).
+The shipped font is the Azrienoch release pinned in `fonts/azrienoch.pin.json` (v1.3.1, size and SHA-256 per asset, published by the central registry from HereLiesAz/azrienoch); `scripts/vendor-azrienoch.mjs` verifies it into `vendor/azrienoch` (kept out of LFS by `.gitattributes`), `.github/workflows/vendor-azrienoch.yml` is HereLiesAz/workflows' reviewed caller, and `ConveyFontPinTest` fails unless the Compose resource and the vendored files hash to the pin.
 `ConveyType` is this library's official typeface — [Azrienoch](https://github.com/HereLiesAz/Azrienoch),
 a multiplex variable font (SIL OFL 1.1) exposing `wght`/`wdth`/`SERF`/`GRAD` as one family
 instead of a family per weight or style; the compiled font ships as a Compose resource
