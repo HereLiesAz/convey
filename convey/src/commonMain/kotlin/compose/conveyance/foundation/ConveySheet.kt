@@ -1,6 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -36,6 +40,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,6 +62,7 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.ConveySize
+import kotlin.math.roundToInt
 
 /**
  * A surface that grows out of the control that asked for it, and goes back into it. It replaces
@@ -78,9 +84,11 @@ import compose.conveyance.tokens.ConveySize
  *   edge (`yield`) and dismissal is refused the same way.
  * - [ConveyState.Refused] shakes once (`refuse`) and prints [ConveyLabels.refused].
  *
- * The spec for this element shows no Residue (no undo trace left behind by a dismissal), so none
- * is implemented here. Wrap whatever the sheet edits in [ConveyReversal] if its discard should
- * be recoverable.
+ * - [ConveyState.Residue] while closed, with [onUndo] given, means leaving it threw something away:
+ *   once the sheet has gone back into its origin, an Undo ([ConveyLabels.residue]) unfolds there
+ *   (`reveal`), beside the control named by [originKey] rather than over it. The sheet does not know what
+ *   was in it, so the caller keeps that, brings it back in [onUndo] (usually by opening the sheet
+ *   again), and decides how long the offer stands by leaving Residue. Without [onUndo] nothing is left.
  *
  * ```kotlin
  * var open by remember { mutableStateOf(false) }
@@ -108,7 +116,8 @@ import compose.conveyance.tokens.ConveySize
  *
  * **Verification.** Compiled for desktop and the pure rules (reveal radius, origin, dismissal
  * decision, state description) are unit tested. The circle reveal has not been looked at on a
- * display.
+ * display. Opening, dismissal, refusal and the Undo are driven headlessly on desktop
+ * (`ConveySheetDesktopTest`).
  *
  * @param open Whether the sheet is open. Owned by the caller.
  * @param title The sheet's heading, and the title of its accessibility pane.
@@ -117,7 +126,8 @@ import compose.conveyance.tokens.ConveySize
  * @param modifier Applied to the outermost chain. The sheet fills the space it is given.
  * @param state The state to render. Owned by the caller, see [ConveyStateController].
  * @param labels Words for the states. [ConveyLabels.blocked], [ConveyLabels.refused],
- *   [ConveyLabels.yielding] and [ConveyLabels.settled] are printed under the title.
+ *   [ConveyLabels.yielding] and [ConveyLabels.settled] are printed under the title;
+ *   [ConveyLabels.residue] is the Undo's text ("Closed. Undo" if null).
  * @param style Shape (`shape.surface` corners) and tone (nothing here: the sheet is the inverse
  *   of the surface so it reads against any tone). Density does not change this element.
  * @param grammar Motion vocabulary. Uses `navigate`, `dismiss`, `reveal`, `yield`, `refuse`, `morph`.
@@ -127,6 +137,8 @@ import compose.conveyance.tokens.ConveySize
  * @param originRegistry Where [originKey] is looked up.
  * @param onBlockedDismiss Called when a dismissal is attempted while Blocked or Yielding. This is
  *   where the caller answers with [ConveyStateController.refuse].
+ * @param onUndo If set, an Undo is offered where the sheet went while it is closed and [state] is
+ *   [ConveyState.Residue], and this is called when it is pressed.
  * @param actions The row of actions at the bottom, end-aligned. The third thing to arrive.
  * @param content The body. The second thing to arrive.
  */
@@ -145,6 +157,7 @@ fun ConveySheet(
     originRegistry: ConveyOriginRegistry = LocalConveyOriginRegistry.current,
     onBlockedDismiss: () -> Unit = {},
     actions: (@Composable RowScope.() -> Unit)? = null,
+    onUndo: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
@@ -160,7 +173,37 @@ fun ConveySheet(
         if (open) runCatching { focusRequester.requestFocus() }
     }
 
-    if (!visible) return
+    val left by animateFloatAsState(
+        if (!visible && state == ConveyState.Residue && onUndo != null) 1f else 0f,
+        grammar["reveal"],
+        label = "ConveySheet.residue",
+    )
+
+    if (!visible) {
+        if (onUndo != null && (state == ConveyState.Residue || left > 0f)) {
+            Box(
+                modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { geometry.bounds = it.boundsInRoot() }
+                    .conveySheetResidue(origin) {
+                        val sheet = geometry.bounds ?: return@conveySheetResidue null
+                        originKey?.let { originRegistry.boundsFor(it) }?.translate(-sheet.topLeft)
+                    },
+            ) {
+                Box(Modifier.clip(style.shape.control).background(style.palette.inverseSurface)) {
+                    HoldUndo(
+                        text = labels.residue ?: DEFAULT_SHEET_UNDO,
+                        reveal = left,
+                        shape = style.shape.control,
+                        onUndo = onUndo,
+                        grammar = grammar,
+                        ink = style.palette.inverseOnSurface,
+                    )
+                }
+            }
+        }
+        return
+    }
 
     val handleDismiss = {
         when (conveySheetDismissAction(state)) {
@@ -267,7 +310,25 @@ private fun Modifier.conveySheetArrival(overall: Float, index: Int, count: Int):
 }
 
 private class ConveySheetGeometry {
-    var bounds: Rect? = null
+    // Snapshot state, so what is left behind is placed again once the sheet's own place is known.
+    var bounds: Rect? by mutableStateOf(null)
+}
+
+private const val DEFAULT_SHEET_UNDO = "Closed. Undo"
+
+/** Fills the sheet's place with nothing but its one child, put where the sheet went. */
+private fun Modifier.conveySheetResidue(origin: Offset, anchor: () -> Rect?): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val size = Size(
+        (if (constraints.hasBoundedWidth) constraints.maxWidth else placeable.width).toFloat(),
+        (if (constraints.hasBoundedHeight) constraints.maxHeight else placeable.height).toFloat(),
+    )
+    layout(size.width.toInt(), size.height.toInt()) {
+        val at = conveySheetResiduePx(
+            size, Size(placeable.width.toFloat(), placeable.height.toFloat()), origin, anchor(), ConveySize.Small.toPx(),
+        )
+        placeable.place(at.x.roundToInt(), at.y.roundToInt())
+    }
 }
 
 /** A circle as a clip: the sheet's reveal, regenerated on every frame the progress changes. */
@@ -308,6 +369,25 @@ internal fun conveySheetOriginPx(size: Size, fraction: Offset, anchorCentre: Off
     } else {
         Offset(size.width * fraction.x, size.height * fraction.y)
     }
+
+/**
+ * The top-left of what a closed sheet leaves behind, [residue] big, in a sheet of [size]: centred on
+ * [fraction] of it, or, when the control it came from is known ([anchor], in the sheet's own pixels),
+ * [gap] above that control so the control can still be pressed, below it if there is no room above.
+ * Kept inside the sheet's place either way.
+ */
+internal fun conveySheetResiduePx(size: Size, residue: Size, fraction: Offset, anchor: Rect?, gap: Float): Offset {
+    val centreX = anchor?.center?.x ?: (size.width * fraction.x)
+    val top = when {
+        anchor == null -> size.height * fraction.y - residue.height / 2f
+        anchor.top - gap - residue.height >= 0f -> anchor.top - gap - residue.height
+        else -> anchor.bottom + gap
+    }
+    return Offset(
+        (centreX - residue.width / 2f).coerceIn(0f, (size.width - residue.width).coerceAtLeast(0f)),
+        top.coerceIn(0f, (size.height - residue.height).coerceAtLeast(0f)),
+    )
+}
 
 /** The sheet's `stateDescription`: "open", or the reason for Blocked, Refused and Yielding. */
 internal fun conveySheetStateDescription(state: ConveyState, labels: ConveyLabels): String = when (state) {

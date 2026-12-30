@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -116,18 +117,20 @@ import kotlin.math.roundToInt
  * `holdPressDecision`).
  *
  * **Input and accessibility.** Pointer: press and hold; moving off the button or a cancelled
- * gesture counts as a release. Keyboard: hold Enter or Space (key repeat is ignored). A screen
- * reader or switch cannot "hold", so the node also exposes a long-click action named
- * [confirmActionLabel] that performs the act directly: that is a deliberate, announced action
- * rather than a tap, and the one place the hold time is skipped. The node is a [Role.Button] whose
- * `stateDescription` carries the Blocked/Refused reason, or "Done" once settled, as a polite live
- * region. The Undo button is its own node with a live region.
+ * gesture counts as a release. Keyboard: hold Enter or Space (key repeat is ignored); losing focus
+ * with the key down is a release too. A screen reader or switch cannot "hold", so the node also
+ * exposes a long-click action named [confirmActionLabel] that starts the hold, which then runs by
+ * itself for the same [holdMillis]; while it runs the action is named [stopActionLabel] and lets go.
+ * Whoever is asking gets the same time to change their mind, as with [ConveySeal]. The node is a
+ * [Role.Button] whose `stateDescription` carries the Blocked/Refused reason, "Holding" while a hold
+ * runs, or "Done" once settled, as a polite live region. The Undo button is its own node with a live
+ * region.
  *
- * **Verification.** Compiled for desktop and the pure logic is unit-tested. The pointer and key
- * hold loop, the motion and the semantics have not been exercised in a Compose UI test or looked
- * at on a screen.
+ * **Verification.** The pure logic is unit-tested and the pointer, key and accessibility paths are
+ * driven headlessly on desktop (`ConveyHoldDesktopTest`). The motion has not been looked at on a
+ * screen, nor the semantics tried with a real screen reader.
  *
- * @param onConfirm Called once when a hold completes (or the long-click action is used).
+ * @param onConfirm Called once when a hold completes, however it was started.
  * @param modifier Applied to the row that holds the button and its Undo.
  * @param state The state to render. Rest/Focused/Selected accept a hold; Blocked refuses; Yielding,
  *   Refused and Settled ignore presses; Residue shows the Undo.
@@ -146,7 +149,8 @@ import kotlin.math.roundToInt
  * @param onRefused Called when the button is pressed while [ConveyState.Blocked].
  * @param onUndo If set, an Undo is offered while the state is [ConveyState.Residue] and this is called
  *   when it is pressed.
- * @param confirmActionLabel The accessibility name of the action that confirms without holding.
+ * @param confirmActionLabel The accessibility name of the action that starts a hold without a finger or key.
+ * @param stopActionLabel The accessibility name of the action that lets go of a hold in progress.
  */
 @Composable
 fun ConveyHold(
@@ -163,6 +167,7 @@ fun ConveyHold(
     onRefused: () -> Unit = {},
     onUndo: (() -> Unit)? = null,
     confirmActionLabel: String = "Confirm",
+    stopActionLabel: String = "Stop",
 ) {
     require(holdMillis > 0L) { "ConveyHold: holdMillis must be positive, was $holdMillis." }
 
@@ -218,7 +223,8 @@ fun ConveyHold(
 
     val buttonWidth = (lerp(width.value, height.value, shrink) * (1f - gone.coerceIn(0f, 1f))).coerceAtLeast(0f)
     val actionName = holdActionName(labels)
-    val status = holdStatus(state, labels)
+    val holding = shown == ConveyState.Pressed
+    val status = if (holding) HOLDING else holdStatus(state, labels)
 
     Row(
         modifier = modifier.conveyEmploymentOf(
@@ -265,6 +271,13 @@ fun ConveyHold(
                             else -> false
                         }
                     }
+                    .onFocusChanged {
+                        // The key's release goes wherever focus went, so a hold must not run on without it.
+                        if (!it.isFocused && runner.keyHeld) {
+                            runner.keyHeld = false
+                            runner.release()
+                        }
+                    }
                     .conveyFocusRing(shape, style.palette.onSurface, grammar)
                     .focusable()
                     .clearAndSetSemantics {
@@ -272,18 +285,13 @@ fun ConveyHold(
                         contentDescription = actionName
                         if (status != null) stateDescription = status
                         liveRegion = LiveRegionMode.Polite
-                        onLongClick(label = confirmActionLabel) {
-                            when (holdPressDecision(state)) {
-                                HoldPress.Begin -> {
-                                    onConfirm()
-                                    true
-                                }
-                                HoldPress.Refuse -> {
-                                    onRefused()
-                                    true
-                                }
-                                HoldPress.Ignore -> false
+                        onLongClick(label = if (holding) stopActionLabel else confirmActionLabel) {
+                            when {
+                                holding -> runner.release()
+                                holdPressDecision(state) == HoldPress.Ignore -> return@onLongClick false
+                                else -> press()
                             }
+                            true
                         }
                     },
                 contentAlignment = Alignment.Center,
@@ -424,6 +432,7 @@ internal class ConveyHoldTimer(val holdMillis: Long) {
 private const val DEFAULT_HOLD_ACT = "Confirm"
 private const val DEFAULT_HOLD_SETTLED = "Done"
 private const val DEFAULT_HOLD_UNDO = "Done. Undo"
+private const val HOLDING = "Holding"
 
 /** The act's name, for assistive technology. */
 internal fun holdActionName(labels: ConveyLabels): String = labels.rest ?: DEFAULT_HOLD_ACT
@@ -572,8 +581,9 @@ private fun HoldCheck(progress: Float, color: Color) {
     }
 }
 
+/** The words that take an act back, unfolding where it happened. [ConveySheet] leaves the same ones behind. */
 @Composable
-private fun HoldUndo(
+internal fun HoldUndo(
     text: String,
     reveal: Float,
     shape: Shape,

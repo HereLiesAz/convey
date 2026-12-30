@@ -85,11 +85,10 @@ data class ConveyTabItem(
  * Tabs: one indicator and one view, so direction is never in doubt. This replaces a tab strip
  * whose unavailable tabs are greyed out and dead, and a panel swap that cuts instead of travelling.
  *
- * - The selected indicator is one persistent element. It morphs from tab to tab (the grammar's
- *   `morph` meaning: one thing became another place), rather than a highlight appearing on the
- *   new tab and vanishing from the old one.
- * - The panels sit side by side and slide with the indicator (the `navigate` meaning: you moved
- *   somewhere), so the person always sees which way the view went.
+ * - The selected indicator is one persistent element that travels from tab to tab, rather than a
+ *   highlight appearing on the new tab and vanishing from the old one.
+ * - The panels sit side by side and slide with it. Both are the one `navigate` (you moved
+ *   somewhere), so they never part and the person always sees which way the view went.
  * - A tab that is not available yet ([ConveyTabItem.blockedReason]) is *Blocked*, not disabled.
  *   While the caller hands `state = ConveyState.Blocked`, the indicator and the view lean toward
  *   that tab (the pull); `state = ConveyState.Refused` shakes the view once (the `refuse`
@@ -194,10 +193,9 @@ fun ConveyTabs(
     val why = tabsWhy(tabs, target, labels, state) ?: told?.let { tabs.getOrNull(it)?.blockedReason }
 
     val morph = grammar["morph"]
-    val navigate = grammar["navigate"]
 
-    val indicatorPos = animateFloatAsState(selected.toFloat(), morph, label = "ConveyTabs.indicator")
-    val panelPos = animateFloatAsState(selected.toFloat(), navigate, label = "ConveyTabs.panels")
+    // One position for the indicator and the panels: it is one movement, seen twice.
+    val travel = animateFloatAsState(selected.toFloat(), grammar["navigate"], label = "ConveyTabs.travel")
     val indicatorLean = animateFloatAsState(
         with(density) { tabsIndicatorLeanDp(leanDir).dp.toPx() }, morph, label = "ConveyTabs.indicatorLean",
     )
@@ -207,7 +205,7 @@ fun ConveyTabs(
 
     val peek = if (leanDir != 0) target else null
     val visible by remember(tabs.size, peek) {
-        derivedStateOf { tabsVisiblePanels(panelPos.value, tabs.size, peek) }
+        derivedStateOf { tabsVisiblePanels(travel.value, tabs.size, peek) }
     }
 
     var lastWhy by remember { mutableStateOf<String?>(null) }
@@ -246,7 +244,7 @@ fun ConveyTabs(
                     val y = size.height - strokePx
                     val radius = CornerRadius(strokePx / 2f)
                     drawRoundRect(trackColor, Offset(0f, y), Size(size.width, strokePx), radius)
-                    val logical = indicatorPos.value * tabWidth
+                    val logical = travel.value * tabWidth
                     val x = if (ltr == 1) logical else size.width - tabWidth - logical
                     drawRoundRect(indicatorColor, Offset(x + indicatorLean.value, y), Size(tabWidth, strokePx), radius)
                 },
@@ -317,7 +315,7 @@ fun ConveyTabs(
                 val height = max(placed.maxOfOrNull { it.second.height } ?: 0, constraints.minHeight)
                     .coerceAtMost(constraints.maxHeight)
                 layout(width, height) {
-                    val pos = panelPos.value
+                    val pos = travel.value
                     val lean = panelLean.value
                     placed.forEach { (index, placeable) ->
                         placeable.place(((index - pos) * width * ltr + lean).roundToInt(), 0)

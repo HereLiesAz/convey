@@ -1,10 +1,13 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,15 +16,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +40,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -130,9 +135,14 @@ class ConveyRailStep(
  * nodes are [Role.Button]s at least 48 dp tall and wide that answer Enter and Space; without it they
  * are not interactive and publish only that description.
  *
- * **Verification.** Compiled for desktop and the pure logic is unit-tested. Layout, motion and the
- * semantics have not been checked visually or with assistive technology. The rail does not scroll:
- * many steps with long names in a narrow width will squeeze the lines between them.
+ * **Too many steps for the width.** While the steps fit, the lines between them share what is left.
+ * When they do not, no line gets shorter than 20 dp: the rail scrolls sideways instead, and
+ * travels (`navigate`) to keep the current step in the middle. Only the rail itself scrolls for
+ * that, never the page it is on.
+ *
+ * **Verification.** The pure logic is unit-tested, and the layout, presses and semantics are driven
+ * headlessly on desktop (`ConveyRailDesktopTest`). The motion has not been judged on a screen, nor
+ * the semantics with assistive technology.
  *
  * @param steps The steps in order. Must not be empty.
  * @param current Index of the current step. Held to the valid range.
@@ -143,7 +153,7 @@ class ConveyRailStep(
  * @param labels Words per state: `blocked` is the default reason for a blocked step, `yielding` is
  *   spoken with the current step while it works.
  * @param style Tone (current node, filling line, yield bar), shape of the nodes and density (node height).
- * @param grammar Motion vocabulary: `navigate` (unfold), `morph` (colours, line fill, lean), `confirm`
+ * @param grammar Motion vocabulary: `navigate` (unfold, scroll), `morph` (colours, line fill, lean), `confirm`
  *   (overshoot), `refuse` (shake), `yield` (bar).
  * @param onStepSelected If set, the nodes are pressable and this is called with the index of a reachable
  *   step that is not the current one. Not called for a blocked step.
@@ -212,7 +222,7 @@ fun ConveyRail(
                 )
             },
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RailTrack(currentIndex, grammar) {
             steps.forEachIndexed { index, step ->
                 val role = railNodeRole(index, currentIndex)
                 val nodeState = railNodeState(index, currentIndex, blocked[index], state, refusedIndex)
@@ -242,7 +252,6 @@ fun ConveyRail(
                         filled = railSegmentFilled(index, currentIndex),
                         accent = style.tone.accent,
                         grammar = grammar,
-                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -361,7 +370,111 @@ internal fun railNodeDescription(
     }
 }
 
+/**
+ * How wide each of [segments] lines is when [spare] px are left over beside the nodes: an even share,
+ * but never under [min], which is what makes a rail that does not fit wider than its viewport.
+ */
+internal fun railSegmentWidth(spare: Int, segments: Int, min: Int): Int =
+    if (segments <= 0) 0 else maxOf(min, spare / segments)
+
+/** Where to scroll so that the node from [start] to [end] sits in the middle of [viewport], as far as [max] allows. */
+internal fun railScrollTarget(start: Int, end: Int, viewport: Int, max: Int): Int =
+    ((start + end) / 2 - viewport / 2).coerceIn(0, max.coerceAtLeast(0))
+
 // -- Pieces -------------------------------------------------------------------------------------
+
+/** The least a line between two steps is, its own margins included. */
+private val RailSegmentMin = 20.dp
+
+/** How far outside the rail a node at its edge may lean and shake before the scroll container cuts it. */
+private val RailBleed = 12.dp
+
+/** Where the current node was last laid out, in the scrolled content. Read when scrolling, not when composing. */
+private class RailGeometry {
+    var start = 0
+    var end = 0
+}
+
+/**
+ * The nodes and the lines between them (alternating children, node first), filling the width while
+ * they fit and scrolling when they do not.
+ */
+@Composable
+private fun RailTrack(current: Int, grammar: ConveyGrammar, content: @Composable () -> Unit) {
+    val scroll = rememberScrollState()
+    val geometry = remember { RailGeometry() }
+    var shown by remember { mutableStateOf(current) }
+
+    LaunchedEffect(current, scroll.viewportSize) {
+        if (scroll.viewportSize == 0) return@LaunchedEffect
+        fun target() = railScrollTarget(geometry.start, geometry.end, scroll.viewportSize, scroll.maxValue).toFloat()
+        val travels = shown != current
+        shown = current
+        scroll.scroll {
+            if (travels) {
+                // The step's name is unfolding on the same meaning, so where it will end up is asked every frame.
+                val from = scroll.value.toFloat()
+                animate(0f, 1f, animationSpec = grammar["navigate"]) { t, _ ->
+                    scrollBy(from + (target() - from) * t - scroll.value)
+                }
+                withFrameMillis { }
+            }
+            scrollBy(target() - scroll.value)
+        }
+    }
+
+    Layout(
+        content = content,
+        modifier = Modifier
+            .railBleed(RailBleed)
+            .horizontalScroll(scroll)
+            .padding(horizontal = RailBleed),
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val nodes = measurables.filterIndexed { i, _ -> i % 2 == 0 }.map { it.measure(loose) }
+        val lines = measurables.filterIndexed { i, _ -> i % 2 == 1 }
+        val lineWidth = railSegmentWidth(
+            spare = constraints.minWidth - nodes.sumOf { it.width },
+            segments = lines.size,
+            min = RailSegmentMin.roundToPx(),
+        )
+        val drawn = lines.map { it.measure(loose.copy(minWidth = lineWidth, maxWidth = lineWidth)) }
+        val height = nodes.maxOf { it.height }
+        val width = nodes.sumOf { it.width } + drawn.sumOf { it.width }
+        layout(maxOf(width, constraints.minWidth), height) {
+            var x = 0
+            nodes.forEachIndexed { i, node ->
+                if (i == current) {
+                    geometry.start = RailBleed.roundToPx() + x
+                    geometry.end = geometry.start + node.width
+                }
+                node.placeRelative(x, (height - node.height) / 2)
+                x += node.width
+                drawn.getOrNull(i)?.let {
+                    it.placeRelative(x, (height - it.height) / 2)
+                    x += it.width
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Takes the width it is offered and lays its content out [by] wider on each side, so that a scroll
+ * container inside clips that much further out. Content padded by the same amount sits where it
+ * would have. In an unbounded width (a rail already inside something that scrolls sideways) it is as
+ * wide as its content, since a scroll container cannot be measured there.
+ */
+private fun Modifier.railBleed(by: Dp): Modifier = layout { measurable, constraints ->
+    val edge = by.roundToPx()
+    val outer = if (constraints.hasBoundedWidth) {
+        constraints.maxWidth + 2 * edge
+    } else {
+        measurable.maxIntrinsicWidth(constraints.maxHeight)
+    }
+    val placeable = measurable.measure(constraints.copy(minWidth = outer, maxWidth = outer))
+    layout(outer - 2 * edge, placeable.height) { placeable.place(-edge, 0) }
+}
 
 @Composable
 private fun RailNode(
@@ -472,7 +585,6 @@ private fun RailSegment(
     filled: Boolean,
     accent: Color,
     grammar: ConveyGrammar,
-    modifier: Modifier = Modifier,
 ) {
     val palette = LocalConveyStyle.current.palette
     val fraction by animateFloatAsState(
@@ -481,8 +593,7 @@ private fun RailSegment(
         label = "ConveyRail.segment",
     )
     Box(
-        modifier = modifier
-            .widthIn(min = 8.dp)
+        modifier = Modifier
             .padding(horizontal = 6.dp)
             .height(4.dp)
             .clip(LocalConveyStyle.current.shape.control)

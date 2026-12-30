@@ -1,8 +1,6 @@
 import org.jetbrains.dokka.gradle.formats.DokkaFormatPlugin
 import org.jetbrains.dokka.gradle.internal.InternalDokkaGradlePluginApi
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import java.util.Properties
 
 plugins {
@@ -84,15 +82,6 @@ compose.resources {
     )
 }
 
-// Staging switch for retiring the `expressiveShape` source-set split (see below). Off by default:
-// the build is unchanged. With -PconveyRetireExpressiveShapeSplit=true, commonMain compiles
-// src/expressiveShapeMain and depends on graphics-shapes, for every target, so
-// `:convey:compileKotlinWasmJs` and `:convey:compileKotlinIosSimulatorArm64` show whether the
-// split is still needed. Once those compile, delete this switch, the `group("expressiveShape")`
-// block and the `else` branch, and move src/expressiveShapeMain's files into commonMain.
-val retireExpressiveShapeSplit: Boolean =
-    providers.gradleProperty("conveyRetireExpressiveShapeSplit").map { it.toBoolean() }.getOrElse(false)
-
 kotlin {
     // AGP 9's `com.android.kotlin.multiplatform.library` plugin: one variant, no `android {}`
     // block, no BuildConfig (see androidMain's ConveyViolation.android.kt for the debug/release
@@ -126,13 +115,10 @@ kotlin {
     // having moved off Intel Macs. iosArm64 (real device) + iosSimulatorArm64 (Apple Silicon
     // simulator) is the modern KMP pair.
     //
-    // Declared only on a macOS host (or with -PconveyIosTargets=true). Kotlin/Native cannot build
-    // them anywhere else, and kotlin.native.ignoreDisabledTargets only skips their compile tasks:
-    // the declared targets still make commonMain's metadata transform resolve every dependency's
-    // iOS variant. conveyance-core's JitPack build (Linux) advertises iosarm64 variants with no
-    // klib behind them, so on Linux `:convey:build` failed in transformCommonMainDependenciesMetadata
-    // ("Could not find conveyance-core-iosarm64-0.5.5.jar"). A Linux build produces no iOS
-    // artifacts either way; this only stops it asking for ones that do not exist.
+    // Declared only on a macOS host, or with -PconveyIosTargets=true. Kotlin 2.5 compiles the klibs on
+    // Linux as well; leaving them out there keeps the ordinary build shorter. Declaring them makes
+    // commonMain's metadata transform resolve every dependency's iOS variant, which needs the rule for
+    // conveyance-core at the end of this file.
     val iosTargets = providers.gradleProperty("conveyIosTargets").map { it.toBoolean() }
         .getOrElse(System.getProperty("os.name").startsWith("Mac", ignoreCase = true))
     if (iosTargets) {
@@ -141,21 +127,6 @@ kotlin {
     }
 
     jvm("desktop")
-
-    @OptIn(ExperimentalKotlinGradlePluginApi::class)
-    applyDefaultHierarchyTemplate {
-        common {
-            if (!retireExpressiveShapeSplit) {
-                group("expressiveShape") {
-                    // Not `withAndroidTarget()`: that matches only the classic `KotlinAndroidTarget`,
-                    // which the `com.android.kotlin.multiplatform.library` target is not -- it would
-                    // silently leave the Android variant without ConveyExpressiveShape.
-                    withCompilations { it.platformType == KotlinPlatformType.androidJvm }
-                    withJvm()
-                }
-            }
-        }
-    }
 
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
@@ -192,44 +163,17 @@ kotlin {
                 // return its types, so a consumer compiles against them too. Core has no runtime
                 // dependency of its own. It is compiled by Kotlin 2.5.0, as this module is.
                 api(libs.conveyance.core)
+                // The polygon geometry behind ConveyExpressiveShape.
+                implementation(libs.androidx.graphics.shapes)
+                implementation(libs.androidx.collection)
             }
             resources.srcDir(licenseJavaResources)
-            if (retireExpressiveShapeSplit) {
-                kotlin.srcDir("src/expressiveShapeMain/kotlin")
-                dependencies {
-                    implementation(libs.androidx.graphics.shapes)
-                    implementation(libs.androidx.collection)
-                }
-            }
         }
 
         val commonTest by getting {
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
-            }
-        }
-
-        // `androidx.graphics:graphics-shapes` (ConveyExpressiveShape.kt's dependency, the real
-        // M3 Expressive polygon geometry) publishes a wasmJs klib compiled by Kotlin 2.2.0
-        // (confirmed via its klib manifest's `compiler_version`), which failed to link against
-        // the Kotlin 2.1.20 compiler this project was then pinned to, with a blanket
-        // "Unresolved reference" across the whole androidx.graphics.shapes package -- verified
-        // for real, not assumed: `:convey:compileKotlinWasmJs` failed this way with the dependency
-        // in commonMain, while the Android and desktop compiles were clean against the same
-        // dependency (JVM classfiles don't have this klib-ABI version coupling). So this source
-        // set carries `graphics-shapes` and ConveyExpressiveShape.kt for android+desktop only.
-        // The pin is now Kotlin 2.5.0; the split is kept as it was and has NOT been re-tested
-        // against wasmJs/iOS. -PconveyRetireExpressiveShapeSplit=true (see the switch near the top
-        // of this file) builds without it, which is that test.
-        // Created by the `expressiveShape` group declared with `applyDefaultHierarchyTemplate`
-        // above, so android+desktop share it while iOS and wasmJs keep the default template.
-        if (!retireExpressiveShapeSplit) {
-            val expressiveShapeMain by getting {
-                dependencies {
-                    implementation(libs.androidx.graphics.shapes)
-                    implementation(libs.androidx.collection)
-                }
             }
         }
 
@@ -327,5 +271,23 @@ tasks.withType<Test>().configureEach {
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
+// JitPack drops the classifier from a file's URL when it rewrites Gradle module metadata, so
+// conveyance-core's iOS metadata jars are looked for as `<module>-<version>.jar`, which does not
+// exist; they are served as `<module>-<version>-metadata.jar`. commonMain's metadata transform needs
+// them as soon as an iOS target is declared, on macOS as much as on Linux.
+dependencies.components {
+    listOf("iosarm64" to "iosArm64", "iossimulatorarm64" to "iosSimulatorArm64").forEach { (module, target) ->
+        withModule("com.github.HereLiesAz.Conveyance:conveyance-core-$module") {
+            val file = "${id.name}-${id.version}-metadata.jar"
+            withVariant("${target}MetadataElements-published") {
+                withFiles {
+                    removeAllFiles()
+                    addFile(file)
+                }
+            }
+        }
     }
 }

@@ -575,9 +575,11 @@ internal fun Modifier.evolvedYieldFill(
 
 /**
  * Scales this element's laid-out size by [openFraction] (1 = natural, 0 = gone) along one axis,
- * clipping and fading it as it goes. The residue collapse of a chip, card or row.
+ * clipping and fading it as it goes. The residue collapse of a chip, card or row. What has gone
+ * keeps its own state for an undo, but is out of reach of assistive technology and the Tab key.
  */
 internal fun Modifier.evolvedCollapse(openFraction: Float, horizontal: Boolean): Modifier = this
+    .then(if (openFraction > 0.01f) Modifier else Modifier.clearAndSetSemantics {}.notATabStop())
     .graphicsLayer { alpha = openFraction.coerceIn(0f, 1f) }
     .layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)

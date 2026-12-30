@@ -8,7 +8,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -47,6 +50,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clipToBounds
@@ -55,6 +64,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -316,8 +326,8 @@ internal fun ConveyInputMessage(
  * thumbnail is the app's decision. See `docs/MASKED-FIELD.md`.
  *
  * **Verification.** The decisions (look per state, what accepts input, what submit does, which
- * words are said) are unit-tested. Composition and motion were checked by desktop compile only;
- * there has been no visual check.
+ * words are said) are unit-tested; typing, submitting and refusing are driven headlessly on desktop
+ * (`ConveyInputsDesktopTest`, `ConveyFieldMaskDesktopTest`). There has been no visual check.
  *
  * @param value The text.
  * @param onValueChange Called with the new text. Not called while the field does not accept input.
@@ -422,6 +432,8 @@ fun ConveyField(
         gate?.let { g -> scope.launch { escortRegistry.escortTo(g.identity) } }
     }
     val currentRefuse by rememberUpdatedState(refuse)
+    val blocked = conveyFieldSubmit(state) == ConveyFieldSubmit.Refuse
+    val blockedNow by rememberUpdatedState(blocked)
 
     // The spec shows a settled field as a check mark only, with no overshoot of the whole field.
     val motionState = if (state == ConveyState.Settled) ConveyState.Rest else state
@@ -449,7 +461,9 @@ fun ConveyField(
                 .clip(style.shape.surface)
                 .background(style.palette.surfaceContainerHigh)
                 .pointerInput(accepts) {
-                    detectTapGestures { if (accepts) focusRequester.requestFocus() }
+                    detectTapGestures {
+                        if (accepts) focusRequester.requestFocus() else if (blockedNow) currentRefuse()
+                    }
                 }
                 .semantics(mergeDescendants = true) {
                     if (description != null) stateDescription = description
@@ -504,7 +518,7 @@ fun ConveyField(
                     ),
                     cursorBrush = SolidColor(accent),
                     keyboardOptions = conveyMaskKeyboardOptions(
-                        if (keyboardOptions.imeAction == ImeAction.Default) {
+                        if (keyboardOptions.imeAction == ImeAction.Default || keyboardOptions.imeAction == ImeAction.Unspecified) {
                             keyboardOptions.copy(imeAction = ImeAction.Done)
                         } else {
                             keyboardOptions
@@ -529,6 +543,7 @@ fun ConveyField(
                             focused = it.isFocused
                             if (!it.isFocused) revealFrom = -1
                         }
+                        .conveyFieldRefusal(blocked) { currentRefuse() }
                         // The input is a node of its own to a screen reader, and the drawn label is outside it.
                         .semantics { text = AnnotatedString(label) }
                         .then(
@@ -663,3 +678,31 @@ private fun ConveyRevealToggle(
 private class ConveyNoWriteClipboard(private val base: Clipboard) : Clipboard by base {
     override suspend fun setClipEntry(clipEntry: ClipEntry?) = Unit
 }
+
+/**
+ * A read-only text field ignores Enter and answers a press only by taking focus, so while the field
+ * is [blocked] a press, Enter and assistive technology's click are turned into [refuse] before it
+ * sees them. A long press still selects the text.
+ */
+private fun Modifier.conveyFieldRefusal(blocked: Boolean, refuse: () -> Unit): Modifier = if (!blocked) this else this
+    .pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                waitForUpOrCancellation(PointerEventPass.Initial)
+            } ?: return@awaitEachGesture
+            up.consume()
+            refuse()
+        }
+    }
+    .onPreviewKeyEvent { event ->
+        val submits = event.key == Key.Enter || event.key == Key.NumPadEnter
+        if (submits && event.type == KeyEventType.KeyDown) refuse()
+        submits
+    }
+    .semantics {
+        onClick {
+            refuse()
+            true
+        }
+    }

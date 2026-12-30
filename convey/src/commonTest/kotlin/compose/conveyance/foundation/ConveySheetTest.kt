@@ -1,6 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -87,5 +88,18 @@ class ConveySheetTest {
         assertEquals("open", conveySheetStateDescription(ConveyState.Rest, labels))
         assertEquals("cannot close yet", conveySheetStateDescription(ConveyState.Blocked, ConveyLabels()))
         assertEquals("working", conveySheetStateDescription(ConveyState.Yielding, ConveyLabels()))
+    }
+
+    @Test
+    fun theResidueStandsWhereTheSheetWentAndClearOfItsControl() {
+        val sheet = Size(400f, 400f)
+        val undo = Size(100f, 40f)
+        assertOffsetEquals(Offset(150f, 316f), conveySheetResiduePx(sheet, undo, Offset(0.5f, 0.84f), null, 8f))
+        // Above the control it came from, and kept inside the sheet's place.
+        assertOffsetEquals(Offset(300f, 292f), conveySheetResiduePx(sheet, undo, Offset(0.5f, 0.84f), Rect(340f, 340f, 400f, 400f), 8f))
+        // No room above: below it.
+        assertOffsetEquals(Offset(0f, 68f), conveySheetResiduePx(sheet, undo, Offset(0.5f, 0.84f), Rect(0f, 20f, 60f, 60f), 8f))
+        // A place smaller than the words still yields a position.
+        assertOffsetEquals(Offset.Zero, conveySheetResiduePx(Size(20f, 20f), undo, Offset(0.5f, 0.84f), null, 8f))
     }
 }

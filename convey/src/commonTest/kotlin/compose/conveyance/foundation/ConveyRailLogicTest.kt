@@ -129,4 +129,20 @@ class ConveyRailLogicTest {
         // A yielding label is only spoken for the current node while it is actually yielding.
         assertEquals("Step 2 of 4, Review, current", describe(1, RailRole.Current, ConveyState.Selected, yielding = "Sending"))
     }
+
+    @Test
+    fun linesShareWhatIsSpareButNeverGoUnderTheLeast() {
+        assertEquals(50, railSegmentWidth(spare = 100, segments = 2, min = 20))
+        assertEquals(20, railSegmentWidth(spare = 10, segments = 2, min = 20))
+        assertEquals(20, railSegmentWidth(spare = -300, segments = 2, min = 20))
+        assertEquals(0, railSegmentWidth(spare = 100, segments = 0, min = 20))
+    }
+
+    @Test
+    fun theCurrentStepIsScrolledToTheMiddleAsFarAsTheEndsAllow() {
+        assertEquals(0, railScrollTarget(start = 0, end = 80, viewport = 240, max = 500))
+        assertEquals(220, railScrollTarget(start = 300, end = 380, viewport = 240, max = 500))
+        assertEquals(500, railScrollTarget(start = 660, end = 740, viewport = 240, max = 500))
+        assertEquals(0, railScrollTarget(start = 300, end = 380, viewport = 800, max = 0))
+    }
 }
