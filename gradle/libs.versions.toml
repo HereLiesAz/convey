@@ -10,6 +10,7 @@ composeMaterial3 = "1.13.0"
 composeHotReload = "1.3.0"
 dokka = "2.3.1"
 coroutines = "1.11.0"
+navigationEvent = "1.2.0"
 compileSdk = "37"
 minSdk = "24"
 activityCompose = "1.13.1"
@@ -26,6 +27,8 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+# The platform back gesture, from common code (ConveySheet).
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationEvent" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 androidx-collection = { module = "androidx.collection:collection", version.ref = "androidxCollection" }
 androidx-graphics-shapes = { module = "androidx.graphics:graphics-shapes", version.ref = "androidxGraphicsShapes" }

@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -36,10 +37,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,16 +50,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.rememberConveyMotionPolicy
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /*
  * The framework's replacement for onboarding carousels and empty-state tours. Built first in
@@ -268,7 +270,8 @@ private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
  *
  * - **The example** is [example]; real items are [items], counted by [itemCount]. The example shows
  *   only while there are none.
- * - **The loop** plays once, when the empty collection is first composed: the example grows out of
+ * - **The loop** plays once, when the empty collection is first scrolled into view (any part of
+ *   it unclipped in the window; until then it holds its space unseen): the example grows out of
  *   the element marked `Modifier.conveyOrigin(origin)` (the control that creates items) on `tell`,
  *   then each [ConveyUnderstudyScope.Step], in order, pulses once on `tell`. Then the example
  *   settles to rest: 55 % ink and a dashed 1 dp outline (`dismiss`). [ConveyUnderstudyState.replay]
@@ -291,8 +294,7 @@ private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
  * start, the collapse is at once, and the live region still reads the example and its steps.
  *
  * Differences from convey-web: the example's text is the [name] argument rather than read off the
- * content; the loop plays when the collection is first composed (there is no intersection
- * observer: a lazy list composes it when it scrolls into view, which is the same moment); and the
+ * content; and the
  * example is made inert by consuming pointer input and clearing its semantics (Compose has no
  * `inert`).
  *
@@ -332,13 +334,15 @@ fun ConveyUnderstudy(
     val collapse = remember { Animatable(0f) }
     var ownBounds by remember { mutableStateOf<Rect?>(null) }
     var originBounds by remember { mutableStateOf<Rect?>(null) }
+    var seen by remember(state) { mutableStateOf(false) } // Latched: scrolling away does not replay.
 
     LaunchedEffect(itemCount) { state.update(itemCount) }
 
     // The loop: grow out of the origin, pulse each step once, settle to rest.
-    LaunchedEffect(state.performs) {
+    LaunchedEffect(state.performs, seen) {
         val mine = state.performs
-        if (mine == 0) return@LaunchedEffect
+        // Under Rest nothing moves, so there is nothing to hold back until it is seen.
+        if (mine == 0 || (!seen && !rest)) return@LaunchedEffect
         state.say(conveyUnderstudyReading(label, name, scope.steps.map { it.text }))
         if (rest) {
             entrance.snapTo(1f)
@@ -383,7 +387,10 @@ fun ConveyUnderstudy(
     }
 
     Column(
-        modifier.conveyEmploymentOf(
+        modifier.onGloballyPositioned {
+            val visible = it.boundsInWindow()
+            if (!seen && visible.width > 0f && visible.height > 0f) seen = true
+        }.conveyEmploymentOf(
             declared = ConveyUnderstudyDeclaredJobs,
             // The example cannot be pressed; the Ghost it folds to can.
             derived = if (state.phase == ConveyUnderstudyPhase.Ghost) ConveyUnderstudyDerivedJobs else ConveyUnderstudyDerivedJobs - ConveyJob.Invite,
@@ -405,7 +412,10 @@ fun ConveyUnderstudy(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .onGloballyPositioned { if (ownBounds == null) ownBounds = it.boundsInRoot() }
+                        // Unclipped, and followed until seen: it may be laid out off screen and scrolled in.
+                        .onGloballyPositioned {
+                            if (!seen || ownBounds == null) ownBounds = Rect(it.positionInRoot(), it.size.toSize())
+                        }
                         .graphicsLayer {
                             val p = entrance.value
                             val own = ownBounds

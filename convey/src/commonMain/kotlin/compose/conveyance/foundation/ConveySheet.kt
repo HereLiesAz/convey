@@ -3,6 +3,7 @@ package compose.conveyance.foundation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -44,6 +46,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
@@ -55,6 +58,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
@@ -108,20 +115,23 @@ import kotlin.math.roundToInt
  * ```
  *
  * **Accessibility.** The sheet is a focusable pane titled [title], takes focus when it opens,
- * and publishes a semantic dismiss action and Escape as the keyboard dismissal. Its
+ * and publishes a semantic dismiss action. Escape and the platform back gesture dismiss it too,
+ * by the same rules (back is heard only where the host provides a navigation-event dispatcher).
  * `stateDescription` is "open", or the label for Blocked, Refused and Yielding (so a Blocked
- * sheet says why it cannot close). It does not hide the content beneath it from assistive
- * technology, and it does not handle the platform back gesture, because neither can be done
- * from common code here without a new dependency. Callers that need either should wire them.
+ * sheet says why it cannot close). While open, keyboard focus does not leave it. A sheet is a
+ * sibling of the content it covers and cannot silence it from here: put
+ * [Modifier.conveyBeneathSheet] on that content to hide it from assistive technology and the
+ * keyboard.
  *
  * **Verification.** Compiled for desktop and the pure rules (reveal radius, origin, dismissal
  * decision, state description) are unit tested. The circle reveal has not been looked at on a
  * display. Opening, dismissal, refusal and the Undo are driven headlessly on desktop
- * (`ConveySheetDesktopTest`).
+ * (`ConveySheetDesktopTest`), back and what is beneath in `ConveySheetBackDesktopTest`. The back
+ * gesture has not been tried on a device.
  *
  * @param open Whether the sheet is open. Owned by the caller.
  * @param title The sheet's heading, and the title of its accessibility pane.
- * @param onDismiss Called when the sheet asks to be closed (Escape, or the semantic dismiss
+ * @param onDismiss Called when the sheet asks to be closed (Escape, back, or the semantic dismiss
  *   action) in a state that allows it. The caller flips [open]; the sheet does not close itself.
  * @param modifier Applied to the outermost chain. The sheet fills the space it is given.
  * @param state The state to render. Owned by the caller, see [ConveyStateController].
@@ -212,6 +222,14 @@ fun ConveySheet(
         }
     }
     val itemCount = if (actions != null) 3 else 2
+    // A host with no dispatcher (some bare windows and previews) has no back to hear.
+    if (LocalNavigationEventDispatcherOwner.current != null) {
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = open,
+            onBackCompleted = handleDismiss,
+        )
+    }
     val caption = conveyDisclosureCaption(state, labels)
     val description = conveySheetStateDescription(state, labels)
     val barColor = style.palette.inverseOnSurface
@@ -238,6 +256,8 @@ fun ConveySheet(
                 clip = true
             }
             .background(style.palette.inverseSurface)
+            // Keyboard focus stays in an open sheet: what is beneath it cannot be seen.
+            .focusProperties { onExit = { if (open) cancelFocusChange() } }
             .focusRequester(focusRequester)
             .onKeyEvent { event ->
                 if (event.key == Key.Escape) {
@@ -292,6 +312,20 @@ fun ConveySheet(
         }
     }
 }
+
+/**
+ * For the content a [ConveySheet] covers: while [hidden] it is not read by assistive technology and
+ * keyboard focus cannot enter it. Pass the sheet's `open`.
+ *
+ * ```
+ * Box {
+ *     Page(Modifier.conveyBeneathSheet(open))
+ *     ConveySheet(open, "Note", onDismiss = { open = false }) { ... }
+ * }
+ * ```
+ */
+fun Modifier.conveyBeneathSheet(hidden: Boolean): Modifier =
+    if (!hidden) this else clearAndSetSemantics {}.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
 
 @Composable
 private fun ConveySheetLoadBar(grammar: ConveyGrammar, color: Color) {

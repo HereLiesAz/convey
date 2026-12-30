@@ -192,6 +192,9 @@ class ConveyDogEarState<T : Any>(
     private val timers = mutableMapOf<String, Job>()
     private var scope: CoroutineScope? = null
 
+    /** The row whose fold a finger is dragging, or null. Other fingers are refused until it lifts. */
+    internal var dragging: String? = null
+
     /** What a draft is called in announcements ("Draft"); set by [ConveyDogEar]'s `label`. */
     internal var label: String? = null
 
@@ -543,37 +546,58 @@ class ConveyDogEarScope<T : Any> internal constructor(internal val state: Convey
                         }
                         .pointerInput(id, torn) {
                             if (torn) return@pointerInput
-                            detectDragGestures(
-                                onDragStart = {
-                                    dragPx = Offset.Zero
-                                    scope.launch { settle.snapTo(1f) }
-                                },
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    dragPx += amount
-                                },
-                                onDragEnd = {
-                                    val at = dragPx
-                                    if (conveyDogEarTears(at.x, at.y, teardownPx)) {
-                                        state.tear(id, at.x, at.y)
-                                    } else {
-                                        // Let go short of the mark: the flap settles back onto the corner.
+                            // Whether this fold holds the dog-ear's one drag; a second finger's drag never does.
+                            var mine = false
+                            fun release() {
+                                if (mine) state.dragging = null
+                                mine = false
+                            }
+                            try {
+                                detectDragGestures(
+                                    onDragStart = {
+                                        mine = state.dragging == null
+                                        if (mine) {
+                                            state.dragging = id
+                                            dragPx = Offset.Zero
+                                            scope.launch { settle.snapTo(1f) }
+                                        }
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        if (mine) dragPx += amount
+                                    },
+                                    onDragEnd = end@{
+                                        if (!mine) return@end
+                                        release()
+                                        val at = dragPx
+                                        if (conveyDogEarTears(at.x, at.y, teardownPx)) {
+                                            state.tear(id, at.x, at.y)
+                                        } else {
+                                            // Let go short of the mark: the flap settles back onto the corner.
+                                            scope.launch {
+                                                if (rest) settle.snapTo(0f) else settle.animateTo(0f, grammar["morph"])
+                                                dragPx = Offset.Zero
+                                            }
+                                        }
+                                    },
+                                    onDragCancel = cancel@{
+                                        if (!mine) return@cancel
+                                        release()
                                         scope.launch {
                                             if (rest) settle.snapTo(0f) else settle.animateTo(0f, grammar["morph"])
                                             dragPx = Offset.Zero
                                         }
-                                    }
-                                },
-                                onDragCancel = {
-                                    scope.launch {
-                                        if (rest) settle.snapTo(0f) else settle.animateTo(0f, grammar["morph"])
-                                        dragPx = Offset.Zero
-                                    }
-                                },
-                            )
+                                    },
+                                )
+                            } finally {
+                                release()
+                            }
                         }
                         .clickable(onClickLabel = if (torn) "Undo" else "Save", role = Role.Button) {
-                            if (torn) state.restore(id) else state.commit(id)
+                            // A press while a finger is dragging a fold is a second finger: refused.
+                            if (state.dragging == null) {
+                                if (torn) state.restore(id) else state.commit(id)
+                            }
                         }
                         .semantics(mergeDescendants = true) { contentDescription = label },
                 ) {
@@ -684,8 +708,11 @@ private inline fun Color.takeOrElse(default: () -> Color): Color = if (this == C
  * Differences from convey-web: the draft is an immutable value of [T] rather than a structured
  * clone; the row's name is the `name` argument rather than its text; a draft is kept in the state
  * and drawn when its `Item` is composed, so a row that is not composed (a lazy list's, off
- * screen) keeps its draft, as one not in the DOM does there; the fold's hit area is its own size,
- * and a second finger is not refused while one drags.
+ * screen) keeps its draft, as one not in the DOM does there; and the fold's hit area is its own
+ * size.
+ *
+ * While one finger drags a fold, another finger's drag or press on any fold of the same dog-ear is
+ * refused. Each fold comes right after its row's content in the Tab order.
  *
  * Jobs ([ConveyDogEarJobs]): Report (there is unsaved work), Confirm (pressing it flat), and the
  * derived Locate (on the row it belongs to) and Receive (the row receives the edits its editor

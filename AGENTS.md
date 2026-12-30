@@ -375,9 +375,8 @@ Differences from the web for these two: a `ConveyDogEar` draft is an immutable v
 rather than a structured clone, a row is named by `Item(name = ...)` rather than read from its text, a
 palimpsest field's text is the `Field(text = ...)` argument and a kept value stands in for it until `text`
 changes, and the palimpsest's hover target is the field's own box (the web's layer reaches half a line past
-it; focus and a press separate the sheets too). Not done: dog-ear folds are not tab-ordered beside their rows
-(each is a focusable corner of its own row), a second finger is not refused during a tear, and the
-palimpsest has no inputs or rich text as fields and no more than two versions. `ConveyDogEarState.fold` throws
+it; focus and a press separate the sheets too). A second finger is refused while a fold is dragged, and Tab reaches each fold right after its row. Not done:
+the palimpsest has no inputs or rich text as fields and no more than two versions. `ConveyDogEarState.fold` throws
 `IllegalArgumentException` for a blank id or an act that destroys (as `ConveyFuseState.start` does); a blank
 or duplicate palimpsest `Field` key and a blank dog-ear `Item` id go to the system's violation handler.
 Pure rules are tested in `commonTest` (`ConveyFuseTest`, `ConveyShoalTest`,
@@ -395,8 +394,7 @@ jobs and Ghost numbers. Differences from the web: asking is the caller's `reques
 throws `ConveyPermissionDenied`/`ConveyPermissionMissing`; there are no built-in requesters) and the app reports a
 permission's changes with `granted()`/`denied()`/`promptable()`/`startDenied()` (Compose has no portable permissions
 signal); the aperture's content is composed only while open, not kept inert; the understudy's example text is the
-`name` argument, it performs when first composed rather than when scrolled into view (a lazy list composes it at
-that moment), and it is made inert by swallowing pointer input and clearing semantics. The Ghost stays 28 dp:
+`name` argument, it performs when first scrolled into view, and it is made inert by swallowing pointer input and clearing semantics. The Ghost stays 28 dp:
 Compose widens the pointer target to its 48 dp minimum without growing the layout. Pure rules are tested in
 `commonTest` (`ConveyApertureTest`, `ConveyUnderstudyTest`) and the composables headlessly in `desktopTest`
 (`ConveyApertureDesktopTest`, `ConveyUnderstudyDesktopTest`). These two were written where no Android SDK or
@@ -425,7 +423,10 @@ is held for its full time whoever asks: a screen reader's long-click action star
 runs, lets go. `ConveyRail` scrolls sideways once a line between steps would fall under 20 dp, and keeps
 the current step in the middle. `ConveySheet(onUndo = ...)` leaves an Undo beside its origin while closed
 and `Residue`; the caller keeps what was thrown away. `ConveyTabs`' indicator and panels are one
-`navigate`. Every one of the twelve and of the eight has desktop UI tests (`ConveyHoldDesktopTest`,
+`navigate`. An open `ConveySheet` keeps keyboard focus and closes on the platform back gesture
+(`androidx.navigationevent`); `Modifier.conveyBeneathSheet(open)` on what it covers hides that from
+assistive technology and the keyboard. The orb (`compose.conveyance.orb`) takes any icon, takes another
+over content marked `Modifier.orbBackdrop`, and morphs between them (`OrbMorphIcon`; LIBRARY.md). Every one of the twelve and of the eight has desktop UI tests (`ConveyHoldDesktopTest`,
 `ConveyRailDesktopTest`, `ConveySheetDesktopTest`, `ConveyInputsDesktopTest`: field, choice, stepper;
 `ConveySurfacesDesktopTest`: disclosure, list item, avatar, card, top bar; `ConveySignalsDesktopTest`:
 tabs, notice, tell; the others in files of their own names or `ConveyEvolvedSemanticsTest`). Every element that acts declares `ConveyEmployment` jobs, and
