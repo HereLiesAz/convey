@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -229,6 +231,15 @@ fun ConveySeal(
         }
     }
 
+    // A hold is for the act it began on, and does not outlive the control.
+    DisposableEffect(act.id, state) {
+        onDispose {
+            job?.cancel()
+            job = null
+            state.cancel()
+        }
+    }
+
     val beginNow by rememberUpdatedState(::begin)
     val releaseNow by rememberUpdatedState(::release)
 
@@ -287,6 +298,13 @@ fun ConveySeal(
                         true
                     }
                     else -> false
+                }
+            }
+            .onFocusChanged {
+                // The key's release goes wherever focus went, so a hold must not run on without it.
+                if (!it.isFocused && keyHeld) {
+                    keyHeld = false
+                    release()
                 }
             }
             .focusable()

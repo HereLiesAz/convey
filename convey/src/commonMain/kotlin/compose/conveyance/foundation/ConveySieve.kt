@@ -168,7 +168,9 @@ class ConveySieveState<Item, Key>(
                         val activeSpec = specByKey[activeKey] ?: return@filter false
                         _items.none { spec.predicate(it) && activeSpec.predicate(it) }
                     }.toSet()
-                    if (direct.isNotEmpty()) direct else activeKeys
+                    // Dropping those must leave something, or the rest contradict it between them.
+                    val kept = (activeKeys - direct).mapNotNull { specByKey[it] } + spec
+                    if (direct.isNotEmpty() && _items.any { item -> kept.all { it.predicate(item) } }) direct else activeKeys
                 } else {
                     emptySet()
                 }
@@ -210,6 +212,7 @@ class ConveySieveState<Item, Key>(
                 val pivot = Pivot(before = activeKeys, dropped = dropped, activated = key)
                 activeKeys = (activeKeys - dropped) + key
                 dropped.forEach { _ghostDropped[it] = pivot }
+                _ghostDropped.remove(key)
                 pendingPivotKey = null
                 escortedConflicts = emptySet()
                 return ConveySievePressResult.Pivoted(activated = key, droppedToGhost = dropped)
@@ -236,6 +239,8 @@ class ConveySieveState<Item, Key>(
         pivot.dropped.forEach { if (_ghostDropped[it] === pivot) _ghostDropped.remove(it) }
         val restored = (activeKeys - pivot.activated) + pivot.dropped
         activeKeys = if (matches(restored) > 0) restored else pivot.before
+        // What is on is not a Ghost, whichever pivot had dropped it.
+        activeKeys.forEach { _ghostDropped.remove(it) }
         pendingPivotKey = null
         escortedConflicts = emptySet()
     }

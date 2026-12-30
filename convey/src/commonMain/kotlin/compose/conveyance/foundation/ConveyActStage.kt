@@ -93,10 +93,24 @@ class ConveyActStageState {
     private var nextId = 0
     internal val flights = mutableStateListOf<Flight>()
     internal val targets = mutableStateMapOf<String, Rect>()
+    private val targetOwners = mutableMapOf<String, Any>()
     internal val landings = mutableStateMapOf<String, Pair<Int, Act>>()
 
     /** How many [ConveyActStage]s are composed: without one, nothing can be drawn between two elements. */
     internal var stages by mutableIntStateOf(0)
+
+    /** Puts [target] at [bounds]. The latest element marked with a name is the one it belongs to. */
+    internal fun placeTarget(target: String, owner: Any, bounds: Rect) {
+        targetOwners[target] = owner
+        targets[target] = bounds
+    }
+
+    /** Forgets [target], unless another element has taken the name over since, as in a crossfade. */
+    internal fun removeTarget(target: String, owner: Any) {
+        if (targetOwners[target] !== owner) return
+        targetOwners.remove(target)
+        targets.remove(target)
+    }
 
     /** Whether an act is on its way to its target. */
     val inFlight: Boolean get() = flights.isNotEmpty()
@@ -111,7 +125,8 @@ class ConveyActStageState {
      */
     fun play(act: Act, from: Rect?, shape: Shape, color: Color, policy: ConveyMotionPolicy) {
         val target = act.consequence.target?.value ?: return
-        if (!conveyLands(act.verb) || target !in targets) return
+        // Scrolled out of sight, a target is still composed, with nothing of it left to land on.
+        if (!conveyLands(act.verb) || targets[target]?.isEmpty != false) return
         if (from != null && !from.isEmpty && stages > 0 && conveyFlies(act.signatureUnder(policy))) {
             flights += Flight(nextId++, act, from, shape, color)
         } else {
@@ -151,9 +166,11 @@ fun Modifier.conveyActTarget(
     // A target that enters after something landed under its name was not there to take it.
     val seen = remember(id) { landing?.first }
 
+    val owner = remember { Any() }
+
     DisposableEffect(stage, id) {
         onDispose {
-            stage.targets.remove(id.value)
+            stage.removeTarget(id.value, owner)
         }
     }
     LaunchedEffect(landing) {
@@ -173,7 +190,7 @@ fun Modifier.conveyActTarget(
     }
 
     Modifier
-        .onGloballyPositioned { stage.targets[id.value] = it.boundsInRoot() }
+        .onGloballyPositioned { stage.placeTarget(id.value, owner, it.boundsInRoot()) }
         .graphicsLayer {
             scaleX = swell.value
             scaleY = swell.value
@@ -224,7 +241,7 @@ fun ConveyActStage(
                     val progress = remember { Animatable(0f) }
                     val target = flight.act.consequence.target?.value
                     var lastSeen by remember { mutableStateOf(stage.targets[target] ?: flight.from) }
-                    stage.targets[target]?.let { lastSeen = it }
+                    stage.targets[target]?.takeUnless { it.isEmpty }?.let { lastSeen = it }
                     LaunchedEffect(Unit) {
                         val spoken = grammar.forAct(flight.act, practice.operationCount(flight.act.id))
                         try {

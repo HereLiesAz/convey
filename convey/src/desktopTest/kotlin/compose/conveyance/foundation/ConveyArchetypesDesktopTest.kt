@@ -1,8 +1,15 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.core.SnapSpec
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,7 +17,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -21,13 +33,20 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Gate
+import com.hereliesaz.conveyance.Scope
 import com.hereliesaz.conveyance.SubjectId
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.ConveyPalette
@@ -218,5 +237,54 @@ class ConveyArchetypesDesktopTest {
         onNodeWithText("Send").performClick()
         waitForIdle()
         onNode(hasSetTextAction().and(hasText("To"))).assertIsFocused()
+    }
+
+    /** The side that is only seen swallowed every touch the other did not use. */
+    @Test
+    fun aPageScrollsFromOnTopOfAFidelitySurface() = runComposeUiTest {
+        val scroll = ScrollState(0)
+        var pressed = 0
+        show {
+            Column(Modifier.height(200.dp).verticalScroll(scroll)) {
+                ConveyFidelity(
+                    ConveyFidelityState(1f),
+                    { Box(Modifier.fillMaxWidth().height(400.dp).clickable { pressed++ }) },
+                    { Text("artifact", Modifier.height(400.dp)) },
+                    Modifier.testTag("surface"),
+                )
+            }
+        }
+        onNodeWithTag("surface").performTouchInput { click(Offset(20f, 150f)) }
+        assertEquals(0, pressed, "what is only seen cannot be pressed")
+        onNodeWithTag("surface").performTouchInput { swipe(Offset(20f, 180f), Offset(20f, 60f)) }
+        waitForIdle()
+        assertTrue(scroll.value > 0)
+    }
+
+    @Test
+    fun aHeldSealLetsGoWhenFocusLeavesOrTheActChanges() = runComposeUiTest {
+        fun heavy(id: String) = Act.destroyIrreversibly(id, SubjectId(id), ElementId("all"), Scope.Everything)
+        var act by mutableStateOf(heavy("a"))
+        val elsewhere = FocusRequester()
+        val state = ConveySealState()
+        var sealed = 0
+        show {
+            ConveySeal(act, "Erase", state, { sealed++ }, Modifier.testTag("seal"))
+            Box(Modifier.size(10.dp).focusRequester(elsewhere).focusable())
+        }
+        mainClock.autoAdvance = false
+        onNodeWithTag("seal").requestFocus()
+        onNodeWithTag("seal").performKeyInput { keyDown(Key.Enter) }
+        mainClock.advanceTimeBy(100)
+        assertTrue(state.progress > 0f)
+        runOnIdle { elsewhere.requestFocus() }
+        mainClock.advanceTimeBy(5_000)
+        assertEquals(0, sealed)
+        onNodeWithTag("seal").performSemanticsAction(SemanticsActions.OnClick)
+        mainClock.advanceTimeBy(100)
+        act = heavy("b")
+        mainClock.advanceTimeBy(5_000)
+        assertEquals(0, sealed, "a hold begun on one act does not seal another")
+        assertEquals(0f, state.progress)
     }
 }

@@ -26,13 +26,13 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,16 +137,22 @@ fun ConveyFidelity(
             content = {
                 FidelityLayer(presence = { 1f - shown }, live = state.isRaw, content = raw)
                 FidelityLayer(presence = { shown }, live = !state.isRaw, content = rendered)
+                // Between the two: a press that misses the live one stops here and not in what is only seen.
+                // It is not consumed, so a page this sits on still scrolls from anywhere on it.
+                Box(Modifier.pointerInput(Unit) { })
             },
             modifier = Modifier.fillMaxWidth().clipToBounds(),
         ) { measurables, constraints ->
-            val (from, to) = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+            val (from, to) = measurables.take(2).map { it.measure(constraints.copy(minHeight = 0)) }
             val f = shown.coerceIn(0f, 1f)
             val height = (from.height + (to.height - from.height) * f).roundToInt()
-            layout(maxOf(from.width, to.width), constraints.constrainHeight(height)) {
+            val width = maxOf(from.width, to.width)
+            val shield = measurables[2].measure(Constraints.fixed(width, maxOf(from.height, to.height)))
+            layout(width, constraints.constrainHeight(height)) {
                 // The live one is on top, or a press meant for it would land on the one fading out.
-                from.placeRelative(0, 0, zIndex = if (state.isRaw) 1f else 0f)
-                to.placeRelative(0, 0, zIndex = if (state.isRaw) 0f else 1f)
+                from.placeRelative(0, 0, zIndex = if (state.isRaw) 2f else 0f)
+                shield.placeRelative(0, 0, zIndex = 1f)
+                to.placeRelative(0, 0, zIndex = if (state.isRaw) 0f else 2f)
             }
         }
     }
@@ -163,11 +169,7 @@ private fun FidelityLayer(presence: () -> Float, live: Boolean, content: @Compos
                 if (live) {
                     Modifier
                 } else {
-                    Modifier.clearAndSetSemantics { }.focusProperties { canFocus = false }.pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                        }
-                    }
+                    Modifier.clearAndSetSemantics { }.focusProperties { canFocus = false }
                 },
             ),
     ) { content() }

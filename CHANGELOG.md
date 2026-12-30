@@ -51,6 +51,10 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
   held still for 700 ms, and a failed `yieldWhile` for at least 1.6 s. Work that throws ends as a refusal
   (and rethrows), and cancelled work returns the element to where it was: neither leaves it `Yielding`.
   Every refusal in the library plays one curve; seven elements had a different one.
+- `ConveyFidelity`: a page can be scrolled from on top of it. Its hidden side swallowed the touch.
+- `ConveySeal`: a key hold ends when focus leaves, and any hold ends when the act changes. Either could seal unheld.
+- `ConveySieve`: a pivot always leaves something matching. `ConveyLedger`: removing a line no longer animates the next one.
+- `ConveyActStage`: a target replaced in a crossfade is kept, and one scrolled out of sight is not flown to.
 - `ConveyField`: the text input has a name for a screen reader; its label was outside it.
 - `ConveySegmentedControl`: the selected label is drawn in the colour made for its fill. It could not be read.
 - `ConveyNotice` with nothing to say, `ConveyNucleationHost` with no mode and a `ConveyUnderstudy` still showing its

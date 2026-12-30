@@ -211,7 +211,7 @@ object ConveySvoChunker {
         while (start <= clauseEnd && words[start].isFunction) start++
         // Only function words are left: a pronoun can be the object ("chased him"), a preposition cannot
         // ("looked at"), and then there is no object to act on.
-        if (start > clauseEnd) return words.subList(verbIndex + 1, clauseEnd + 1).firstOrNull { it.lower in PRONOUNS }
+        if (start > clauseEnd) return words.subList(verbIndex + 1, clauseEnd + 1).firstOrNull { it.lower in PRONOUNS && it.lower != "there" && it.lower != "here" }
         var end = start
         while (end < clauseEnd && !words[end + 1].isFunction) end++
         val first = headOf(words, start, end)

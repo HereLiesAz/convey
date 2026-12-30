@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -114,27 +115,30 @@ fun ConveyLedger(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         entries.forEach { entry ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = entry.label,
-                    fontSize = if (entry.emphasized) 14.sp else 12.sp,
-                    fontWeight = if (entry.emphasized) FontWeight.SemiBold else FontWeight.Normal,
-                )
-                androidx.compose.animation.AnimatedContent(
-                    targetState = entry.value,
-                    transitionSpec = conveyBecome(),
-                    label = "conveyLedgerValue",
-                ) { currentVal ->
+            // Keyed, or when a line leaves the next one's value animates out of it.
+            key(entry.id) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = currentVal,
-                        fontSize = if (entry.emphasized) 15.sp else 13.sp,
-                        fontWeight = if (entry.emphasized) FontWeight.Bold else FontWeight.Medium,
-                        color = if (entry.emphasized) LocalConveyStyle.current.palette.primary else LocalContentColor.current,
+                        text = entry.label,
+                        fontSize = if (entry.emphasized) 14.sp else 12.sp,
+                        fontWeight = if (entry.emphasized) FontWeight.SemiBold else FontWeight.Normal,
                     )
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = entry.value,
+                        transitionSpec = conveyBecome(),
+                        label = "conveyLedgerValue",
+                    ) { currentVal ->
+                        Text(
+                            text = currentVal,
+                            fontSize = if (entry.emphasized) 15.sp else 13.sp,
+                            fontWeight = if (entry.emphasized) FontWeight.Bold else FontWeight.Medium,
+                            color = if (entry.emphasized) LocalConveyStyle.current.palette.primary else LocalContentColor.current,
+                        )
+                    }
                 }
             }
         }
