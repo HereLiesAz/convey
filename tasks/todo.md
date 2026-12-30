@@ -27,3 +27,7 @@ ink teleported. Centroids now travel and a nudge breaks ties.
 
 Not done: palimpsest inputs and more than two versions (features, not fixes); Summons' `/` shortcut and content
 search; Tether's network detection (no portable signal). Nothing has run on a device or with a screen reader.
+
+## Documentation pass (after #97)
+
+Every hand-written doc audited against the source. Text and comments only; no code changed.

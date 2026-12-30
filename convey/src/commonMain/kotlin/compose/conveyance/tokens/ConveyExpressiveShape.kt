@@ -26,22 +26,15 @@ import kotlin.math.sin
  * vocabulary, ported directly from Google's own AOSP source
  * ([`MaterialShapes.kt`](https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MaterialShapes.kt),
  * Apache 2.0 -- see `docs/THIRD_PARTY_NOTICES.md`) rather than depended on through the
- * `androidx.compose.material3` artifact directly: that artifact is pinned far ahead of this
- * project's own Compose/Kotlin versions (it ships M3 Expressive as an alpha feature current
- * only on a much newer toolchain than convey's proven pin), and pulling in a second, differently
- * -versioned material3 alongside the JetBrains Compose Multiplatform `compose.material3` this
- * module already depends on risks real classpath conflicts. This file depends only on
- * `androidx.graphics:graphics-shapes` (the lower-level, genuinely Kotlin-Multiplatform geometry
- * library `MaterialShapes` itself is built on -- verified to publish real `androidJvm`/`jvm`/
- * `wasmJs`/`iosArm64`/`iosSimulatorArm64`/`iosX64` variants at 1.1.0+, and to actually compile
- * against `:convey:compileKotlinDesktop`/`compileDebugKotlinAndroid`/`compileKotlinWasmJs` in
- * this repo), so every one of convey's targets gets the real shapes with no version bump.
+ * `androidx.compose.material3` artifact directly: when this was ported the project was on
+ * Kotlin 2.1.20, where M3 Expressive needed a much newer toolchain, and a second, differently
+ * versioned material3 beside the JetBrains Compose Multiplatform one risked classpath conflicts.
+ * Whether the current material3 could replace the port has not been checked. This file depends
+ * only on `androidx.graphics:graphics-shapes` (the Kotlin Multiplatform geometry library
+ * `MaterialShapes` itself is built on), so every one of convey's targets gets the shapes.
  *
  * These are deliberate parity with [conveyance-expressive](https://github.com/HereLiesAz/conveyance-expressive)'s
- * own `ExpressiveSurface` (which *can* depend on the real `androidx.compose.material3` artifact
- * directly, since it only targets android+desktop on a newer, already-bumped toolchain) -- same
- * shape vocabulary, same exact geometry, reached by a different, more conservative dependency
- * path so it works on every platform this project actually ships.
+ * own `ExpressiveSurface`: the same shape vocabulary and geometry.
  *
  * Every [RoundedPolygon] here is `.normalized()`, matching `MaterialShapes`'s own contract.
  * Use [ConveyExpressiveShape.shapeOf] to get a static (non-morphing) Compose [Shape] for direct

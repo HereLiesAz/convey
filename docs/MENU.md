@@ -11,7 +11,7 @@ existing call renders exactly as before. Shown live in the dev apps' `MenuGaller
 ConveyMenu(
     label = "Actions",            // still required: the icon-only trigger's accessible label
     icon = { Icon(...) },         // trigger icon, drawn in tone.onAccent
-    iconOnly = true,              // draw only the icon; label becomes its content description
+    iconOnly = true,              // draw only the icon (requires one); label becomes its content description
     items = listOf(
         ConveyMenuItem("Open", icon = { Icon(...) }),
         ConveyMenuItem("Rename"), // text-only items mix freely with icon items
@@ -42,7 +42,8 @@ Chosen per item: `ConveyMenuItem(children = ..., nested = ...)`.
   an icon-only arrow with a floating label.
 
 Pressing a parent never calls `onItemClick`; pressing a leaf does, and the caller closes the menu as
-before. A closed menu reopens at its top level, folded. Sibling `key`s must be distinct.
+before. A press outside or Escape asks to close through
+`onExpandedChange`. A closed menu reopens at its top level, folded. Sibling `key`s must be distinct.
 
 Expanding grows the children in on `reveal`, staggered by sibling; collapsing is its mirror on
 `dismiss`, in the reverse order, and the list closes up as they fold. A parent that collapses

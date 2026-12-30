@@ -60,9 +60,8 @@
 >   nothing, and the frame loop ends when the event settles. The word boxes are measured in dp
 >   (`ConveySvoGeometry`), so speed does not depend on density or refresh rate. Under
 >   `ConveyMotionPolicy.Rest` nothing moves. The chunker, simulation, geometry and lexicon code have
->   unit tests (`ConveySvoSceneTest` (chunker vectors), `ConveySvoSimulationTest` and the lexicon tests) that were run
->   as extracted pure Kotlin; the Compose layer (`ConveySvoScene` itself) was not compiled or
->   rendered when this was written, and `ConveyRenderTest` is the desktop test meant to check it.
+>   unit tests (`ConveySvoSceneTest` (chunker vectors), `ConveySvoSimulationTest` and the lexicon tests), and
+>   `ConveyRenderTest` renders `ConveySvoScene` on desktop. The motion has not been judged on a screen.
 > - **Shared lexicon loading**:
 >   [`ConveyLexicons`](../src/commonMain/kotlin/compose/conveyance/ConveyLexicons.kt) parses both
 >   data blobs once, off the main thread when `warmUp()` is awaited, and the scene shows plain

@@ -35,7 +35,7 @@ The registered axes have these ranges in the shipped font: `wght` 100 to 900 and
 `wdth` above 100 does nothing, so a reservation box built with `wdth` 125 reserves nothing extra.
 `SERF` and `GRAD` are custom axes; see `tokens/ConveyType.kt` for what each platform does with them.
 
-```kotlin
+~~~kotlin
 AzrienochKineticText(
     text = "Conveyance kinetic typography powered by Azrienoch.",
     fontResource = Res.font.azrienoch_vf,
@@ -51,12 +51,12 @@ AzrienochKineticText(
     horizontalPadding = 4.pw,
     fontSize = 5.psp(min = 18.sp, max = 42.sp),
 )
-```
+~~~
 
 To use a different step for one screen:
 
-```kotlin
+~~~kotlin
 CompositionLocalProvider(LocalConveySteppedConfig provides ConveySteppedConfig(stepDp = 20f)) {
     Screen()
 }
-```
+~~~

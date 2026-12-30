@@ -28,7 +28,7 @@ preset. Code that matched on the old enum exhaustively needs an `else` branch.
 ### Which components follow it
 
 - Follow `ConveyStyle.shape`: Avatar, Badge, Card, Chip, Choice, Disclosure, Field, Hold,
-  ListItem, Menu, Notice, Offer, Rail, SegmentedControl, Sheet, Stepper, Switch, Tabs.
+  ListItem, Menu, NavigationBar, Notice, Offer, Rail, Seal, SegmentedControl, Sheet, Stepper, Switch, Tabs.
 - The small round affordances (the chip's remove target, the navigation bar's pill, the notice
   dot, the rail segment, the tab badge) take the family's **control** shape.
 - An explicit `shape` argument on a component always wins over the family; a component left at

@@ -85,8 +85,8 @@ import kotlin.math.roundToInt
  * caller measuring anything.
  *
  * - [ConveyState.Blocked] means the sheet cannot be left yet. It leans, prints the reason
- *   ([ConveyLabels.blocked]) under the title, and a dismissal (Escape, the semantic dismiss
- *   action) calls [onBlockedDismiss] instead of [onDismiss].
+ *   ([ConveyLabels.blocked]) under the title, and a dismissal (Escape, back, the semantic
+ *   dismiss action) calls [onBlockedDismiss] instead of [onDismiss].
  * - [ConveyState.Yielding] means the sheet is working (saving, say): a bar fills along its top
  *   edge (`yield`) and dismissal is refused the same way.
  * - [ConveyState.Refused] shakes once (`refuse`) and prints [ConveyLabels.refused].

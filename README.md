@@ -111,7 +111,26 @@ Detail: [docs/MASKED-FIELD.md](docs/MASKED-FIELD.md).
 
 ### Palette overrides (`ConveyPalette`)
 Not yet rendered to a capture; the same `ShapesGallery` draws a card, field, notice and hold under
-the default palette and an overridden one; it reaches every element but the orb. Detail: [docs/PALETTE.md](docs/PALETTE.md).
+the default palette and an overridden one; the orb follows it too. Detail: [docs/PALETTE.md](docs/PALETTE.md).
+
+### The orb (`OrbShell`)
+A draggable circle that floats over the app and opens a panel of actions. Its middle takes any icon,
+and takes another while it is over content that names one; one icon flows into the next.
+
+~~~kotlin
+val orb = rememberOrbState()
+Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().orbBackdrop(orb, mapIcon)) { MapScreen() }
+    OrbShell(
+        state = orb, sheetClearance = 0.dp, atFullHeight = false,
+        actions = actions, onAction = ::act, onSubmitPrompt = ::ask,
+        icon = homeIcon, fillOpacity = 0.6f,
+    )
+}
+~~~
+
+The icons are `OrbIcon.Vector` or `OrbIcon.Draw`. The orb does not read pixels: "over" means what the app
+marked. Not in the dev galleries, and no capture yet.
 
 ## The family
 
@@ -169,13 +188,20 @@ check the semantics these publish:
 - `ConveySlider`, `ConveyMenu`, `ConveyScrubField`, masked `ConveyField`, `ConveyNavigationBar` and the
   eight invented elements (`ConveyFuse` to `ConveyUnderstudy`) have their own desktop tests.
 
+- `ConveyField`, `ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
+  `ConveyTabs`, `ConveyNotice`, `ConveyTell`, `ConveyListItem`, `ConveyCard`, `ConveyAvatar` and `ConveyTopBar`
+  are driven or read through their semantics (`ConveyInputsDesktopTest`, `ConveyHoldDesktopTest`,
+  `ConveyRailDesktopTest`, `ConveySheetDesktopTest`, `ConveySheetBackDesktopTest`, `ConveySignalsDesktopTest`,
+  `ConveySurfacesDesktopTest`).
+
 - The choosing, writing and committing elements (`ConveyHorizonLine`, `ConveyTradeoff`, `ConveyShortlist`,
   `ConveyReceipt`, `ConveyStrata`, `ConveyFidelity`, `ConveyMargin`, `ConveyGraft`, `ConveyBench`, `ConveyProse`)
   are pressed through their semantics in `ConveyArchetypesDesktopTest`.
 
-`ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
-`ConveyListItem`, `ConveyTabs`, `ConveyNotice` and `ConveyTell` are tested only for the jobs they claim,
-`ConveyCard` only for its resolved weight, and `ConveyAvatar` and `ConveyTopBar` have no semantics test. So do not assume a screen built from them is usable with a screen reader.
+- The orb: click labels, "Move" actions and its icon (`OrbShellDesktopTest`, `OrbIconDesktopTest`).
+
+A passing headless test is not a usable screen reader experience. An open `ConveySheet` does not hide what is
+beneath it by itself: put `Modifier.conveyBeneathSheet(open)` on that content.
 Per-component status is in [LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md).
 
 ## Getting started

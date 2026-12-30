@@ -89,3 +89,21 @@ typeface (`tokens/ConveyType.kt`), used unmodified. Azrienoch is a Modified Vers
 `docs/Azrienoch-OFL.txt`, which travels with the font file wherever it's redistributed.
 Roboto Flex's own license and authors are named inside that same OFL notice, per Azrienoch's
 own `README.md`.
+
+## Material icon path data
+
+`orb/Orb.kt` draws the orb's send button from the 24-unit path of Google's Material `send` icon,
+copied so the library needs no icon set. Material icons are licensed under the
+[Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0).
+
+## Linked dependencies
+
+Not copied into this repository; resolved by the consumer's build. Versions are in
+`gradle/libs.versions.toml`. All are Apache License 2.0.
+
+- Compose Multiplatform (runtime, foundation, animation, UI, resources) and its material3
+- `org.jetbrains.kotlinx:kotlinx-coroutines-core` (and `-android`)
+- `androidx.collection:collection`
+- `androidx.graphics:graphics-shapes`
+- `androidx.navigationevent:navigationevent-compose`
+- [`conveyance-core`](https://github.com/HereLiesAz/Conveyance), from JitPack; part of the public API

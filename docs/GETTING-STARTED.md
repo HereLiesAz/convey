@@ -72,9 +72,11 @@ dependencies {
 }
 ~~~
 
-JitPack serves Android and desktop fully. A wasmJs consumer resolving from JitPack does not
+JitPack serves Android and desktop fully, and no iOS. A wasmJs consumer resolving from JitPack does not
 receive the library's bundled Compose resources (JitPack rewrites that artifact's metadata URL);
-use `includeBuild` or GitHub Packages for wasmJs.
+use `includeBuild` for wasmJs. For iOS, build from source with `-PconveyIosTargets=true`; an app whose
+shared code declares iOS targets also needs the conveyance-core metadata rule described in
+[RELEASING.md](RELEASING.md). Whether GitHub Packages holds a release is not confirmed (same page).
 
 ## The root: `ConveySystem`
 
@@ -269,7 +271,8 @@ documentation the running app enforces, not decoration.
 - **[LIBRARY.md](../convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md)** — the full
   package map: the library's composables, what they replace, and why. Start here for
   anything not covered above — `ConveyEscort`, `ConveyReversal`, `ConveyMigration`,
-  `ConveyEnter`, the chip/badge/avatar/switch/segmented-control/navigation-bar catalog, and the
+  `ConveyEnter`, the chip/badge/avatar/switch/segmented-control/navigation-bar catalog, the
+  orb (`OrbShell`), and the
   WordNet+VerbNet-backed kinetic typography layer (`ConveyKineticText`, `ConveySvoScene`).
 - **[CommissionScreen](../dev-gallery/kotlin/compose/conveyance/dev/CommissionScreen.kt)** — a whole screen
   built from the library: gated acts, undo by residue, a saved draft, sending and taking back. Its test,

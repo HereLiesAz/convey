@@ -14,9 +14,8 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
   typeface; `rememberOrbState()` keeps its drop point; `OrbIcon.Draw.keyed`.
 - `ConveySheet` closes on the platform back gesture and keeps keyboard focus while open;
   `Modifier.conveyBeneathSheet(open)` hides what it covers from assistive technology and the keyboard.
-- **`ConveySheet(onUndo = ...)`.** While the sheet is closed and `ConveyState.Residue`, an Undo unfolds where it
+  **`ConveySheet(onUndo = ...)`**: while the sheet is closed and `ConveyState.Residue`, an Undo unfolds where it
   went, beside the control named by `originKey`.
-- **`orbMaterialColors()`**, the Material theme colours `orbColors()` used to return.
 - **`ConveyHold(stopActionLabel = ...)`**, the name of the screen-reader action that lets go of a hold.
 - **Motion derived from the act.** `ConveyOffer(act = ...)`, `ConveySeal`, `ConveyReversal(act = ...)`,
   `ConveyFuse` and `ConveyTether` speak the grammar at the act's own weight (`ConveyGrammar.forAct`): a
@@ -48,14 +47,14 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 - The expressive badge, compound badge, tile and offer draw from the style's palette; default colours are unchanged.
 - `ConveyUnderstudy` performs its example when first scrolled into view, not when first composed.
 - `OrbIcon.Vector` and `OrbIcon.Draw` compare by content; the orb morphs only between different icons.
-- **The orb wears the style's palette.** `orbColors()` read the Material theme; pass
-  `colors = orbMaterialColors()` to keep that.
+- **The orb wears the style's palette.** `orbColors()` used to return the Material theme's colours; pass
+  `colors = orbMaterialColors()`, new, to keep them.
 - **The expressive shapes, badges, tile and offer, and the orb, are on every target.** They were Android and desktop
   only; they are now in `commonMain`, so wasmJs and iOS have them too.
 - `ConveyRail` scrolls when its steps do not fit, instead of squeezing the lines between them to nothing.
 - `ConveyTabs`' indicator travels with its panels (`navigate`) instead of at its own speed (`morph`).
 - 27 elements read `ConveyStyle.palette`, not `MaterialTheme.colorScheme`: **an app that coloured them through
-  Material alone must set the palette.** See `docs/PALETTE.md`; the orb still follows Material.
+  Material alone must set the palette.** See `docs/PALETTE.md`.
 - `ConveyBench`, `ConveyLedger`, `ConveyReceipt`, `ConveyScope`, `ConveyStrata`, `ConveyDelta`, `ConveyGraftSeam`,
   `ConveyPleat`, `ConveyCheckpoint`, `ConveyMargin` and `ConveyHorizonLine` move on the grammar, and do not move
   under `Rest`. They used Compose's default springs.
@@ -80,11 +79,7 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
   held still for 700 ms, and a failed `yieldWhile` for at least 1.6 s. Work that throws ends as a refusal
   (and rethrows), and cancelled work returns the element to where it was: neither leaves it `Yielding`.
   Every refusal in the library plays one curve; seven elements had a different one.
-- `ConveyFidelity`: a page can be scrolled from on top of it. Its hidden side swallowed the touch.
-- `ConveySeal`: a key hold ends when focus leaves, and any hold ends when the act changes. Either could seal unheld.
-- `ConveySieve`: a pivot always leaves something matching. `ConveyLedger`: removing a line no longer animates the next one.
-- `ConveyActStage`: a target replaced in a crossfade is kept, and one scrolled out of sight is not flown to.
-  A name two elements carry goes back to the one that is left.
+- `ConveyLedger`: removing a line no longer animates the next one.
 - `ConveyField`: the text input has a name for a screen reader; its label was outside it.
 - `ConveySegmentedControl`: the selected label is drawn in the colour made for its fill. It could not be read.
 - `ConveyNotice` with nothing to say, `ConveyNucleationHost` with no mode and a `ConveyUnderstudy` still showing its
@@ -95,12 +90,14 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 - `ConveyOffer`: an `Interrupted` act can be started again. It ignored every press.
 - `ConveySeal`: works from the keyboard and a screen reader, honours `Act.requires` (shake, then
   escort), is never marked disabled, draws from the palette, and has a trailing `registry` parameter.
+  A hold no longer outlives a change of act, which could seal unheld.
 - `ConveyHold`: a hold whose act stops being available before it completes no longer confirms.
 - `ConveyTug`: the pull starts when the finger goes down. It read a press nothing reported.
 - `ConveySlider`: the handle and title are at the right end in right-to-left layouts.
 - `ConveyProse`: a verb already running is not run again; one drag can step a quantity many times.
 - `ConveySieve`: a facet nothing matches is refused (`ConveySievePressResult.Refused`, a new case a
-  `when` must handle); restoring a Ghost brings back everything its pivot dropped.
+  `when` must handle), a pivot always leaves something matching, and restoring a Ghost brings back
+  everything its pivot dropped.
 - `ConveyBurnEdge`: `onCommit` is now nullable and defaults to null, in which case nothing expires. The
   old default discarded the batch after 10 s without telling anyone. The strip animates in and out.
 - `Modifier.conveyBatonDock()` marks a dock. It did nothing.

@@ -48,14 +48,14 @@ release is newer than its `-rc`), not as strings.
 Usage:
 
 ~~~
-ANDROID_HOME=/path/to/sdk ./gradlew :hotswap:run --args="compose.conveyance.devapp compose.conveyance.devapp.MainActivity android-dev-app/build/tmp/kotlin-classes/debug/compose/conveyance/devapp/MainActivity.class"
+ANDROID_HOME=/path/to/sdk ./gradlew :hotswap:run --args="compose.conveyance.devapp compose.conveyance.devapp.MainActivity android-dev-app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/compose/conveyance/devapp/MainActivity.class"
 ~~~
 
 Add `--pid <pid>` when more than one process matches. This redefines **one class per invocation**;
 pipe changed `.class` paths into it from a file watcher of your choice, for example with `entr`:
 
 ~~~
-find android-dev-app/src convey/src -name '*.kt' | entr -s './gradlew :android-dev-app:compileDebugKotlin && ./gradlew :hotswap:run --args="..."'
+find android-dev-app/src convey/src dev-gallery -name '*.kt' | entr -s './gradlew :android-dev-app:compileDebugKotlin && ./gradlew :hotswap:run --args="..."'
 ~~~
 
 ## What is verified here, and what is not
