@@ -188,10 +188,17 @@ fun ConveyNotice(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .conveyEmploymentOf(
-                declared = setOf(ConveyJob.Report, ConveyJob.Warn, ConveyJob.Confirm),
-                derived = setOf(ConveyJob.Invite),
-                ambient = false,
+            .then(
+                // With nothing to say there is no notice, only the place for one.
+                if (slotPresent || dotPresent) {
+                    Modifier.conveyEmploymentOf(
+                        declared = setOf(ConveyJob.Report, ConveyJob.Warn, ConveyJob.Confirm),
+                        derived = setOf(ConveyJob.Invite),
+                        ambient = false,
+                    )
+                } else {
+                    Modifier
+                },
             ),
     ) {
         if (slotPresent) {

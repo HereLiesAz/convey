@@ -43,6 +43,15 @@ import compose.conveyance.ConveyKineticSentence
 import compose.conveyance.ConveySvoScene
 import compose.conveyance.ConveySystem
 import compose.conveyance.ConveyWeight
+import compose.conveyance.dev.ArchetypesGallery
+import compose.conveyance.dev.CommissionScreen
+import compose.conveyance.dev.ElementGallery
+import compose.conveyance.dev.FileCommissionStore
+import compose.conveyance.dev.InventionsGallery
+import compose.conveyance.dev.MenuGallery
+import compose.conveyance.dev.ScrubGallery
+import compose.conveyance.dev.ShapesGallery
+import compose.conveyance.dev.WorkGallery
 import compose.conveyance.foundation.ConveyBody
 import compose.conveyance.foundation.ConveyBodyLine
 import compose.conveyance.foundation.ConveyBodyRole
@@ -115,11 +124,14 @@ class MainActivity : ComponentActivity() {
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(32.dp),
                     ) {
+                        CommissionScreen(remember { FileCommissionStore(filesDir.resolve("commission")) })
                         ElementGallery()
                         ScrubGallery()
                         ShapesGallery()
                         MenuGallery()
                         InventionsGallery()
+                        ArchetypesGallery()
+                        WorkGallery()
                         Text(
                             text = "Azrienoch",
                             style = TextStyle(

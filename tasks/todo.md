@@ -20,10 +20,23 @@ Baseline: see the review section. Each item lands with regression tests and its 
 - [x] Credit is given for observed evidence; elements with no registration get one; the audit reads real jobs
 
 ## 4. Thin elements up to the core's standard
-- [ ] Palette, grammar, copy, tests, both galleries
+- [x] Palette, grammar, copy, tests, both galleries
 
 ## 5. One real screen, end to end
-- [ ] A working screen in the dev app, with an end-to-end test
+- [x] A working screen in the dev app, with an end-to-end test
 
 ## 6. Language engine connected to acts
-- [ ] The words on an act are checked against what the act does
+- [x] The words on an act are checked against what the act does
+
+## Review
+Run locally on Linux: `:convey:build` (desktop 1027, Android host 778, wasmJs in Chromium 778), `:hotswap:test` 23,
+`:dev-app:jvmTest` 5, `:android-dev-app:assembleDebug`. No failures. Desktop was 955 tests before.
+
+- Building a real screen found what the unit tests had not: a field with no name for a screen reader, a selected
+  segment that could not be read, an escort that stopped at the box around a field, and gates the audit called dead ends.
+- Holding the galleries to their claims found three elements claiming work while idle.
+- The language engine stays in the library and is held against acts by a test tool, so offers do not pull in its data.
+
+Not done or not known: nothing has run on a phone, on iOS, or with a real screen reader; motion was tested, not watched.
+The word check reads English imperatives and never judges an `Alter`. `ConveyAvatar` and `ConveyTopBar` have no
+semantics test. The orb still follows the Material theme.

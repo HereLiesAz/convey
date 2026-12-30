@@ -206,10 +206,17 @@ fun <Mode> ConveyNucleationHost(
 
     Box(
         modifier = modifier
-            .conveyEmploymentOf(
-                declared = ConveyNucleationDeclaredJobs,
-                derived = ConveyNucleationDerivedJobs,
-                ambient = false,
+            .then(
+                // Without a mode this is only where one can start, and it does nothing yet.
+                if (activeMode != null) {
+                    Modifier.conveyEmploymentOf(
+                        declared = ConveyNucleationDeclaredJobs,
+                        derived = ConveyNucleationDerivedJobs,
+                        ambient = false,
+                    )
+                } else {
+                    Modifier
+                },
             )
             .conveyJobEvidence(
                 when (state.phase) {

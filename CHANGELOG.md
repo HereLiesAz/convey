@@ -25,6 +25,12 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
   register employment; they registered none. `ConveyConscienceBridge` audits the jobs an offer really claims.
 - `conveyReagent` publishes its reactions as accessibility actions, and says what it goes with. They needed a drag.
 - `ConveyProse`: a quantity is an adjustable value to a screen reader.
+- **The words on an act are checked against the act.** `ConveyActRegistry.assertWordsMatchActs()` fails an offer whose
+  leading verb promises something else ("Edit" on a deletion), read with the library's WordNet data. English only.
+- `toAuditFrame(escorts = ...)` audits every act's gates against the locations marked on the surface;
+  `ConveyEscortRegistry.hasLocation`.
+- `ConveyBatonItem(act = ...)`; a baton's flight and a dog-ear fold move at their act's weight.
+- `CommissionScreen` in the dev apps, a real screen with an end-to-end test; `:dev-app:jvmTest` runs in CI.
 
 ### Changed
 
@@ -45,7 +51,12 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
   held still for 700 ms, and a failed `yieldWhile` for at least 1.6 s. Work that throws ends as a refusal
   (and rethrows), and cancelled work returns the element to where it was: neither leaves it `Yielding`.
   Every refusal in the library plays one curve; seven elements had a different one.
-- **Escort.** `ConveyEscortRegistry.escortTo` returns whether there was somewhere to go, and reports a
+- `ConveyField`: the text input has a name for a screen reader; its label was outside it.
+- `ConveySegmentedControl`: the selected label is drawn in the colour made for its fill. It could not be read.
+- `ConveyNotice` with nothing to say, `ConveyNucleationHost` with no mode and a `ConveyUnderstudy` still showing its
+  example no longer claim jobs they are not doing.
+- **Escort.** An escort to a field lands in the field, not on the box around it.
+  `ConveyEscortRegistry.escortTo` returns whether there was somewhere to go, and reports a
   gate no element is marked as the location of, once per gate, through the system's handler.
 - `ConveyOffer`: an `Interrupted` act can be started again. It ignored every press.
 - `ConveySeal`: works from the keyboard and a screen reader, honours `Act.requires` (shake, then

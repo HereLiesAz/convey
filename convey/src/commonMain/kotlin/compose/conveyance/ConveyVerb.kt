@@ -388,6 +388,9 @@ object ConveyVerbLexicon {
         return null
     }
 
+    /** The WordNet senses of [word]'s base form, commonest first; empty when it is no verb WordNet knows. */
+    internal fun senses(word: String): List<Int> = lemmatize(word)?.let { data.lemmaOffsets[it] }.orEmpty()
+
     /**
      * True when [word] (after the same normalisation [lemmatize] applies) is an irregular
      * inflection WordNet's `verb.exc` lists ("sat", "told", "ran") and is not itself a base-form

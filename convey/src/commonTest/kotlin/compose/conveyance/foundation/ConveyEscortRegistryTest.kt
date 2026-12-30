@@ -9,7 +9,7 @@ class ConveyEscortRegistryTest {
 
     @Test
     fun escortToInvokesTheRegisteredTravelCallback() = runTest {
-        val registry = ConveyEscortRegistry()
+        val registry = ConveyEscortRegistry(onViolation = {})
         var travelled = false
         registry.register("email") { travelled = true }
 
@@ -20,7 +20,7 @@ class ConveyEscortRegistryTest {
 
     @Test
     fun escortToDoesNothingForAnUnregisteredIdentity() = runTest {
-        val registry = ConveyEscortRegistry()
+        val registry = ConveyEscortRegistry(onViolation = {})
 
         // Must not throw.
         registry.escortTo("nothing-registered-here")
@@ -28,7 +28,7 @@ class ConveyEscortRegistryTest {
 
     @Test
     fun unregisterStopsFutureEscorts() = runTest {
-        val registry = ConveyEscortRegistry()
+        val registry = ConveyEscortRegistry(onViolation = {})
         var calls = 0
         registry.register("email") { calls++ }
         registry.unregister("email")
@@ -40,7 +40,7 @@ class ConveyEscortRegistryTest {
 
     @Test
     fun reRegisteringAnIdentityReplacesItsTravelCallback() = runTest {
-        val registry = ConveyEscortRegistry()
+        val registry = ConveyEscortRegistry(onViolation = {})
         registry.register("email") { error("stale callback should not run") }
         var calls = 0
         registry.register("email") { calls++ }

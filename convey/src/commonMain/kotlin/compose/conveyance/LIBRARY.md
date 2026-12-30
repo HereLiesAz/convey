@@ -290,7 +290,11 @@ compose.conveyance
 │                            threshold backoff so preferences are learned from use, not Settings.
 ├── ConveyConscienceBridge — Bridges live convey registries into conveyance-core's `Conscience`
 │                            and `Census` (`conveyAuditFrame`, `ConveyActRegistry.toAuditFrame`,
-│                            `assertConveySurfaceClean`).
+│                            `assertConveySurfaceClean`). With `escorts`, every act's gates are
+│                            audited against the locations marked on the surface.
+├── ConveyActWords         — The words on an act, held against what it does, with the verb lexicon:
+│                            `conveyPromiseOf`, `conveyWordsFinding`,
+│                            `ConveyActRegistry.assertWordsMatchActs`. A test tool.
 ├── ConveyProvider         — ConveySystem root. Activates all enforcement. Takes grammar,
 │                            enforceHierarchy, strict, onViolation, motionPolicy and style. A
 │                            deprecated overload still accepts maxPrimaryWeight and ignores it:

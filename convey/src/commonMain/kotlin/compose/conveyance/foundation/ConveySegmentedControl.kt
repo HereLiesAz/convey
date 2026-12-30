@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -147,7 +149,7 @@ internal fun segmentedCellMinHeight(style: ConveyStyle): androidx.compose.ui.uni
  * @param onRefuse Called with the option when a locked option is pressed, or any option while
  *   [state] is [ConveyState.Blocked]. Null means the press does nothing.
  * @param label Draws one option; `selected` is true for the selected one. Colour its text
- *   yourself (see the example), e.g. `style.tone.onAccent` on the indicator.
+ *   only to depart from the content colour it is given, which is legible on the selected fill.
  */
 @Composable
 fun <T> ConveySegmentedControl(
@@ -169,6 +171,7 @@ fun <T> ConveySegmentedControl(
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
     val shape = style.shape.control
     val indicatorColor = resolveToneColor(palette.primary, palette.primary, style) { it.accent }
+    val onIndicator = resolveToneColor(palette.onPrimary, palette.onPrimary, style) { it.onAccent }
     val cellMinHeight = segmentedCellMinHeight(style)
     val lockedIndices = options.indices.filter { isLocked(options[it]) }
     val direction = segmentedLeanDirection(selectedIndex, lockedIndices)
@@ -279,16 +282,17 @@ fun <T> ConveySegmentedControl(
                             .notATabStop().conveyPress(grammar = grammar, onClick = activate),
                         contentAlignment = Alignment.Center,
                     ) {
+                        val onCell = if (isSelected) onIndicator else palette.onSurface
                         if (locked) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
                             ) {
-                                label(option, isSelected)
+                                CompositionLocalProvider(LocalContentColor provides onCell) { label(option, isSelected) }
                                 EvolvedGlyph(EvolvedGlyphKind.Lock, palette.onSurfaceVariant)
                             }
                         } else {
-                            label(option, isSelected)
+                            CompositionLocalProvider(LocalContentColor provides onCell) { label(option, isSelected) }
                         }
                     }
                 }

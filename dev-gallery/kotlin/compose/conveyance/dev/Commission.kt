@@ -1,0 +1,73 @@
+package compose.conveyance.dev
+
+import java.io.File
+import java.util.Properties
+
+/** How the wall is painted, and what a square metre of it costs. */
+enum class Finish(val label: String, val rate: Int) { Brush("Brush", 95), Spray("Spray", 70), Both("Both", 120) }
+
+/** One wall, in metres. */
+data class Wall(val id: String, val name: String = "", val width: Float = 4f, val height: Float = 3f) {
+    val area: Float get() = width * height
+}
+
+/** A mural being quoted. */
+data class Commission(val client: String = "", val walls: List<Wall> = emptyList(), val finish: Finish = Finish.Brush) {
+    val area: Float get() = walls.fold(0f) { sum, wall -> sum + wall.area }
+    val price: Int get() = (area * finish.rate).toInt()
+}
+
+/** What the commission screen needs from the world. Everything here may block and may throw. */
+interface CommissionStore {
+    fun draft(): Commission
+    fun save(draft: Commission)
+
+    /** Sends the proposal and returns the reference to take it back by. */
+    fun send(proposal: Commission): String
+    fun recall(reference: String)
+    fun sent(): Int
+}
+
+/** Keeps the draft in [directory] and "sends" by writing the proposal into its outbox, where a mailer would look. */
+class FileCommissionStore(private val directory: File) : CommissionStore {
+    private val draftFile = File(directory, "draft.properties")
+    val outbox = File(directory, "outbox")
+
+    override fun draft(): Commission {
+        if (!draftFile.exists()) return Commission()
+        val saved = Properties().apply { draftFile.reader().use { load(it) } }
+        fun text(key: String) = saved.getProperty(key).orEmpty()
+        val walls = text("walls").split(",").filter { it.isNotEmpty() }.map { id ->
+            Wall(id, text("$id.name"), text("$id.width").toFloatOrNull() ?: 4f, text("$id.height").toFloatOrNull() ?: 3f)
+        }
+        return Commission(text("client"), walls, Finish.entries.firstOrNull { it.name == text("finish") } ?: Finish.Brush)
+    }
+
+    override fun save(draft: Commission) {
+        directory.mkdirs()
+        val saved = Properties()
+        saved["client"] = draft.client
+        saved["finish"] = draft.finish.name
+        saved["walls"] = draft.walls.joinToString(",") { it.id }
+        draft.walls.forEach {
+            saved["${it.id}.name"] = it.name
+            saved["${it.id}.width"] = it.width.toString()
+            saved["${it.id}.height"] = it.height.toString()
+        }
+        draftFile.writer().use { saved.store(it, null) }
+    }
+
+    override fun send(proposal: Commission): String {
+        check(outbox.isDirectory || outbox.mkdirs()) { "The outbox cannot be written" }
+        val reference = "proposal-${(outbox.list()?.mapNotNull { it.removeSurrounding("proposal-", ".txt").toIntOrNull() }?.maxOrNull() ?: 0) + 1}"
+        val walls = proposal.walls.joinToString("\n") { "${it.name.ifBlank { "Wall" }}: ${it.width} x ${it.height} m" }
+        File(outbox, "$reference.txt").writeText("To: ${proposal.client}\n$walls\n${proposal.finish.label}\nTotal: $${proposal.price}\n")
+        return reference
+    }
+
+    override fun recall(reference: String) {
+        check(File(outbox, "$reference.txt").delete()) { "It has already gone" }
+    }
+
+    override fun sent(): Int = outbox.list()?.size ?: 0
+}

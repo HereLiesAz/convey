@@ -1,4 +1,4 @@
-package compose.conveyance.devapp
+package compose.conveyance.dev
 
 import androidx.compose.foundation.clickable
 import compose.conveyance.foundation.rememberConveyUnderstudyState
@@ -68,7 +68,7 @@ private fun Caption(text: String) = Text(text, style = captionInk)
  * Dev-only gallery for the eight mechanisms ported from convey-web: a fuse on a sent message, a
  * shoal of five rows with a bulk delete, a summons over three offers, a tether with an online
  * switch, a dog-ear on two rows, a palimpsest over two versions of an invitation, an aperture that is granted and one that is refused, and an understudy over an empty list of notes. Every state
- * is owned here; the elements read the motion policy themselves. Compiled Android only; not a test.
+ * is owned here; the elements read the motion policy themselves. Shared by both dev apps.
  */
 @Composable
 fun InventionsGallery() {

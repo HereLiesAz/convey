@@ -271,5 +271,9 @@ documentation the running app enforces, not decoration.
   anything not covered above — `ConveyEscort`, `ConveyReversal`, `ConveyMigration`,
   `ConveyEnter`, the chip/badge/avatar/switch/segmented-control/navigation-bar catalog, and the
   WordNet+VerbNet-backed kinetic typography layer (`ConveyKineticText`, `ConveySvoScene`).
+- **[CommissionScreen](../dev-gallery/kotlin/compose/conveyance/dev/CommissionScreen.kt)** — a whole screen
+  built from the library: gated acts, undo by residue, a saved draft, sending and taking back. Its test,
+  [CommissionScreenTest](../dev-app/src/jvmTest/kotlin/compose/conveyance/dev/CommissionScreenTest.kt), shows
+  how to hold your own screen to the conscience, to its jobs and to its words.
 - **[AGENTS.md](../AGENTS.md)** — module layout, build requirements, and the dev-loop tooling
   (`dev-app`'s live Compose Hot Reload, `android-dev-app` + `hotswap` for on-device iteration).

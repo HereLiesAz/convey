@@ -64,6 +64,7 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.LocalConveyViolationHandler
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.forAct
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -426,7 +427,6 @@ class ConveyDogEarScope<T : Any> internal constructor(internal val state: Convey
             return
         }
         val state = state
-        val grammar = grammar
         val rest = rest
         val density = LocalDensity.current
         val teardownPx = with(density) { ConveyDogEarTear.toPx() }
@@ -442,6 +442,8 @@ class ConveyDogEarScope<T : Any> internal constructor(internal val state: Convey
         val last = remember { arrayOfNulls<ConveyDogEarFold<T>>(1) }
         if (fold != null) last[0] = fold
         val shown = fold ?: if (exit != null) last[0] else null
+        // The corner holds an act back, so it moves at that act's weight.
+        val grammar = remember(this.grammar, shown?.act) { shown?.act?.let(this.grammar::forAct) ?: this.grammar }
 
         var rowPx by remember { mutableStateOf(IntSize.Zero) }
         val scale = remember { Animatable(1f) }

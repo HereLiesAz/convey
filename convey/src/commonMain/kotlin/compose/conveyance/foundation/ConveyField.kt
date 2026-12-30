@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -462,6 +463,7 @@ fun ConveyField(
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
+                    .clearAndSetSemantics { }
                     .align(Alignment.TopStart)
                     .padding(start = 20.dp, top = restTop)
                     .graphicsLayer {
@@ -527,6 +529,8 @@ fun ConveyField(
                             focused = it.isFocused
                             if (!it.isFocused) revealFrom = -1
                         }
+                        // The input is a node of its own to a screen reader, and the drawn label is outside it.
+                        .semantics { text = AnnotatedString(label) }
                         .then(
                             if (masking) {
                                 Modifier.semantics {

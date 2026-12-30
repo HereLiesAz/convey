@@ -3,8 +3,7 @@
 `ConveyMenu` takes icons on its items and trigger, can unfold as a rail of icons with floating
 labels, and lets each item carry nested options. Every parameter below is new and defaulted, so an
 existing call renders exactly as before. Shown live in the dev apps' `MenuGallery`
-([`dev-app`](../dev-app/src/jvmMain/kotlin/compose/conveyance/dev/MenuGallery.kt),
-[`android-dev-app`](../android-dev-app/src/main/kotlin/compose/conveyance/devapp/MenuGallery.kt)).
+([source](../dev-gallery/kotlin/compose/conveyance/dev/MenuGallery.kt)).
 
 ## Icons
 

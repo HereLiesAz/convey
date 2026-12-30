@@ -15,11 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -99,6 +101,9 @@ class ConveyEscortRegistry(onViolation: (String) -> Unit = defaultViolationHandl
 
     private object UnownedLocation
 
+    /** Whether an element on the surface is marked as the location of [identity] right now. */
+    fun hasLocation(identity: String): Boolean = identity in locations
+
     /**
      * Brings the element at [identity]'s registered location into view and focuses it, and says
      * whether there was one. An identity no element has registered leaves the person at a refusal
@@ -143,11 +148,14 @@ fun Modifier.conveyGateLocation(
     val focusRequester = remember { FocusRequester() }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val owner = remember { Any() }
+    val focusManager = LocalFocusManager.current
 
     DisposableEffect(gate.identity, resolvedRegistry) {
         resolvedRegistry.register(gate.identity, owner) {
             bringIntoViewRequester.bringIntoView()
             focusRequester.requestFocus()
+            // Into what the person can use there, when there is something: a field, not the box around it.
+            focusManager.moveFocus(FocusDirection.Enter)
         }
         onDispose { resolvedRegistry.unregister(gate.identity, owner) }
     }

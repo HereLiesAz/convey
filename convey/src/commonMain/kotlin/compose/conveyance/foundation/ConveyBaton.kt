@@ -57,6 +57,7 @@ import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyJobEvidence
+import compose.conveyance.forAct
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.delay
 
@@ -120,6 +121,8 @@ data class ConveyBatonItem(
     val phase: ConveyBatonPhase,
     val progress: Float? = null,
     val detail: String? = null,
+    /** The act this process carries out, when it is one: the flight to the dock moves at its weight. */
+    val act: Act? = null,
 ) {
     /** True once the process has left its originating control and lives in the dock. */
     val isDocked: Boolean
@@ -206,6 +209,7 @@ class ConveyBatonState(
             originKey = originKey,
             phase = ConveyBatonPhase.InPlace,
             detail = act?.id?.value,
+            act = act,
         )
         val idx = _items.indexOfFirst { it.id == id }
         if (idx >= 0) _items[idx] = next else _items.add(next)
@@ -410,7 +414,7 @@ fun ConveyBatonHost(
                         flightProgress.snapTo(1f)
                     } else {
                         flightProgress.snapTo(0f)
-                        flightProgress.animateTo(1f, grammar["morph"])
+                        flightProgress.animateTo(1f, (item.act?.let(grammar::forAct) ?: grammar)["morph"])
                     }
                     state.finishHandoff(item.id)
                 }

@@ -24,7 +24,7 @@ typography and physics.
 ## About the other files at this repo root
 
 Everything relevant is under `convey/`, plus the three dev modules (`dev-app`, `android-dev-app`,
-`hotswap`), `docs/` (published as the GitHub Pages site by `.github/workflows/jekyll-gh-pages.yml`)
+`hotswap`) and the source folder the two apps share (`dev-gallery`), `docs/` (published as the GitHub Pages site by `.github/workflows/jekyll-gh-pages.yml`)
 and the build files. An earlier React 19 + Vite + Tailwind scaffold ("figma-make-app"), the
 Azrienoch UFO design masters (229 MB), and tool captures (`.figma/`, `.playwright-mcp/`) were
 removed from the tree; they were never part of the library. The masters live in
@@ -154,8 +154,15 @@ map and public-API-level detail):
   `ConveyOffer(act = ...)`, `ConveySeal`, `ConveyReversal(act = ...)`, `ConveyFuse` and `ConveyTether` apply it.
   `foundation/ConveyActStage` + `Modifier.conveyActTarget` play what a succeeded act did, and
   `ConveyEnter(act = ...)` grows what it opened. Tested in `ConveyActMotionTest` and
-  `ConveyActStageDesktopTest`; not judged on a screen. `ConveyDogEar`, `ConveyShoal`, `ConveyBaton` and
-  `ConveySummons` take acts too but still speak the plain grammar.
+  `ConveyActStageDesktopTest`; not judged on a screen. A `ConveyDogEar` fold and a `ConveyBatonItem` with an `act`
+  move at that act's weight. `ConveyShoal` and `ConveySummons` speak the plain grammar: selecting and escorting are
+  not an act's consequence.
+- `ConveyActWords` — the language engine held against the act: `conveyPromiseOf(purpose)` reads what an offer's leading
+  verb promises (it shares a WordNet sense with a plain verb for looking, creating, destroying, altering or sending),
+  `conveyWordsFinding(act, purpose)` says when that is not what the act does, and
+  `ConveyActRegistry.assertWordsMatchActs()` checks a surface. A test tool: no element calls it, so an app that uses
+  none of the language engine does not reach its data through an offer. English imperatives only; a vague verb (over 20 senses) or an
+  unknown word is not judged, and an `Alter` act never is. Tested in `ConveyActWordsTest`.
 - `ConveyWeight` — the canon's five-level emphasis outline (`Heroic`/`Primary`/`Secondary`/`Tertiary`/
   `Supporting`), matching convey-web's `weight.ts`: there is **no quota on any level but `Heroic`**
   (`emphasis.no-quota`), and a second visible `Heroic` demotes the whole outline one rung
@@ -398,7 +405,7 @@ Compose widens the pointer target to its 48 dp minimum without growing the layou
 `commonTest` (`ConveyApertureTest`, `ConveyUnderstudyTest`) and the composables headlessly in `desktopTest`
 (`ConveyApertureDesktopTest`, `ConveyUnderstudyDesktopTest`). These two were written where no Android SDK or
 Google Maven access exists, so CI's `:convey:desktopTest` is the first thing that compiled and ran them.
-All eight have a captioned demo in both dev galleries (`InventionsGallery`, owned state in the gallery, motion policy read by the elements); it compiles in CI but has not been judged on a screen.
+All eight have a captioned demo in the dev gallery (`InventionsGallery`, owned state in the gallery, motion policy read by the elements); it compiles in CI but has not been judged on a screen.
 Twelve stateful elements build on the nine-state vocabulary: `ConveyField`, `ConveySlider`,
 `ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
 `ConveyMenu`, `ConveyTabs`, `ConveyNotice` and `ConveyTell`; the eight elements above (`ConveyOffer`,
@@ -427,8 +434,8 @@ has only `ConveyResolvedEmphasisTest`'s resolved-weight check, `ConveyListItem` 
 have none beyond the jobs audit). Every element that acts declares `ConveyEmployment` jobs, and
 `ConveyJobAuditDesktopTest` composes each one and holds the claim against what it publishes; the containers
 (`ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyTopBar`, `ConveyConstruct`, `ConveyStateHost`) claim nothing,
-because only their caller knows what they are for. The dev galleries (`ElementGallery` in
-`dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy
+because only their caller knows what they are for. The dev gallery (`ElementGallery` in
+`dev-gallery/`, shown by both dev apps) demos a state picker over a subset of them; the Android copy
 compiles (CI's `:android-dev-app:assembleDebug`) but has not been run on a device.
 `ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/
 phase state, onClick label, live region, keyboard focus and activation) — covered by Compose UI
@@ -536,12 +543,15 @@ them are published, and none change what `:convey:build` produces:
   `build.gradle.kts`; declaring it per-subproject instead loads two separate instances of the
   Kotlin Gradle Plugin, which silently breaks Hot Reload's plugin-identity check with no build
   failure, only a logged warning — see that file's comment if this needs touching again.
+- `dev-gallery/kotlin` — not a module: one source folder both dev apps compile, so there is one copy of the element,
+  inventions, menu, scrub, shapes, archetypes and work galleries. `CommissionScreen` there is a real screen built only
+  from the library: a mural proposal priced by area, gated acts, undo by residue, a draft that survives a restart and an
+  outbox on disk. `./gradlew :dev-app:jvmTest` drives it end to end, holds its acts to the conscience and to their
+  words, and holds every gallery's elements to the jobs they claim. "Sending" writes a file; nothing leaves the machine.
 - `android-dev-app` — the same idea for an actual Android device: a real, installable
   `com.android.application` module (`convey` itself can't be `adb install`ed, it's a library) with
-  a `MainActivity` hosting a similar gallery (the same element, inventions and scrub galleries, the
-  sentence, SVO-scene, body and expressive demos; it leaves out `dev-app`'s Azrienoch axis sliders,
-  `ArchetypesGallery`
-  and its standalone `ConveyKineticText`/`ConveyLife` demo). Needs a matching `jvmTarget`/`compileOptions` pin to `JVM_11`, same as `convey`'s own
+  a `MainActivity` hosting the shared galleries and `CommissionScreen` (it leaves out `dev-app`'s Azrienoch axis
+  sliders and its standalone `ConveyKineticText`/`ConveyLife` demo). Needs a matching `jvmTarget`/`compileOptions` pin to `JVM_11`, same as `convey`'s own
   `androidLibrary` target. (Under AGP 8 it also needed its own `org.jetbrains.kotlin.android`
   plugin — without it Gradle registered no `compileDebugKotlin` task and silently dropped
   `MainActivity.kt`, producing an APK with no launcher activity; AGP 9 has built-in Kotlin, so

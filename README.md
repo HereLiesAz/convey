@@ -45,8 +45,7 @@ every other finding is reported (to your handler or the log), and throws only un
 - **Motion means something, or it doesn't exist.** An element's state changes run through a declared
   [`ConveyGrammar`](convey/src/commonMain/kotlin/compose/conveyance/ConveyGrammar.kt) meaning.
   An undeclared meaning throws at the call site on every build type — not at review time, not never.
-  Not everything goes through it yet: idle life, the sentence physics, `ConveyFab` and several of the
-  thinner elements (`ConveyLedger`, `ConveyBench`, `ConveyScope`, ...) still animate on raw specs.
+  Still outside it: idle life, the sentence physics and `Modifier.conveyYield`.
 - **Hierarchy is enforced, not suggested.** `Modifier.conveyWeight(ConveyWeight.Heroic)` is
   reported if a second visible Heroic exists on the surface, and the outline demotes a rung until
   one gives up the claim. A screen with two heroes has no hero, and the system tells you instead of
@@ -96,27 +95,23 @@ Animated Compose Desktop captures rendered directly from [`ConveyDemoRenderTest`
 
 ### Corner families & the slider wiggle (`ConveyShapeSet`, `ConveySlider`)
 Not yet rendered to a capture; it runs live in the dev apps' `ShapesGallery`
-([`dev-app`](dev-app/src/jvmMain/kotlin/compose/conveyance/dev/ShapesGallery.kt),
-[`android-dev-app`](android-dev-app/src/main/kotlin/compose/conveyance/devapp/ShapesGallery.kt)):
+([source](dev-gallery/kotlin/compose/conveyance/dev/ShapesGallery.kt)):
 one chip and switch under Pill, Soft, Organic, Rectangle and a custom set, then three sliders to
 leave alone while they take turns wiggling. Detail: [docs/SHAPES-AND-WIGGLE.md](docs/SHAPES-AND-WIGGLE.md).
 
 ### Menu icons, rail & nesting (`ConveyMenu`)
 Not yet rendered to a capture; it runs live in the dev apps' `MenuGallery`
-([`dev-app`](dev-app/src/jvmMain/kotlin/compose/conveyance/dev/MenuGallery.kt),
-[`android-dev-app`](android-dev-app/src/main/kotlin/compose/conveyance/devapp/MenuGallery.kt)).
+([source](dev-gallery/kotlin/compose/conveyance/dev/MenuGallery.kt)).
 Detail: [docs/MENU.md](docs/MENU.md).
 
 ### Masked entry (`ConveyField(masked = true)`)
 Not yet rendered to a capture; it runs live in the dev apps' `ElementGallery` and `ShapesGallery`
-([`dev-app`](dev-app/src/jvmMain/kotlin/compose/conveyance/dev/ElementGallery.kt),
-[`android-dev-app`](android-dev-app/src/main/kotlin/compose/conveyance/devapp/ElementGallery.kt)).
+([source](dev-gallery/kotlin/compose/conveyance/dev/ElementGallery.kt)).
 Detail: [docs/MASKED-FIELD.md](docs/MASKED-FIELD.md).
 
 ### Palette overrides (`ConveyPalette`)
 Not yet rendered to a capture; the same `ShapesGallery` draws a card, field, notice and hold under
-the default palette and an overridden one; the palette reaches the core elements, not yet the ones listed in
-the detail page. Detail: [docs/PALETTE.md](docs/PALETTE.md).
+the default palette and an overridden one; it reaches every element but the orb. Detail: [docs/PALETTE.md](docs/PALETTE.md).
 
 ## The family
 
@@ -174,10 +169,13 @@ check the semantics these publish:
 - `ConveySlider`, `ConveyMenu`, `ConveyScrubField`, masked `ConveyField`, `ConveyNavigationBar` and the
   eight invented elements (`ConveyFuse` to `ConveyUnderstudy`) have their own desktop tests.
 
+- The choosing, writing and committing elements (`ConveyHorizonLine`, `ConveyTradeoff`, `ConveyShortlist`,
+  `ConveyReceipt`, `ConveyStrata`, `ConveyFidelity`, `ConveyMargin`, `ConveyGraft`, `ConveyBench`, `ConveyProse`)
+  are pressed through their semantics in `ConveyArchetypesDesktopTest`.
+
 `ConveyChoice`, `ConveyStepper`, `ConveyHold`, `ConveyRail`, `ConveyDisclosure`, `ConveySheet`,
-`ConveyListItem`, `ConveyAvatar` and `ConveyTopBar` have no semantics test; `ConveyTabs`,
-`ConveyNotice` and `ConveyTell` are tested only for their employment jobs, and `ConveyCard` only for
-its resolved weight. So do not assume a screen built from them is usable with a screen reader.
+`ConveyListItem`, `ConveyTabs`, `ConveyNotice` and `ConveyTell` are tested only for the jobs they claim,
+`ConveyCard` only for its resolved weight, and `ConveyAvatar` and `ConveyTopBar` have no semantics test. So do not assume a screen built from them is usable with a screen reader.
 Per-component status is in [LIBRARY.md](convey/src/commonMain/kotlin/compose/conveyance/LIBRARY.md).
 
 ## Getting started
@@ -199,9 +197,11 @@ per-class/per-function reference locally.
 "Replaces X" mechanisms (Escort, Reversal, Yield, Migration, Offer, Enter); practice-decay; a first
 batch of concrete visual components (list item, card, chip, badge, avatar, switch, segmented
 control, top bar, navigation bar); twelve stateful elements (field, slider, sheet, menu, tabs and the
-rest); the eight invented elements; a set of thinner, newer elements (ledger, bench, strata and
-others) that do not yet follow the palette or claim a weight; the orb; a WordNet+VerbNet-backed kinetic typography layer that drives
-verb/noun-aware physics from real sentence input, unique to this implementation.
+rest); the eight invented elements; the elements for choosing, writing and committing
+(ledger, bench, strata and others); the orb; one real screen made only of the library
+([CommissionScreen](dev-gallery/kotlin/compose/conveyance/dev/CommissionScreen.kt), a mural proposal, tested end to end); a WordNet+VerbNet-backed kinetic typography layer that drives
+verb/noun-aware physics from real sentence input, and tells you when the words on an act promise something the act
+does not do (`assertWordsMatchActs()`), unique to this implementation.
 
 **Tested:** the enforcement registries, the lexicons and design solvers, and the other pure logic
 have unit tests, run by `.github/workflows/build.yml` on every pull request (see
