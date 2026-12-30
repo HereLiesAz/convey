@@ -152,6 +152,22 @@ class ConveyActStageDesktopTest {
     }
 
     @Test
+    fun aTargetCarriedTwiceStaysWithWhoeverIsLeft() {
+        val state = ConveyActStageState()
+        val old = Any()
+        val new = Any()
+        val id = com.hereliesaz.conveyance.ElementId("outbox")
+        state.placeTarget("outbox", old, Rect(0f, 0f, 10f, 10f))
+        state.placeTarget("outbox", new, Rect(0f, 0f, 20f, 20f))
+        state.placeTarget("outbox", old, Rect(0f, 0f, 11f, 11f))
+        assertEquals(20f, state.boundsOf(id)?.width, "being laid out again does not take the name back")
+        state.removeTarget("outbox", new)
+        assertEquals(11f, state.boundsOf(id)?.width)
+        state.removeTarget("outbox", old)
+        assertEquals(null, state.boundsOf(id))
+    }
+
+    @Test
     fun aTargetScrolledOutOfSightIsNotFlownTo() {
         val state = ConveyActStageState().apply { stages = 1 }
         state.placeTarget("outbox", Any(), Rect.Zero)

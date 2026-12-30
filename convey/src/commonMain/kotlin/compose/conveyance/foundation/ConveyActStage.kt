@@ -93,23 +93,36 @@ class ConveyActStageState {
     private var nextId = 0
     internal val flights = mutableStateListOf<Flight>()
     internal val targets = mutableStateMapOf<String, Rect>()
-    private val targetOwners = mutableMapOf<String, Any>()
+    private val marked = mutableMapOf<String, LinkedHashMap<Any, Rect>>()
     internal val landings = mutableStateMapOf<String, Pair<Int, Act>>()
 
     /** How many [ConveyActStage]s are composed: without one, nothing can be drawn between two elements. */
     internal var stages by mutableIntStateOf(0)
 
-    /** Puts [target] at [bounds]. The latest element marked with a name is the one it belongs to. */
+    /**
+     * Puts [owner]'s [target] at [bounds]. Where several elements carry a name, as in a crossfade, it belongs to
+     * the latest of them that can be seen, however often an earlier one is laid out again.
+     */
     internal fun placeTarget(target: String, owner: Any, bounds: Rect) {
-        targetOwners[target] = owner
-        targets[target] = bounds
+        marked.getOrPut(target) { LinkedHashMap() }[owner] = bounds
+        settle(target)
     }
 
-    /** Forgets [target], unless another element has taken the name over since, as in a crossfade. */
+    /** Forgets [owner]'s [target]. The name goes back to an element that still carries it, if there is one. */
     internal fun removeTarget(target: String, owner: Any) {
-        if (targetOwners[target] !== owner) return
-        targetOwners.remove(target)
-        targets.remove(target)
+        marked[target]?.remove(owner)
+        settle(target)
+    }
+
+    private fun settle(target: String) {
+        val all = marked[target]?.values.orEmpty()
+        val bounds = all.lastOrNull { !it.isEmpty } ?: all.lastOrNull()
+        if (bounds != null) {
+            targets[target] = bounds
+        } else {
+            marked.remove(target)
+            targets.remove(target)
+        }
     }
 
     /** Whether an act is on its way to its target. */

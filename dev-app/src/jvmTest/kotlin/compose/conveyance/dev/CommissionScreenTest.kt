@@ -34,7 +34,12 @@ import compose.conveyance.foundation.LocalConveyActRegistry
 import compose.conveyance.foundation.LocalConveyEscortRegistry
 import compose.conveyance.toAuditFrame
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -181,11 +186,56 @@ class CommissionScreenTest {
         File(directory, "draft.properties").writeText("client=\\u00zz")
         open()
         onNodeWithText("Not saved", substring = true).assertExists()
+        assertEquals("client=\\u00zz", File(directory, "draft.unread").readText())
         type("Client", "Maya")
         assertEquals(0, onAllNodesWithText("Not saved", substring = true).fetchSemanticsNodes().size)
-        File(directory, "draft.next").mkdirs()
+        File(directory, "draft.properties.next").mkdirs()
         type("Client", "!")
         onNodeWithText("Not saved", substring = true).assertExists()
+    }
+
+    /** Does [act] on a desk, and leaves the screen while the store is still in the middle of it. */
+    private fun leaveDuring(draft: Commission, slow: Set<String>, act: CommissionDesk.() -> Unit) = runBlocking {
+        val begun = CountDownLatch(1)
+        val left = CountDownLatch(1)
+        fun wait(name: String) {
+            if (name !in slow) return
+            begun.countDown()
+            left.await()
+        }
+        val held = object : CommissionStore by store {
+            override fun send(proposal: Commission): String { wait("send"); return store.send(proposal) }
+            override fun recall(reference: String) { wait("recall"); store.recall(reference) }
+        }
+        store.save(draft)
+        val job = Job()
+        val desk = CommissionDesk(held, CoroutineScope(job + Dispatchers.Default))
+        desk.load()
+        desk.act()
+        begun.await()
+        job.cancel()
+        left.countDown()
+        job.cancelAndJoin()
+    }
+
+    @Test
+    fun leavingWhileItIsBeingSentDoesNotLeaveItToSendAgain() {
+        leaveDuring(Commission("Maya", listOf(Wall("wall1"))), setOf("send")) { sendProposal() }
+        assertEquals(1, store.sent())
+        assertEquals(Commission(), store.draft())
+    }
+
+    @Test
+    fun leavingWhileItIsBeingTakenBackDoesNotLoseIt() {
+        val commission = Commission("Maya", listOf(Wall("wall1")))
+        leaveDuring(commission, setOf("recall")) {
+            sendProposal()
+            while (receipt.phase != compose.conveyance.foundation.ConveyReceiptPhase.Sealed) Thread.sleep(10)
+            recall()
+            startOver()
+        }
+        assertEquals(0, store.sent())
+        assertEquals(commission, store.draft())
     }
 
     @Test

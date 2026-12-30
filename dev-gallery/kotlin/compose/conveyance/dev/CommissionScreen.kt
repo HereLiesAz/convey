@@ -133,14 +133,12 @@ class CommissionDesk(
      * lands on a newer one. Leaving the screen does not stop it.
      */
     private fun keep() {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            withContext(NonCancellable) {
-                saving.withLock {
-                    val now = draft
-                    unsaved = attempt { store.save(now) }.exceptionOrNull()?.reason()
-                }
-            }
-        }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { withContext(NonCancellable) { save() } }
+    }
+
+    private suspend fun save() = saving.withLock {
+        val now = draft
+        unsaved = attempt { store.save(now) }.exceptionOrNull()?.reason()
     }
 
     fun remove(wall: Wall) {
@@ -158,15 +156,19 @@ class CommissionDesk(
         val proposal = commission
         sending = ConveyOfferPhase.Progress
         scope.launch {
-            reference = attempt { store.send(proposal) }.getOrElse {
-                trouble = it.reason()
-                sending = ConveyOfferPhase.Failure
-                return@launch
+            // Sent and no longer a draft, or neither: leaving between the two would be an offer to send it twice.
+            withContext(NonCancellable) {
+                attempt { store.send(proposal) }.onSuccess {
+                    reference = it
+                    sentCount++
+                    sending = ConveyOfferPhase.Success
+                    save()
+                }.onFailure {
+                    trouble = it.reason()
+                    sending = ConveyOfferPhase.Failure
+                }
             }
-            sentCount++
-            sending = ConveyOfferPhase.Success
-            // It is no longer a draft: coming back to it would be an offer to send it twice.
-            keep()
+            if (sending != ConveyOfferPhase.Success) return@launch
             // The proposal leaves for the sent count first; then the form folds into what it became.
             delay(SETTLE_MILLIS)
             receipt.seal("$${proposal.price} to ${proposal.client}")
@@ -179,26 +181,32 @@ class CommissionDesk(
         // Asked once: a second press must not find it already taken and call that a failure.
         reference = null
         scope.launch {
-            attempt { store.recall(taken) }.onSuccess {
-                sentCount--
-                again()
-            }.onFailure {
-                reference = taken
-                receipt.settle(it.reason())
+            // Out of the outbox and a draft again, or neither: leaving between the two would lose it.
+            withContext(NonCancellable) {
+                attempt { store.recall(taken) }.onSuccess {
+                    sentCount--
+                    again()
+                    save()
+                }.onFailure {
+                    reference = taken
+                    receipt.settle(it.reason())
+                }
             }
         }
     }
 
     fun startOver() {
+        // While the last one is being taken back, it is what the form is about to hold.
+        if (reference == null) return
         commission = Commission()
         again()
+        keep()
     }
 
     private fun again() {
         reference = null
         sending = ConveyOfferPhase.Invite
         receipt.reset()
-        keep()
     }
 
     /** [work] off the main thread. A failure is returned; being cancelled is not one. */
@@ -244,6 +252,7 @@ fun CommissionScreen(store: CommissionStore, modifier: Modifier = Modifier, io: 
                     draftingContent = { if (desk.loaded) Quote(desk) },
                     onReverse = desk::recall,
                 )
+                desk.unsaved?.let { Text("Not saved: $it", color = LocalConveyStyle.current.palette.error, fontSize = 13.sp) }
                 if (desk.receipt.phase != ConveyReceiptPhase.Drafting) {
                     val another = remember { Act.create("commission.another", SubjectId("commission"), ElementId("commission")) }
                     Button(another, "Start another commission", { desk.startOver() }) { "Another" }
@@ -273,7 +282,6 @@ private fun Quote(desk: CommissionDesk) {
         Button(add, "Add a wall", { desk.addWall() }, Modifier.conveyGateLocation(Walls)) { "Wall +" }
 
         Price(desk.quoted)
-        desk.unsaved?.let { Text("Not saved: $it", color = LocalConveyStyle.current.palette.error, fontSize = 13.sp) }
 
         Button(desk.send, "Send the proposal", { desk.sendProposal() }, phase = desk.sending) { phase ->
             when (phase) {
