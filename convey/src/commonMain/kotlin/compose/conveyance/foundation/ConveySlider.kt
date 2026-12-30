@@ -873,19 +873,21 @@ fun ConveySlider(
             val w = if (vertical) across else along
             val h = if (vertical) along else across
             layout(w, h) {
+                // Positions are mirrored for right-to-left here, once, so they are placed as they are:
+                // `placeRelative` would mirror them back and put the handle at the wrong end.
                 val centre = conveySliderHandleCentre(fraction, along.toFloat(), diameterPx) +
                     elasticAnimated +
                     (if (tellPlays) nudge.value * tellTravelPx * nudgeDirection else 0f) +
                     wiggleOffset.value * wiggleTravelPx
                 val hx = if (vertical) w / 2f else if (rtl) w - centre else centre
                 val hy = if (vertical) h - centre else h / 2f
-                handle.placeRelative((hx - handle.width / 2f).roundToInt(), (hy - handle.height / 2f).roundToInt())
+                handle.place((hx - handle.width / 2f).roundToInt(), (hy - handle.height / 2f).roundToInt())
 
                 val titleCentre = conveySliderTitleCentre(slide.value, titleExtent.toFloat(), along.toFloat())
                 val tx = if (vertical) w / 2f else if (rtl) w - titleCentre else titleCentre
                 val ty = if (vertical) h - titleCentre else h / 2f
                 // A title written along the slider is placed by its own centre; its rotation turns it about that centre.
-                titleItem.placeRelative((tx - titleItem.width / 2f).roundToInt(), (ty - titleItem.height / 2f).roundToInt())
+                titleItem.place((tx - titleItem.width / 2f).roundToInt(), (ty - titleItem.height / 2f).roundToInt())
             }
         }
 

@@ -1,8 +1,6 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -32,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 
 /*
@@ -43,19 +41,12 @@ import compose.conveyance.conveyEmploymentOf
  */
 
 /** Everything a graft relocation does (`employment.jobs`). */
-val ConveyGraftJobs: Set<ConveyJob> = setOf(
-    ConveyJob.Navigate,
-    ConveyJob.Report,
-    ConveyJob.Confirm,
-    ConveyJob.Interrupt,
-    ConveyJob.Invite,
-    ConveyJob.Receive,
-)
+val ConveyGraftJobs: Set<ConveyJob> = setOf(ConveyJob.Navigate, ConveyJob.Report, ConveyJob.Invite, ConveyJob.Receive)
 
 private val ConveyGraftDeclaredJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Navigate, ConveyJob.Report, ConveyJob.Confirm, ConveyJob.Interrupt)
+setOf(ConveyJob.Navigate, ConveyJob.Report)
 private val ConveyGraftDerivedJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Invite, ConveyJob.Receive)
+setOf(ConveyJob.Invite, ConveyJob.Receive)
 
 /** One lifted block currently riding in [ConveyGraftState]. */
 @Immutable
@@ -118,8 +109,8 @@ fun <T> ConveyGraftSeam(
 ) {
     AnimatedVisibility(
         visible = state.isLifted,
-        enter = expandVertically(),
-        exit = shrinkVertically(),
+        enter = conveyUnfold(),
+        exit = conveyFold(),
         modifier = modifier,
     ) {
         val label = state.lifted?.label.orEmpty()
@@ -133,8 +124,8 @@ fun <T> ConveyGraftSeam(
                     ambient = false,
                 )
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), shape)
+                .background(LocalConveyStyle.current.palette.primary.copy(alpha = 0.12f))
+                .border(1.dp, LocalConveyStyle.current.palette.primary.copy(alpha = 0.5f), shape)
                 .clickable { onGraft(targetIndex) }
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
@@ -148,7 +139,7 @@ fun <T> ConveyGraftSeam(
             Text(
                 text = "Place \"$label\" here",
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalConveyStyle.current.palette.primary,
             )
         }
     }

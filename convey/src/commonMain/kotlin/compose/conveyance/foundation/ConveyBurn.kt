@@ -7,14 +7,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -26,7 +29,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import kotlinx.coroutines.delay
 
 /*
@@ -40,18 +46,12 @@ import kotlinx.coroutines.delay
  */
 
 /** Everything a prescribed burn edge does (`employment.jobs`). */
-val ConveyBurnJobs: Set<ConveyJob> = setOf(
-    ConveyJob.Report,
-    ConveyJob.Group,
-    ConveyJob.Confirm,
-    ConveyJob.Invite,
-    ConveyJob.Receive,
-)
+val ConveyBurnJobs: Set<ConveyJob> = setOf(ConveyJob.Report, ConveyJob.Confirm, ConveyJob.Interrupt, ConveyJob.Invite, ConveyJob.Receive)
 
 private val ConveyBurnDeclaredJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Report, ConveyJob.Group, ConveyJob.Confirm)
+setOf(ConveyJob.Report, ConveyJob.Confirm, ConveyJob.Interrupt)
 private val ConveyBurnDerivedJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Invite, ConveyJob.Receive)
+setOf(ConveyJob.Invite, ConveyJob.Receive)
 
 /** One workspace item tracked for living contact. */
 @Immutable
@@ -146,22 +146,30 @@ fun <T> rememberConveyBurnState(
 
 /**
  * Calm, single reversible Ghost strip at the edge of a workspace holding composted cold items.
+ *
+ * @param onCommit Called with the batch when its window ends, to let it go for good. Without one there
+ *   is nobody to hand the items to, so the strip keeps them, restorable, for as long as it is shown:
+ *   a default never loses a person's work.
  */
 @Composable
 fun <T> ConveyBurnEdge(
     state: ConveyBurnState<T>,
     onRestore: (List<ConveyBurnItem<T>>) -> Unit,
-    onCommit: (List<ConveyBurnItem<T>>) -> Unit = {},
+    onCommit: ((List<ConveyBurnItem<T>>) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val count = state.compostedItems.size
-    if (count == 0) return
+    val held = state.compostedItems.size
+    val grammar = LocalConveyGrammar.current
+    // The strip keeps its words while it closes, instead of closing on "0 cold items".
+    var count by remember { mutableIntStateOf(held) }
+    if (held > 0) count = held
 
-    LaunchedEffect(count, state.ghostWindowMillis) {
-        if (state.ghostWindowMillis > 0L) {
+    val commit by rememberUpdatedState(onCommit)
+    LaunchedEffect(held, state.ghostWindowMillis, onCommit != null) {
+        if (held > 0 && state.ghostWindowMillis > 0L && commit != null) {
             delay(state.ghostWindowMillis)
             val committed = state.commitCompost()
-            if (committed.isNotEmpty()) onCommit(committed)
+            if (committed.isNotEmpty()) commit?.invoke(committed)
         }
     }
 
@@ -169,9 +177,9 @@ fun <T> ConveyBurnEdge(
     val announcement = conveyBurnAnnouncement(count)
 
     androidx.compose.animation.AnimatedVisibility(
-        visible = count > 0,
-        enter = androidx.compose.animation.expandVertically(),
-        exit = androidx.compose.animation.shrinkVertically(),
+        visible = held > 0,
+        enter = androidx.compose.animation.expandVertically(grammar["reveal"].retyped()),
+        exit = androidx.compose.animation.shrinkVertically(grammar["dismiss"].retyped()),
     ) {
         Box(
             modifier = modifier
@@ -180,8 +188,9 @@ fun <T> ConveyBurnEdge(
                     derived = ConveyBurnDerivedJobs,
                     ambient = false,
                 )
+                .conveyJobEvidence(setOf(ConveyJob.Confirm, ConveyJob.Interrupt))
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .background(LocalConveyStyle.current.palette.surfaceContainerLow)
                 .border(1.dp, LocalContentColor.current.copy(alpha = 0.35f), shape)
                 .clickable {
                     val restored = state.restoreAll()

@@ -1,6 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.SnapSpec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -10,10 +11,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
@@ -33,17 +38,24 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.Consequence
+import com.hereliesaz.conveyance.HapticVoice
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyJob
+import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyPracticeRegistry
 import compose.conveyance.LocalConveyResolvedWeight
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.LocalConveyViolationHandler
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyEscortIdentity
+import compose.conveyance.conveyJobEvidence
+import compose.conveyance.forAct
 import compose.conveyance.presentedConveyWeight
+import compose.conveyance.rememberConveyHaptics
+import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.toConveyWeight
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.launch
@@ -67,7 +79,7 @@ enum class ConveyOfferPhase {
     /** The act failed. Re-invocable, same as [Invite]. */
     Failure,
 
-    /** The act was cancelled mid-[Progress] via [ConveyOffer]'s `onInterrupt`. */
+    /** The act was cancelled mid-[Progress] via [ConveyOffer]'s `onInterrupt`. Re-invocable, same as [Invite]. */
     Interrupted,
 }
 
@@ -104,8 +116,8 @@ internal enum class OfferPress {
 
 /**
  * The decision behind a press on a [ConveyOffer]. The phase rules are the ones the offer always
- * had (invoke in Invite/Failure with the gate satisfied, refuse when it is not, interrupt in
- * Progress if interruptible, nothing once settled); [state] adds that a [ConveyState.Blocked]
+ * had (invoke in Invite/Failure/Interrupted with the gate satisfied, refuse when it is not, interrupt
+ * in Progress if interruptible, nothing once it has succeeded); [state] adds that a [ConveyState.Blocked]
  * offer refuses even with a satisfied gate, and that a [ConveyState.Yielding] one is working
  * whatever its phase says.
  */
@@ -119,8 +131,8 @@ internal fun offerPress(
         return if (canInterrupt) OfferPress.Interrupt else OfferPress.Ignore
     }
     return when (phase) {
-        ConveyOfferPhase.Success, ConveyOfferPhase.Interrupted, ConveyOfferPhase.Progress -> OfferPress.Ignore
-        ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> when (evolvedPress(state)) {
+        ConveyOfferPhase.Success, ConveyOfferPhase.Progress -> OfferPress.Ignore
+        ConveyOfferPhase.Invite, ConveyOfferPhase.Failure, ConveyOfferPhase.Interrupted -> when (evolvedPress(state)) {
             EvolvedPress.Ignore -> OfferPress.Ignore
             EvolvedPress.Refuse -> OfferPress.Refuse
             EvolvedPress.Act -> if (gateSatisfied) OfferPress.Invoke else OfferPress.Refuse
@@ -157,8 +169,7 @@ internal fun offerPress(
  * change (Progress, then Success/Failure) is announced without moving focus. The act is never
  * marked `disabled` in the semantics tree — a blocked act is *escorted*, not greyed out (see
  * [ConveyEscort]) — and the same goes for a settled one: pressing it in
- * [ConveyOfferPhase.Success]/[ConveyOfferPhase.Interrupted], or in [ConveyOfferPhase.Progress]
- * with no [onInterrupt], is a no-op and its `stateDescription` says why.
+ * [ConveyOfferPhase.Success], or in [ConveyOfferPhase.Progress] with no [onInterrupt], is a no-op and its `stateDescription` says why.
  *
  * A *destructive* act's required inverse is not a parameter here — it is [ConveyReversal]
  * wrapping this composable, with `onInvoke` calling [ConveyReversalState.destroy]:
@@ -193,10 +204,9 @@ internal fun offerPress(
  *     },
  * ) { p ->
  *     when (p) {
- *         ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> Text("Send")
- *         ConveyOfferPhase.Progress -> CircularProgressIndicator(Modifier.conveyYield(ConveyYield.Indeterminate()))
- *         ConveyOfferPhase.Success -> Icon(Icons.Default.Check, null)
- *         ConveyOfferPhase.Interrupted -> Text("Cancelled")
+ *         ConveyOfferPhase.Invite, ConveyOfferPhase.Failure, ConveyOfferPhase.Interrupted -> Text("Send")
+ *         ConveyOfferPhase.Progress -> Text("Sending", Modifier.conveyYield(ConveyYield.Indeterminate()))
+ *         ConveyOfferPhase.Success -> Text("Sent")
  *     }
  * }
  * ```
@@ -218,8 +228,8 @@ internal fun offerPress(
  * @param purpose See [ConveyConstruct]. Required — every offered act declares what it is for.
  * @param phase The act's current [ConveyOfferPhase], owned by the caller: [ConveyOffer] renders
  *   it, it does not drive it, since only the caller's own work knows when it settles.
- * @param onInvoke Called when the act is pressed during [ConveyOfferPhase.Invite] or
- *   [ConveyOfferPhase.Failure], with [gate] (if any) satisfied.
+ * @param onInvoke Called when the act is pressed during [ConveyOfferPhase.Invite],
+ *   [ConveyOfferPhase.Failure] or [ConveyOfferPhase.Interrupted], with [gate] (if any) satisfied.
  * @param weight The act's declared emphasis. Claimed in the surrounding system and presented
  *   resolved; see above and [compose.conveyance.ConveyWeight]. Also recorded, as declared, in
  *   [ConveyConstruct]'s audit.
@@ -313,6 +323,14 @@ internal fun conveyOfferJobs(canInterrupt: Boolean): Set<ConveyJob> = buildSet {
     if (canInterrupt) add(ConveyJob.Interrupt)
 }
 
+/** The jobs an offer is doing in [phase], by presenting it. */
+internal fun conveyOfferEvidence(phase: ConveyOfferPhase, canInterrupt: Boolean): Set<ConveyJob> = when (phase) {
+    ConveyOfferPhase.Invite -> emptySet()
+    ConveyOfferPhase.Progress -> if (canInterrupt) setOf(ConveyJob.Progress, ConveyJob.Interrupt) else setOf(ConveyJob.Progress)
+    ConveyOfferPhase.Success -> setOf(ConveyJob.Confirm)
+    ConveyOfferPhase.Failure, ConveyOfferPhase.Interrupted -> setOf(ConveyJob.Warn)
+}
+
 /**
  * Whether an offer's gate lets a press through, and where a refused press escorts: a
  * [ConveyEscortRegistry] identity, or null for no escort (and no shake).
@@ -354,6 +372,11 @@ internal fun ConveyOfferHost(
     content: @Composable ConveyStateScope.(phase: ConveyOfferPhase) -> Unit,
 ) {
     val palette = style.palette
+    // The act's own stakes and practice speak through every meaning below. Practice is read as the
+    // phase changes, so counting a press never changes a motion already under way.
+    val practice = LocalConveyPracticeRegistry.current
+    val operations = remember(practice, act?.id, phase) { act?.let { practice.operationCount(it.id) } ?: 0 }
+    val spoken = act?.let { remember(grammar, it.weight, it.reversible, operations) { grammar.forAct(it, operations) } } ?: grammar
     ConveyConstruct(purpose = purpose, weight = weight, produces = outcome) {
         // Emphasis belongs to the Act: claim it here and present only the resolved level.
         val emphasis = presentedConveyWeight(weight)
@@ -365,6 +388,9 @@ internal fun ConveyOfferHost(
         val registry = if (act != null) LocalConveyActRegistry.current else null
         val entry = if (act != null && registry != null) remember(registry, act) { ConveyActEntry(act, purpose) } else null
 
+        val jobs = remember(onInterrupt != null) { conveyOfferJobs(canInterrupt = onInterrupt != null) }
+        SideEffect { entry?.jobs = jobs + ConveyJob.Invite }
+
         val onClick: () -> Unit = click@{
             val gate = gating()
             when (offerPress(phase, state, canInterrupt = onInterrupt != null, gateSatisfied = gate.satisfied)) {
@@ -372,14 +398,17 @@ internal fun ConveyOfferHost(
                 OfferPress.Interrupt -> onInterrupt?.invoke()
                 OfferPress.Invoke -> {
                     onInvoke()
-                    if (act != null) registry?.reportInvoke(act)
+                    if (act != null) {
+                        practice.recordOperation(act.id)
+                        registry?.reportInvoke(act)
+                    }
                 }
                 OfferPress.Refuse -> {
                     onRefuse?.invoke()
                     val escortTo = gate.escortTo
                     if (escortTo != null) {
                         scope.launch {
-                            shake.playRefuseShake(grammar, shakePx)
+                            shake.playRefuseShake(spoken, shakePx)
                             escortRegistry.escortTo(escortTo)
                         }
                     }
@@ -406,7 +435,7 @@ internal fun ConveyOfferHost(
             Modifier
                 .onGloballyPositioned { entry.bounds = it.boundsInRoot() }
                 .bringIntoViewRequester(bringIntoView)
-                .conveySummonsPosture(entry, grammar)
+                .conveySummonsPosture(entry, spoken)
                 .focusRequester(focus)
         } else {
             Modifier
@@ -426,6 +455,25 @@ internal fun ConveyOfferHost(
             else -> resolveToneColor(targetContentColor, Color.Unspecified, style) { it.onAccent }
         }
 
+        // Success is where what the act did becomes true, so it is where it is shown and felt.
+        val stage = if (act != null) LocalConveyActStage.current else null
+        var bounds by remember { mutableStateOf<Rect?>(null) }
+        if (act != null) {
+            val haptics = rememberConveyHaptics()
+            val policy = rememberConveyMotionPolicy()
+            val still = spoken["navigate"] is SnapSpec
+            val flightColor = if (fill.isSpecified) fill else palette.primary
+            var before by remember { mutableStateOf(phase) }
+            LaunchedEffect(phase) {
+                val landed = phase == ConveyOfferPhase.Success && before != ConveyOfferPhase.Success
+                before = phase
+                if (landed) {
+                    haptics.speak(HapticVoice.Commit, act)
+                    stage?.play(act, bounds, shape, flightColor, if (still) ConveyMotionPolicy.Rest else policy)
+                }
+            }
+        }
+
         ConveyStateHost(
             state = phase,
             targetShape = shape,
@@ -433,20 +481,20 @@ internal fun ConveyOfferHost(
             targetContentColor = onFill,
             targetWidth = targetWidth,
             targetHeight = evolvedControlHeight(style, targetHeight),
-            grammar = grammar,
+            grammar = spoken,
             modifier = modifier
                 .then(summons)
+                .then(if (act != null) Modifier.onGloballyPositioned { bounds = it.boundsInRoot() } else Modifier)
+                // What this act opens grows from here: see ConveyEnter(act = ...).
+                .then(if (act != null && conveyOpens(act.verb)) Modifier.conveyOrigin(act.id) else Modifier)
                 .then(emphasis.modifier)
-                .conveyEmploymentOf(
-                    declared = conveyOfferJobs(canInterrupt = onInterrupt != null),
-                    derived = setOf(ConveyJob.Invite),
-                    ambient = false,
-                )
+                .conveyEmploymentOf(declared = jobs, derived = setOf(ConveyJob.Invite), ambient = false)
+                .conveyJobEvidence(conveyOfferEvidence(phase, canInterrupt = onInterrupt != null))
                 // The engine moves the act through the caller-owned [state]. Its own yield fill is
                 // not shape-aware, so the fill is drawn inside the host, where the clip applies.
-                .conveyStateMotion(state = state, lean = 14.dp, yieldFill = Color.Transparent, grammar = grammar)
+                .conveyStateMotion(state = state, lean = 14.dp, yieldFill = Color.Transparent, grammar = spoken)
                 .graphicsLayer { translationX = shake.value }
-                .conveyFocusRing(shape = shape, color = palette.onSurface, grammar = grammar)
+                .conveyFocusRing(shape = shape, color = palette.onSurface, grammar = spoken)
                 // Always enabled in the semantics tree (the project forbids disabled controls);
                 // an act that is not actionable simply does nothing when invoked.
                 // `clickable` supplies the semantic onClick, focusability and Enter/Space
@@ -464,7 +512,7 @@ internal fun ConveyOfferHost(
                         Box(
                             Modifier
                                 .matchParentSize()
-                                .evolvedYieldFill(active = true, color = (if (onFill == Color.Unspecified) Color.White else onFill).copy(alpha = 0.24f), grammar = grammar),
+                                .evolvedYieldFill(active = true, color = (if (onFill == Color.Unspecified) Color.White else onFill).copy(alpha = 0.24f), grammar = spoken),
                         )
                         content(p)
                     }
@@ -500,13 +548,20 @@ internal fun ConveyOfferHost(
  *   `Act.destroyIrreversibly` has nothing to restore and needs no reversal. A destruction with no
  *   inverse cannot be built through `Act.destroy` at all: core refuses it.
  *
+ * - **Motion.** Nothing about it is chosen here. The offer speaks the grammar at the act's own weight
+ *   and practice ([compose.conveyance.forAct]): a heavy act starts slower and does not overshoot, and an
+ *   irreversible one never gets quicker with use. When [phase] becomes [ConveyOfferPhase.Success] what
+ *   the act did is played from its signature: what it sent or created travels to the element marked
+ *   `Modifier.conveyActTarget` (see [ConveyActStage]), and `ConveyEnter(act = ...)` grows what it opened
+ *   out of this offer. The commit is felt once, by weight.
+ *
  * The act's grammar meaning, where this library has one, is [compose.conveyance.conveyMeaning].
  *
  * @param act The act being offered. Its id is stable; give a new [Act] only when the act changed.
  * @param purpose What the act does, in words: the act's accessible name and its audit entry (see
  *   [ConveyConstruct]). Core's `Act` carries no prose, so this is still yours to say.
- * @param onInvoke Called with [act] when it is pressed during [ConveyOfferPhase.Invite] or
- *   [ConveyOfferPhase.Failure] with every gate met.
+ * @param onInvoke Called with [act] when it is pressed during [ConveyOfferPhase.Invite],
+ *   [ConveyOfferPhase.Failure] or [ConveyOfferPhase.Interrupted] with every gate met.
  *
  * Every other parameter is the same as the other overload's.
  */

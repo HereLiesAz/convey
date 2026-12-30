@@ -18,7 +18,18 @@ plugins {
 kotlin {
     jvm()
 
+    // The galleries and the commission screen, compiled into this app and android-dev-app alike.
+    sourceSets.jvmMain { kotlin.srcDir("../dev-gallery/kotlin") }
+
+    sourceSets.jvmTest.dependencies {
+        implementation(libs.kotlin.test)
+        implementation("org.jetbrains.kotlin:kotlin-test-junit:${libs.versions.kotlin.get()}")
+        @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+        implementation(compose.uiTest)
+    }
+
     sourceSets.commonMain.dependencies {
+        implementation(libs.kotlinx.coroutines.core)
         implementation(project(":convey"))
         implementation(compose.desktop.currentOs)
         implementation(libs.compose.material3)

@@ -207,12 +207,27 @@ class ConveyOfferSemanticsTest {
                 modifier = Modifier.testTag("offer"),
             ) { Text("x") }
         }
-        for (p in listOf(ConveyOfferPhase.Success, ConveyOfferPhase.Interrupted, ConveyOfferPhase.Progress)) {
+        for (p in listOf(ConveyOfferPhase.Success, ConveyOfferPhase.Progress)) {
             phase = p
             waitForIdle()
             onNodeWithTag("offer").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         }
         assertEquals(0, invoked)
+    }
+
+    @Test
+    fun anInterruptedActCanBeStartedAgain() = runComposeUiTest {
+        var invoked = 0
+        setContent {
+            ConveyOffer(
+                purpose = "Act",
+                phase = ConveyOfferPhase.Interrupted,
+                onInvoke = { invoked++ },
+                modifier = Modifier.testTag("offer"),
+            ) { Text("x") }
+        }
+        onNodeWithTag("offer").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, invoked)
     }
 
     @Test

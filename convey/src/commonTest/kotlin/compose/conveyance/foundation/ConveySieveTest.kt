@@ -44,4 +44,19 @@ class ConveySieveTest {
         assertEquals(setOf("open"), state.activeKeys)
         assertTrue(state.ghostDroppedKeys.isEmpty())
     }
+
+    /** Dropping only the facet that contradicts it directly left "c" facing two that rule it out together. */
+    @Test
+    fun aPivotNeverLandsOnNothing() {
+        val state = ConveySieveState(
+            listOf(setOf("a", "b", "d"), setOf("a", "c"), setOf("b", "c")),
+            listOf("a", "b", "c", "d").map { name -> ConveyFacetSpec<Set<String>, String>(name, name) { name in it } },
+        )
+        listOf("a", "b", "d").forEach { state.toggleOrEscort(it) }
+        state.toggleOrEscort("c")
+        state.toggleOrEscort("c")
+        assertEquals(setOf("c"), state.activeKeys)
+        assertEquals(2, state.filteredItems.size)
+        assertEquals(setOf("a", "b", "d"), state.ghostDroppedKeys)
+    }
 }

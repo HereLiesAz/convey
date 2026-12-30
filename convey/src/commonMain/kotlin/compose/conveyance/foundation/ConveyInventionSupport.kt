@@ -2,6 +2,9 @@ package compose.conveyance.foundation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -9,9 +12,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import compose.conveyance.ConveyGrammar
 import com.hereliesaz.conveyance.Verb
-import kotlin.math.PI
 import kotlin.math.ceil
-import kotlin.math.sin
 
 /*
  * Small pieces shared by ConveyFuse, ConveyShoal, ConveySummons and ConveyTether, the four
@@ -74,18 +75,32 @@ internal fun conveyPerimeterSegment(perimeter: Path, from: Float, to: Float, clo
 }
 
 /**
- * The Refuse shake as a horizontal offset in px at progress [t] (0 to 1) of the grammar's
- * `refuse` meaning: three decaying swings of [amplitudePx], ending at rest.
+ * The Refuse shake as a horizontal offset in px at [t], the fraction (0 to 1) of the shake that has
+ * passed: the same keyframes and easing as `playRefuseShake(grammar, amplitudePx)`, for an element
+ * that composes its shake with other movement. One signature means refusal, wherever it is played.
  */
 internal fun conveyRefuseShakeOffset(t: Float, amplitudePx: Float): Float {
-    val p = t.coerceIn(0f, 1f)
-    return (sin(p * 3f * 2f * PI).toFloat()) * amplitudePx * (1f - p)
+    val p = t.coerceIn(0f, 1f) * 100f
+    var from = 0f
+    var start = 0f
+    for ((target, percent) in refuseShakeSteps(amplitudePx)) {
+        val end = start + percent
+        if (p <= end) return from + (target - from) * FastOutSlowInEasing.transform((p - start) / percent)
+        from = target
+        start = end
+    }
+    return 0f
 }
 
-/** Plays one Refuse shake on [progress] (an `Animatable(0f)` read through [conveyRefuseShakeOffset]). */
+/**
+ * Plays one Refuse shake on this progress (an `Animatable(0f)` read through [conveyRefuseShakeOffset]),
+ * for as long as [grammar]'s `refuse` lasts. A snap `refuse` plays nothing.
+ */
 internal suspend fun Animatable<Float, AnimationVector1D>.playRefuseShake(grammar: ConveyGrammar) {
     snapTo(0f)
-    animateTo(1f, grammar["refuse"])
+    val total = grammar.refuseMillis().toInt()
+    if (total <= 0) return
+    animateTo(1f, tween(total, easing = LinearEasing))
     snapTo(0f)
 }
 

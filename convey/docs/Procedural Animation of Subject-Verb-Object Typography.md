@@ -25,8 +25,8 @@
 >   onto a [`ConveyVerbEventTimeline`](../src/commonMain/kotlin/compose/conveyance/ConveyVerb.kt) —
 >   a `start(E)`/`during(E)`/`end(E)` decomposition reduced to four booleans, not a general
 >   predicate-logic representation: [`ConveySvoScene`](../src/commonMain/kotlin/compose/conveyance/ConveySvoScene.kt)'s
->   force simulator reads three of them directly (`approaches`, `contactAtEnd`,
->   `continuousNoContact`) to drive translation and collision. The fourth, `possessionTransfer`,
+>   force simulator reads two of them directly (`approaches`, `contactAtEnd`) to drive translation
+>   and contact. `continuousNoContact` is not read, and `possessionTransfer`
 >   records [`ConveyVerbClass.Possession`](../src/commonMain/kotlin/compose/conveyance/ConveyVerb.kt)'s
 >   own give/take approximation (both directions collapse to the same predicate since VerbNet's own
 >   `Recipient`/`Source` thematic-role data isn't shipped here) but is **not** yet read by

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.conveyance.Act
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.rememberConveyMotionPolicy
 
@@ -82,6 +83,10 @@ class ConveyActEntry internal constructor(val act: Act, purpose: String) {
 
     /** The offer's bounds in the root, or null before it is placed. */
     var bounds: Rect? by mutableStateOf(null)
+        internal set
+
+    /** The jobs the offer earns as it stands, the same ones its employment is registered with. */
+    var jobs: Set<ConveyJob> by mutableStateOf(emptySet())
         internal set
 
     internal var posture: ConveySummonsPosture by mutableStateOf(ConveySummonsPosture.None)

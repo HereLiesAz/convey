@@ -63,6 +63,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.forAct
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -432,7 +433,8 @@ class ConveyTetherScope internal constructor(internal val state: ConveyTetherSta
         val scope = rememberCoroutineScope()
 
         suspend fun Animatable<Float, AnimationVector1D>.go(target: Float, meaning: String) {
-            if (rest) snapTo(target) else animateTo(target, grammar[meaning])
+            val spoken = flight?.act?.let { grammar.forAct(it) } ?: grammar
+            if (rest) snapTo(target) else animateTo(target, spoken[meaning])
         }
 
         LaunchedEffect(flight, flight?.events) {

@@ -308,7 +308,7 @@ private fun StepperButton(
     val palette = LocalConveyStyle.current.palette
     Box(
         modifier = Modifier
-            .conveyPress(grammar = grammar, onClick = onPress)
+            .notATabStop().conveyPress(grammar = grammar, onClick = onPress)
             .stepperActivateOnKey(onPress)
             .conveyFocusRing(shape, palette.onSurface, grammar)
             .focusable()

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -54,7 +54,10 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
+import compose.conveyance.forAct
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.delay
 
@@ -118,6 +121,8 @@ data class ConveyBatonItem(
     val phase: ConveyBatonPhase,
     val progress: Float? = null,
     val detail: String? = null,
+    /** The act this process carries out, when it is one: the flight to the dock moves at its weight. */
+    val act: Act? = null,
 ) {
     /** True once the process has left its originating control and lives in the dock. */
     val isDocked: Boolean
@@ -204,6 +209,7 @@ class ConveyBatonState(
             originKey = originKey,
             phase = ConveyBatonPhase.InPlace,
             detail = act?.id?.value,
+            act = act,
         )
         val idx = _items.indexOfFirst { it.id == id }
         if (idx >= 0) _items[idx] = next else _items.add(next)
@@ -294,13 +300,17 @@ internal val LocalConveyBatonDock: ProvidableCompositionLocal<ConveyBatonDockCoo
     compositionLocalOf { null }
 
 /**
- * Marks where handed-off batons land inside a [ConveyBatonHost].
+ * Marks where handed-off batons land inside a [ConveyBatonHost]: they fly to this element. For a dock
+ * you draw yourself; [ConveyBatonDock] marks itself. Outside a host it does nothing.
  */
-fun Modifier.conveyBatonDock(): Modifier = this.then(
-    Modifier.onGloballyPositioned { coords ->
-        // Bounds are captured by ConveyBatonDockSlot when composed inside ConveyBatonHost.
-    },
-)
+fun Modifier.conveyBatonDock(): Modifier = composed {
+    val dock = LocalConveyBatonDock.current
+    if (dock == null) {
+        Modifier
+    } else {
+        Modifier.onGloballyPositioned { coords -> dock.dockBoundsInRoot = coords.boundsInRoot() }
+    }
+}
 
 /**
  * Composable dock slot that registers its bounds with the enclosing [ConveyBatonHost] and renders
@@ -314,15 +324,11 @@ fun ConveyBatonDock(
     onRetry: (ConveyBatonItem) -> Unit = {},
     onCancel: ((ConveyBatonItem) -> Unit)? = null,
 ) {
-    val dockCoords = LocalConveyBatonDock.current
     val grammar = LocalConveyGrammar.current
     val policy = rememberConveyMotionPolicy()
 
     Row(
-        modifier = modifier
-            .onGloballyPositioned { coords ->
-                dockCoords?.dockBoundsInRoot = coords.boundsInRoot()
-            },
+        modifier = modifier.conveyBatonDock(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -331,6 +337,7 @@ fun ConveyBatonDock(
                 item = item,
                 grammar = grammar,
                 policy = policy,
+                canCancel = onCancel != null,
                 onPress = {
                     when (item.phase) {
                         ConveyBatonPhase.Running -> onCancel?.invoke(item)
@@ -365,7 +372,7 @@ fun ConveyBatonHost(
     val originRegistry = LocalConveyOriginRegistry.current
     val grammar = LocalConveyGrammar.current
     val policy = rememberConveyMotionPolicy()
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = LocalConveyStyle.current.palette.primary
 
     // Auto-handoff InPlace items once they outlive handoffAfterMillis.
     state.items.filter { it.phase == ConveyBatonPhase.InPlace }.forEach { item ->
@@ -407,7 +414,7 @@ fun ConveyBatonHost(
                         flightProgress.snapTo(1f)
                     } else {
                         flightProgress.snapTo(0f)
-                        flightProgress.animateTo(1f, grammar["morph"])
+                        flightProgress.animateTo(1f, (item.act?.let(grammar::forAct) ?: grammar)["morph"])
                     }
                     state.finishHandoff(item.id)
                 }
@@ -439,6 +446,7 @@ private fun ConveyBatonPill(
     item: ConveyBatonItem,
     grammar: ConveyGrammar,
     policy: ConveyMotionPolicy,
+    canCancel: Boolean,
     onPress: () -> Unit,
 ) {
     val shake = remember(item.id) { Animatable(0f) }
@@ -461,8 +469,8 @@ private fun ConveyBatonPill(
     }
 
     val borderColor = when (item.phase) {
-        ConveyBatonPhase.Failed -> MaterialTheme.colorScheme.error
-        ConveyBatonPhase.Done -> MaterialTheme.colorScheme.primary
+        ConveyBatonPhase.Failed -> LocalConveyStyle.current.palette.error
+        ConveyBatonPhase.Done -> LocalConveyStyle.current.palette.primary
         else -> LocalContentColor.current.copy(alpha = 0.28f)
     }
 
@@ -481,11 +489,19 @@ private fun ConveyBatonPill(
                 derived = ConveyBatonDerivedJobs,
                 ambient = false,
             )
+            .conveyJobEvidence(
+                when (item.phase) {
+                    ConveyBatonPhase.Running -> if (canCancel) setOf(ConveyJob.Progress, ConveyJob.Interrupt) else setOf(ConveyJob.Progress)
+                    ConveyBatonPhase.Done -> setOf(ConveyJob.Confirm)
+                    ConveyBatonPhase.Failed -> setOf(ConveyJob.Warn)
+                    else -> emptySet()
+                },
+            )
             .graphicsLayer {
                 translationX = conveyRefuseShakeOffset(shake.value, shakeAmpPx)
             }
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(LocalConveyStyle.current.palette.surfaceContainerHigh)
             .border(1.dp, borderColor, shape)
             .conveyYield(yieldState, shape = shape)
             .clickable(onClick = onPress)
@@ -507,7 +523,7 @@ private fun ConveyBatonPill(
             Text(
                 text = item.detail,
                 fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.error,
+                color = LocalConveyStyle.current.palette.error,
             )
         }
     }

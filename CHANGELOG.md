@@ -5,6 +5,90 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ## Unreleased
 
+### Added
+
+- **Motion derived from the act.** `ConveyOffer(act = ...)`, `ConveySeal`, `ConveyReversal(act = ...)`,
+  `ConveyFuse` and `ConveyTether` speak the grammar at the act's own weight (`ConveyGrammar.forAct`): a
+  heavy act starts slower and does not overshoot. An offer also gets quicker with practice, down to the
+  floor its stakes allow; an irreversible heavy act never does. `refuse`, `yield`, `tell`, `load` and
+  `error` are the same on every act. **Offers of an act therefore move differently than in 0.9.0.**
+- `ConveyActStage` and `Modifier.conveyActTarget(ElementId)`: when an offer's phase becomes `Success`,
+  what the act did is played from its core `Signature`. A send fades into its destination, a creation
+  lands whole in its collection, an alteration shows where it changed; under `Rest` the target is
+  outlined and nothing travels. The commit is felt once, by weight.
+- `ConveyEnter(act = ...)`: what an `enter` or `reveal` opened grows out of the offer that was pressed.
+- `ConveyGrammar.timingOf(Verb)`: a verb's own meaning if the grammar declares one by its name
+  (`"send"`, `"create"`, ...), else the timing its signature calls for.
+- **The jobs check looks at behaviour.** `ConveyJobWitness` reads a semantics tree and fails an element that
+  claims a job it is never seen doing. `ConveySwitch`, `ConveySegmentedControl`, interactive `ConveyChip` and
+  `ConveyListItem`, `ConveyFab`, `ConveyNavigationBar`, `ConveyMorphControl` and the residue of `ConveyReversal` now
+  register employment; they registered none. `ConveyConscienceBridge` audits the jobs an offer really claims.
+- `conveyReagent` publishes its reactions as accessibility actions, and says what it goes with. They needed a drag.
+- `ConveyProse`: a quantity is an adjustable value to a screen reader.
+- **The words on an act are checked against the act.** `ConveyActRegistry.assertWordsMatchActs()` fails an offer whose
+  leading verb promises something else ("Edit" on a deletion), read with the library's WordNet data. English only.
+- `toAuditFrame(escorts = ...)` audits every act's gates against the locations marked on the surface;
+  `ConveyEscortRegistry.hasLocation`.
+- `ConveyBatonItem(act = ...)`; a baton's flight and a dog-ear fold move at their act's weight.
+- `CommissionScreen` in the dev apps, a real screen with an end-to-end test; `:dev-app:jvmTest` runs in CI.
+
+### Changed
+
+- 27 elements read `ConveyStyle.palette`, not `MaterialTheme.colorScheme`: **an app that coloured them through
+  Material alone must set the palette.** See `docs/PALETTE.md`; the orb still follows Material.
+- `ConveyBench`, `ConveyLedger`, `ConveyReceipt`, `ConveyScope`, `ConveyStrata`, `ConveyDelta`, `ConveyGraftSeam`,
+  `ConveyPleat`, `ConveyCheckpoint`, `ConveyMargin` and `ConveyHorizonLine` move on the grammar, and do not move
+  under `Rest`. They used Compose's default springs.
+- `ConveyFidelity` dissolves one side into the other by its `fidelity`. It switched at the halfway mark.
+- Ten elements no longer print or speak instructions ("Press to adjust", "Hold to confirm"): the act is in the
+  accessibility action's name. `ConveyHold`'s default label is "Confirm".
+- Jobs that `ConveyMargin`, `ConveyLedger`, `ConveyGraftSeam`, `ConveyReturnPinRail`, `ConveyBurnEdge`, `ConveyFidelity`,
+  `ConveyHorizonLine` and `ConveyTradeoff` never did are gone from their public `...Jobs` sets.
+
+### Fixed
+
+- **Refusal.** Under reduced motion `ConveyStateController.refuse` showed `Refused` for 0 ms; it is now
+  held still for 700 ms, and a failed `yieldWhile` for at least 1.6 s. Work that throws ends as a refusal
+  (and rethrows), and cancelled work returns the element to where it was: neither leaves it `Yielding`.
+  Every refusal in the library plays one curve; seven elements had a different one.
+- `ConveyFidelity`: a page can be scrolled from on top of it. Its hidden side swallowed the touch.
+- `ConveySeal`: a key hold ends when focus leaves, and any hold ends when the act changes. Either could seal unheld.
+- `ConveySieve`: a pivot always leaves something matching. `ConveyLedger`: removing a line no longer animates the next one.
+- `ConveyActStage`: a target replaced in a crossfade is kept, and one scrolled out of sight is not flown to.
+  A name two elements carry goes back to the one that is left.
+- `ConveyField`: the text input has a name for a screen reader; its label was outside it.
+- `ConveySegmentedControl`: the selected label is drawn in the colour made for its fill. It could not be read.
+- `ConveyNotice` with nothing to say, `ConveyNucleationHost` with no mode and a `ConveyUnderstudy` still showing its
+  example no longer claim jobs they are not doing.
+- **Escort.** An escort to a field lands in the field, not on the box around it.
+  `ConveyEscortRegistry.escortTo` returns whether there was somewhere to go, and reports a
+  gate no element is marked as the location of, once per gate, through the system's handler.
+- `ConveyOffer`: an `Interrupted` act can be started again. It ignored every press.
+- `ConveySeal`: works from the keyboard and a screen reader, honours `Act.requires` (shake, then
+  escort), is never marked disabled, draws from the palette, and has a trailing `registry` parameter.
+- `ConveyHold`: a hold whose act stops being available before it completes no longer confirms.
+- `ConveyTug`: the pull starts when the finger goes down. It read a press nothing reported.
+- `ConveySlider`: the handle and title are at the right end in right-to-left layouts.
+- `ConveyProse`: a verb already running is not run again; one drag can step a quantity many times.
+- `ConveySieve`: a facet nothing matches is refused (`ConveySievePressResult.Refused`, a new case a
+  `when` must handle); restoring a Ghost brings back everything its pivot dropped.
+- `ConveyBurnEdge`: `onCommit` is now nullable and defaults to null, in which case nothing expires. The
+  old default discarded the batch after 10 s without telling anyone. The strip animates in and out.
+- `Modifier.conveyBatonDock()` marks a dock. It did nothing.
+- `ConveyAttentionGrid`: the expanded surface grows out of the tile it came from and folds back into it;
+  keyboard focus attends a tile as hovering does.
+- `ConveyMorphControl`: `onCollapse` is called, by pressing the value badge (`collapseLabel`).
+- `ConveyFab`: the icon stays and turns into the button that closes it (`closeLabel`).
+- `ConveySubmitButton`: a failure can be pressed to try again; it is never disabled and says its state.
+- `ConveySegmentedControl`, `ConveyTabs`, `ConveyRail`, `ConveyListItem`, `ConveyChip`: the reason a
+  thing is blocked is drawn, not only spoken. The segmented control no longer fills the height offered.
+- Ten controls were two tab stops each; each is one.
+- `ConveyNotice`: its dot and slot leave when they should. `ConveyChip`: no "Undo" without an `onUndo`.
+  `ConveyAperture`: a cancelled ask closes it. `ConveyConstruct`: `modifier` is applied, and
+  `ConveySystem` provides `LocalConveyConstructRegistry`. `ConveyDelta`: a difference under 1 no longer
+  reads "+0". `ConveyAvatar` and blocked `ConveyField`/`ConveySlider` pulse once under `Economy`.
+  `ConveySvoScene`: a preposition is never taken for the object.
+
 ## 0.9.0
 
 - Toolchain: Kotlin 2.5.0, Compose Multiplatform 1.13.0, material3 1.13.0 (declared directly; the
@@ -53,7 +137,7 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
   sliders through `ConveyWiggleRegistry` (one at a time, a quiet gap after each). `wiggle = false`
   turns it off; `wiggleRegistry` takes your own registry.
 - `ConveyPalette` and `ConveyStyle.palette`: one colour per `ConveyColor` role, default equal to
-  `ConveyColor`. Every foundation element and the press focus ring draw from it, so any of them
+  `ConveyColor`. The core foundation elements and the press focus ring draw from it, so any of them
   can be recoloured, including `ConveySheet`. See [docs/PALETTE.md](docs/PALETTE.md).
 - `ShapesGallery` in both dev apps, demonstrating the shape families, the wiggle and the palette.
 

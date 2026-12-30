@@ -45,8 +45,9 @@ fun ConveyWeight.toActEmphasis(): ActEmphasis = when (this) {
  *
  * Only four verbs have one: Reveal is `reveal`, Enter and Return are `navigate` (the same motion
  * run forward and back), Refuse is `refuse`, Yield is `yield`. Create, Destroy, Alter and Send have
- * no meaning in this library's grammar and get null rather than the nearest-looking motion: a
- * borrowed signature would say something the verb does not.
+ * no meaning in this library's grammar and get null rather than the nearest-looking one. How those
+ * move is derived from core's `Signature` instead: see [timingOf] and
+ * [compose.conveyance.foundation.ConveyActStage].
  */
 val Verb.conveyMeaning: String?
     get() = when (this) {

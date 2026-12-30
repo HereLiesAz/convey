@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,8 @@ import kotlin.math.roundToInt
  *   finger (the `yield` meaning's fill, driven by the real elapsed time so it is determinate;
  *   [ConveyState.Pressed] is what the squeeze renders).
  * - **Releasing early** springs the fill back (`confirm`) and calls [onCancel]. Nothing happened.
+ * - **Becoming unavailable** mid-hold (the caller moves [state] to one that takes no act) ends the
+ *   hold the same way, finger down or not: a blocked act is never confirmed.
  * - **Completing** calls [onConfirm] once. The caller answers with [ConveyState.Settled]: the
  *   button shrinks to a check (`morph`, then `confirm`), and then [ConveyState.Residue]: it
  *   collapses away (`dismiss`) and, if [onUndo] is given, leaves an "Undo" behind in its place
@@ -128,7 +131,7 @@ import kotlin.math.roundToInt
  * @param modifier Applied to the row that holds the button and its Undo.
  * @param state The state to render. Rest/Focused/Selected accept a hold; Blocked refuses; Yielding,
  *   Refused and Settled ignore presses; Residue shows the Undo.
- * @param labels Words per state. `rest` is the act ("Hold to confirm" if null), `blocked`/`refused`
+ * @param labels Words per state. `rest` is the act ("Confirm" if null), `blocked`/`refused`
  *   say why in place, `settled` is the check's spoken name ("Done" if null), `residue` is the Undo
  *   text ("Done. Undo" if null).
  * @param style Tone (used when [destructive] is false), shape of the control and density (button height).
@@ -181,10 +184,22 @@ fun ConveyHold(
 
     fun press() {
         when (holdPressDecision(stateNow)) {
-            HoldPress.Begin -> runner.begin(holdMillisNow, springBackNow, { confirmNow() }, { cancelNow() })
+            HoldPress.Begin -> runner.begin(
+                holdMillisNow,
+                springBackNow,
+                stillAccepts = { stateNow.acceptsAct },
+                onConfirm = { confirmNow() },
+                onCancel = { cancelNow() },
+            )
             HoldPress.Refuse -> refusedNow()
             HoldPress.Ignore -> Unit
         }
+    }
+
+    // An act that stops being available while it is held (its gate closes, the caller starts working)
+    // ends the hold there: the finger may still be down, but it is no longer confirming anything.
+    LaunchedEffect(state.acceptsAct) {
+        if (!state.acceptsAct) runner.abandon()
     }
 
     // What the element looks like: held means pressed, but only while it is actually accepting a hold.
@@ -406,7 +421,7 @@ internal class ConveyHoldTimer(val holdMillis: Long) {
     }
 }
 
-private const val DEFAULT_HOLD_ACT = "Hold to confirm"
+private const val DEFAULT_HOLD_ACT = "Confirm"
 private const val DEFAULT_HOLD_SETTLED = "Done"
 private const val DEFAULT_HOLD_UNDO = "Done. Undo"
 
@@ -454,18 +469,21 @@ private class HoldRunner(
     private var job: Job? = null
     private var lastFrame = 0L
     private var springBack: AnimationSpec<Float>? = null
+    private var stillAccepts: () -> Boolean = { true }
     private var onConfirm: () -> Unit = {}
     private var onCancel: () -> Unit = {}
 
     fun begin(
         holdMillis: Long,
         springBack: AnimationSpec<Float>,
+        stillAccepts: () -> Boolean,
         onConfirm: () -> Unit,
         onCancel: () -> Unit,
     ) {
         if (holding) return
         holding = true
         this.springBack = springBack
+        this.stillAccepts = stillAccepts
         this.onConfirm = onConfirm
         this.onCancel = onCancel
         val t = ConveyHoldTimer(holdMillis)
@@ -497,15 +515,27 @@ private class HoldRunner(
         job?.cancel()
         when (outcome) {
             ConveyHoldOutcome.Completed -> complete()
-            else -> {
-                holding = false
-                retract()
-                onCancel()
-            }
+            else -> cancel()
         }
     }
 
+    /** The act stopped being available: the hold in progress is cancelled, wherever it had got to. */
+    fun abandon() {
+        if (!holding) return
+        timer?.release(lastFrame)
+        job?.cancel()
+        cancel()
+    }
+
+    private fun cancel() {
+        holding = false
+        retract()
+        onCancel()
+    }
+
     private fun complete() {
+        // The state can change in the same frame the hold completes, before [abandon] is told.
+        if (!stillAccepts()) return cancel()
         holding = false
         onConfirm()
         retract()
@@ -560,7 +590,7 @@ private fun HoldUndo(
             }
             .clipToBounds()
             .graphicsLayer { alpha = reveal.coerceIn(0f, 1f) }
-            .conveyPress(grammar = grammar, onClick = onUndo)
+            .notATabStop().conveyPress(grammar = grammar, onClick = onUndo)
             .holdActivateOnKey(onUndo)
             .conveyFocusRing(shape, ink, grammar)
             .focusable()

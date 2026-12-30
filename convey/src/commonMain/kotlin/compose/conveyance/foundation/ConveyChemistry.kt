@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -29,17 +28,22 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.conveyance.SubjectId
 import com.hereliesaz.conveyance.Verb
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.launch
 
@@ -138,6 +142,23 @@ class ConveyChemistryState(
     fun reactionFor(sourceKind: String, targetKind: String): ConveyReaction? =
         _reactions.firstOrNull { it.sourceKind == sourceKind && it.targetKind == targetKind }
 
+    /** Every reaction [source] can have with a reagent that is on the surface now, with that reagent. */
+    internal fun reactionsOpenTo(source: ConveyValence): List<Pair<ConveyReaction, ConveyValence>> =
+        valenceBySubject.values
+            .filter { it.subjectId != source.subjectId }
+            .mapNotNull { target -> reactionFor(source.kind, target.kind)?.let { it to target } }
+
+    /** The reagents of the last reaction that happened, until the next drag. */
+    internal var lastReacted by mutableStateOf<Set<SubjectId>>(emptySet())
+        private set
+
+    /** Brings [source] and [target] together without a drag: what a screen reader or a switch does. */
+    internal fun react(source: ConveyValence, target: ConveyValence): ConveyDropOutcome {
+        beginDrag(source, Offset.Zero)
+        hoveredTarget = target
+        return drop()
+    }
+
     /** Currently active reaction while dragging over a compatible target. */
     val activeReaction: ConveyReaction?
         get() {
@@ -151,6 +172,7 @@ class ConveyChemistryState(
         dragPositionInRoot = startInRoot
         hoveredTarget = null
         lastRepelledTargetId = null
+        lastReacted = emptySet()
     }
 
     fun updateDrag(positionInRoot: Offset) {
@@ -173,6 +195,7 @@ class ConveyChemistryState(
         val reaction = reactionFor(source.kind, target.kind)
         return if (reaction != null) {
             lastRepelledTargetId = null
+            lastReacted = setOf(source.subjectId, target.subjectId)
             reaction.onReact(source, target)
             ConveyDropOutcome.Reacted(reaction, source, target)
         } else {
@@ -220,12 +243,33 @@ fun Modifier.conveyReagent(
         }
     }
 
+    val open = state.reactionsOpenTo(valence)
+
     this
         .conveyEmploymentOf(
             declared = ConveyChemistryDeclaredJobs,
-            derived = ConveyChemistryDerivedJobs,
+            // One that only gets dropped on invites nothing: dragging it leads nowhere.
+            derived = if (open.isEmpty()) ConveyChemistryDerivedJobs - ConveyJob.Invite else ConveyChemistryDerivedJobs,
             ambient = false,
         )
+        .conveyJobEvidence(
+            when {
+                valence.subjectId in state.lastReacted -> setOf(ConveyJob.Confirm)
+                state.lastRepelledTargetId == valence.subjectId -> setOf(ConveyJob.Warn)
+                else -> emptySet()
+            },
+        )
+        .semantics {
+            if (open.isNotEmpty()) {
+                stateDescription = "goes with ${open.map { it.second.label }.distinct().joinToString()}"
+                // A drag is the only thing a finger needs, and something not everybody can do.
+                customActions = open.map { (reaction, target) ->
+                    CustomAccessibilityAction("${reaction.label}: ${target.label}") {
+                        state.react(valence, target) is ConveyDropOutcome.Reacted
+                    }
+                }
+            }
+        }
         .onGloballyPositioned { coords ->
             val rect = coords.boundsInRoot()
             myBounds = rect
@@ -267,8 +311,8 @@ fun ConveyChemistryHost(
     content: @Composable BoxScope.() -> Unit,
 ) {
     var hostTopLeft by remember { mutableStateOf(Offset.Zero) }
-    val primary = MaterialTheme.colorScheme.primary
-    val error = MaterialTheme.colorScheme.error
+    val primary = LocalConveyStyle.current.palette.primary
+    val error = LocalConveyStyle.current.palette.error
     val announcement = conveyChemistryAnnouncement(
         source = state.draggingSource,
         target = state.hoveredTarget,

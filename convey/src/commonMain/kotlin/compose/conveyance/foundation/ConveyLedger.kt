@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 
 /*
@@ -38,18 +39,12 @@ import compose.conveyance.conveyEmploymentOf
  */
 
 /** Everything a consequence ledger does (`employment.jobs`). */
-val ConveyLedgerJobs: Set<ConveyJob> = setOf(
-    ConveyJob.Report,
-    ConveyJob.Group,
-    ConveyJob.Confirm,
-    ConveyJob.Identify,
-    ConveyJob.Receive,
-)
+val ConveyLedgerJobs: Set<ConveyJob> = setOf(ConveyJob.Report, ConveyJob.Group, ConveyJob.Identify, ConveyJob.Receive)
 
 private val ConveyLedgerDeclaredJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Report, ConveyJob.Group, ConveyJob.Confirm)
+setOf(ConveyJob.Report, ConveyJob.Group)
 private val ConveyLedgerDerivedJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Identify, ConveyJob.Receive)
+setOf(ConveyJob.Identify, ConveyJob.Receive)
 
 /** One live consequence line in a [ConveyLedger]. */
 @Immutable
@@ -110,7 +105,7 @@ fun ConveyLedger(
                 ambient = false,
             )
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(LocalConveyStyle.current.palette.surfaceContainer)
             .border(1.dp, LocalContentColor.current.copy(alpha = 0.2f), shape)
             .semantics(mergeDescendants = true) {
                 liveRegion = LiveRegionMode.Polite
@@ -120,26 +115,30 @@ fun ConveyLedger(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         entries.forEach { entry ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = entry.label,
-                    fontSize = if (entry.emphasized) 14.sp else 12.sp,
-                    fontWeight = if (entry.emphasized) FontWeight.SemiBold else FontWeight.Normal,
-                )
-                androidx.compose.animation.AnimatedContent(
-                    targetState = entry.value,
-                    label = "conveyLedgerValue",
-                ) { currentVal ->
+            // Keyed, or when a line leaves the next one's value animates out of it.
+            key(entry.id) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = currentVal,
-                        fontSize = if (entry.emphasized) 15.sp else 13.sp,
-                        fontWeight = if (entry.emphasized) FontWeight.Bold else FontWeight.Medium,
-                        color = if (entry.emphasized) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                        text = entry.label,
+                        fontSize = if (entry.emphasized) 14.sp else 12.sp,
+                        fontWeight = if (entry.emphasized) FontWeight.SemiBold else FontWeight.Normal,
                     )
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = entry.value,
+                        transitionSpec = conveyBecome(),
+                        label = "conveyLedgerValue",
+                    ) { currentVal ->
+                        Text(
+                            text = currentVal,
+                            fontSize = if (entry.emphasized) 15.sp else 13.sp,
+                            fontWeight = if (entry.emphasized) FontWeight.Bold else FontWeight.Medium,
+                            color = if (entry.emphasized) LocalConveyStyle.current.palette.primary else LocalContentColor.current,
+                        )
+                    }
                 }
             }
         }

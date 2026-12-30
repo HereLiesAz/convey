@@ -3,7 +3,6 @@ package compose.conveyance.foundation
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -18,7 +17,9 @@ import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.rememberConveyMotionPolicy
 
 /*
@@ -133,7 +134,7 @@ fun Modifier.conveyThreadItem(
         animationSpec = if (posture == ConveyThreadPosture.Receded) grammar["dismiss"] else grammar["reveal"],
         label = "conveyThreadScale",
     )
-    val highlightColor = MaterialTheme.colorScheme.primary
+    val highlightColor = LocalConveyStyle.current.palette.primary
 
     this
         .conveyEmploymentOf(
@@ -141,6 +142,7 @@ fun Modifier.conveyThreadItem(
             derived = ConveyThreadDerivedJobs,
             ambient = false,
         )
+        .conveyJobEvidence(if (posture == ConveyThreadPosture.Anchor || posture == ConveyThreadPosture.Related) setOf(ConveyJob.Group) else emptySet())
         .graphicsLayer {
             scaleX = scale
             scaleY = scale

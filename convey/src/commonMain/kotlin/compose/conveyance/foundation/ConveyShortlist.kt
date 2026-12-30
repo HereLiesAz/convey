@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -25,10 +24,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import kotlinx.coroutines.delay
 
 /*
@@ -133,6 +135,7 @@ fun <T> ConveyShortlist(
                 derived = ConveyShortlistDerivedJobs,
                 ambient = false,
             )
+            .conveyJobEvidence(if (state.winner != null) setOf(ConveyJob.Confirm) else emptySet())
             .semantics {
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = state.winner?.let { "Converged on ${it.label}" }
@@ -149,14 +152,15 @@ fun <T> ConveyShortlist(
                 modifier = Modifier
                     .clip(shape)
                     .background(
-                        if (isWinner) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        if (isWinner) LocalConveyStyle.current.palette.primaryContainer
+                        else LocalConveyStyle.current.palette.surfaceContainerHigh,
                     )
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), shape)
-                    .clickable { state.knockOut(item.id) }
+                    .border(1.dp, LocalConveyStyle.current.palette.primary.copy(alpha = 0.4f), shape)
+                    .clickable(onClickLabel = "Remove from shortlist") { state.knockOut(item.id) }
                     .semantics {
                         role = Role.Button
-                        contentDescription = "${item.label}. Press to remove from shortlist"
+                        contentDescription = item.label
+                        if (isWinner) stateDescription = "the last one left"
                     }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )

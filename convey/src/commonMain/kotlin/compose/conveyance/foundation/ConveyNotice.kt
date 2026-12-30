@@ -1,14 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -167,7 +160,7 @@ fun ConveyNotice(
     var lastText by remember { mutableStateOf("") }
     SideEffect { if (text != null) lastText = text }
 
-    val morphColors = grammar["morph"].toColorSpec()
+    val morphColors = grammar["morph"].retyped<Color>()
     val (container, content) = noticeColors(look, style)
     val containerColor by animateColorAsState(container, morphColors, label = "ConveyNotice.container")
     val contentColor by animateColorAsState(content, morphColors, label = "ConveyNotice.content")
@@ -177,11 +170,14 @@ fun ConveyNotice(
         animationSpec = if (open) grammar["reveal"] else grammar["dismiss"],
         label = "ConveyNotice.slot",
     )
-    val slotPresent by remember { derivedStateOf { open || slot.value > 0.001f } }
+    // `open` is a plain value: read inside derivedStateOf it would be the first composition's for good.
+    val slotShowing by remember { derivedStateOf { slot.value > 0.001f } }
+    val slotPresent = open || slotShowing
 
     val dotWanted = noticeDotVisible(look, onReopen != null)
     val dot = animateFloatAsState(if (dotWanted) 1f else 0f, grammar["morph"], label = "ConveyNotice.dot")
-    val dotPresent by remember { derivedStateOf { dotWanted || dot.value > 0.001f } }
+    val dotShowing by remember { derivedStateOf { dot.value > 0.001f } }
+    val dotPresent = dotWanted || dotShowing
 
     val action = noticeAction(look, actionLabel != null && onAction != null, onUndo != null)
     val actionText = if (action == ConveyNoticeAction.Undo) undoLabel else actionLabel
@@ -192,10 +188,17 @@ fun ConveyNotice(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .conveyEmploymentOf(
-                declared = setOf(ConveyJob.Report, ConveyJob.Warn, ConveyJob.Confirm),
-                derived = setOf(ConveyJob.Invite),
-                ambient = false,
+            .then(
+                // With nothing to say there is no notice, only the place for one.
+                if (slotPresent || dotPresent) {
+                    Modifier.conveyEmploymentOf(
+                        declared = setOf(ConveyJob.Report, ConveyJob.Warn, ConveyJob.Confirm),
+                        derived = setOf(ConveyJob.Invite),
+                        ambient = false,
+                    )
+                } else {
+                    Modifier
+                },
             ),
     ) {
         if (slotPresent) {
@@ -320,12 +323,6 @@ private fun Modifier.slotHeight(fraction: () -> Float): Modifier = this.layout {
     layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}
 
 // ---------------------------------------------------------------------------------------------
 // Pure logic. Everything below is `internal` so `ConveyNoticeTest` can pin it down without a UI.

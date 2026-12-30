@@ -2,14 +2,8 @@ package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -43,6 +37,7 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.tokens.ConveySize
 
 /**
@@ -151,8 +146,8 @@ fun ConveyAvatar(
     val ink = resolveToneColor(contentColor, palette.onSecondaryContainer, style, forceTone = selected) { it.onAccent }
     val morph = grammar["morph"]
 
-    val animatedFill by animateColorAsState(fill, morph.toColorSpec(), label = "ConveyAvatar.fill")
-    val animatedInk by animateColorAsState(ink, morph.toColorSpec(), label = "ConveyAvatar.ink")
+    val animatedFill by animateColorAsState(fill, morph.retyped(), label = "ConveyAvatar.fill")
+    val animatedInk by animateColorAsState(ink, morph.retyped(), label = "ConveyAvatar.ink")
 
     val description = avatarDescription(
         name = name,
@@ -229,22 +224,22 @@ private fun PresenceDot(
             ConveyPresence.Offline -> palette.outline
             else -> accent
         },
-        animationSpec = morph.toColorSpec(),
+        animationSpec = morph.retyped(),
         label = "ConveyAvatar.dotColor",
     )
 
     val pulse = remember { Animatable(1f) }
-    LaunchedEffect(geometry.breathes, grammar) {
+    val passes = yieldLoopPasses(rememberConveyMotionPolicy().atMost(grammar.yieldMaxMotion()))
+    LaunchedEffect(geometry.breathes, grammar, passes) {
         val spec = grammar["yield"]
-        if (geometry.breathes && spec !is SnapSpec<*>) {
-            while (true) {
-                pulse.animateTo(0.45f, spec)
-                pulse.animateTo(1f, spec)
-            }
-        } else {
-            // Reduced motion (a snap) must not spin a loop: hold still.
-            pulse.snapTo(1f)
+        var played = 0
+        // Without end under Full, once under Economy, not at all under Rest or a snap.
+        while (geometry.breathes && (passes == null || played < passes)) {
+            pulse.animateTo(0.45f, spec)
+            pulse.animateTo(1f, spec)
+            played++
         }
+        pulse.snapTo(1f)
     }
 
     // The dot is drawn in a box of the widest shape (the bar) plus its ring, centred on the corner.
@@ -303,10 +298,3 @@ private fun initialsOf(name: String): String =
         .take(2)
         .mapNotNull { it.firstOrNull()?.uppercaseChar() }
         .joinToString("")
-
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}

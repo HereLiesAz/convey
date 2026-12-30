@@ -54,6 +54,7 @@ import compose.conveyance.tokens.ConveyExpressiveShape
 import compose.conveyance.tokens.ConveyTypeAxis
 import compose.conveyance.tokens.ConveyTypeVariation
 import compose.conveyance.tokens.conveyTypeFontFamily
+import java.io.File
 
 /**
  * `./gradlew :convey:hotRunDesktop` -- a live-reloadable window over the composables this file
@@ -73,12 +74,14 @@ fun main() = application {
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(32.dp),
             ) {
+                CommissionScreen(remember { FileCommissionStore(File(System.getProperty("user.home"), ".convey-dev/commission")) })
                 ElementGallery()
                 ScrubGallery()
                 ShapesGallery()
                 MenuGallery()
                 InventionsGallery()
                 ArchetypesGallery()
+                WorkGallery()
                 var weight by remember { mutableFloatStateOf(ConveyTypeAxis.Weight.default) }
                 var width by remember { mutableFloatStateOf(ConveyTypeAxis.Width.default) }
                 var serif by remember { mutableFloatStateOf(ConveyTypeAxis.Serif.default) }

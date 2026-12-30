@@ -1,14 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -196,7 +189,9 @@ fun ConveyTabs(
     val leaning = state == ConveyState.Blocked
     // Physical direction (+1 = toward the right edge) of the pull.
     val leanDir = if (leaning) tabsLeanDirection(selected, target) * ltr else 0
-    val why = tabsWhy(tabs, target, labels, state)
+    // The blocked tab pressed last: its reason is said until a tab opens or the block lifts.
+    var told by remember { mutableStateOf<Int?>(null) }
+    val why = tabsWhy(tabs, target, labels, state) ?: told?.let { tabs.getOrNull(it)?.blockedReason }
 
     val morph = grammar["morph"]
     val navigate = grammar["navigate"]
@@ -264,8 +259,14 @@ fun ConveyTabs(
                     grammar = grammar,
                     onPress = {
                         when (tabPress(tabs, index, selected)) {
-                            is TabPress.Select -> onSelect(index)
-                            is TabPress.Refuse -> onBlockedPress(index)
+                            is TabPress.Select -> {
+                                told = null
+                                onSelect(index)
+                            }
+                            is TabPress.Refuse -> {
+                                told = index
+                                onBlockedPress(index)
+                            }
                             TabPress.Ignore -> Unit
                         }
                     },
@@ -339,7 +340,7 @@ private fun ConveyTabCell(
     val palette = style.palette
     val labelColor by animateColorAsState(
         targetValue = if (selected) palette.onSurface else palette.onSurfaceVariant,
-        animationSpec = grammar["morph"].toColorSpec(),
+        animationSpec = grammar["morph"].retyped(),
         label = "ConveyTabs.label",
     )
     val minHeight = maxOf(style.density.controlHeight, ConveySize.Component.MinTouchTarget)
@@ -386,12 +387,6 @@ private fun Modifier.slotHeight(fraction: () -> Float): Modifier = this.layout {
     layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}
 
 // ---------------------------------------------------------------------------------------------
 // Pure logic. Everything below is `internal` so `ConveyTabsTest` can pin it down without a UI.

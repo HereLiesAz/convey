@@ -15,7 +15,7 @@ A Compose Multiplatform design system built on the
   which components follow it, and how sliders take turns wiggling.
 - [Menu icons, rail and nesting](MENU.md): `ConveyMenu`'s item and trigger icons, the icon rail,
   and per-item expand or drill nesting.
-- [Palette overrides](PALETTE.md): `ConveyPalette`, recolouring every foundation element.
+- [Palette overrides](PALETTE.md): `ConveyPalette`, recolouring the core elements, and which ones it does not reach yet.
 - [Masked entry](MASKED-FIELD.md): `ConveyField(masked = true)`, the last-character reveal, the
   show/hide control and the secret-entry hygiene.
 - [Changelog](../CHANGELOG.md): what each release changed, including source-incompatible changes.

@@ -76,8 +76,8 @@ outline can present, `declaredWeight(id)` is what you said, and nothing is rewri
 Emphasis belongs to Acts, so `ConveyOffer` claims its own `weight` and presents only the resolved
 level: its content reads it from `LocalConveyResolvedWeight`, and the act publishes it as the
 `ConveyResolvedWeightKey` semantics property. While a second Heroic is on screen that is one rung
-lower; when the contender leaves it is the declaration again. The library draws nothing from it
-(emphasis is not colour or size; how a level looks is the product's call). Do not also put
+lower; when the contender leaves it is the declaration again. Only the expressive badges, tile and
+offer colour from it; nothing else in the library draws it (emphasis is not colour or size; how a level looks is the product's call). Do not also put
 `Modifier.conveyWeight` on a `ConveyOffer`, or the one Act is counted twice. `ConveyCard`,
 `ConveyListItem` and `ConveyTopBar` (`titleWeight`) still take and claim a weight for
 compatibility; they are not Acts, and they present the resolved level the same way.
@@ -200,7 +200,7 @@ compose.conveyance
 │                            typeface ConveySystem provides to its text; null = ambient), density, motion speed, reduce-motion. Read from
 │                            `LocalConveyStyle`; provide via `ConveySystem(style = ...)`. A `Rest`
 │                            motion policy reduces the provided grammar as reduce-motion does.
-├── ConveyPalette          — The colours every foundation element draws with, one per ConveyColor
+├── ConveyPalette          — The colours the core elements draw with, one per ConveyColor
 │                            role; ConveyStyle.palette; override with
 │                            `copy`. Default = ConveyColor. Detail: docs/PALETTE.md.
 ├── ConveyMorph            — Persistent identity morphing between shapes and colors.
@@ -219,6 +219,9 @@ compose.conveyance
 ├── ConveyEmployment       — `employment.four-jobs`: every element earns >=4 of the 12 ConveyJobs
 │                            or is explicitly ambient (no budget). Invite/Locate/Identify/Receive are
 │                            derived by components and cannot be declared by hand. Per ConveySystem.
+├── ConveyJobAudit         — Whether the claim is true: ConveyJobWitness reads a semantics tree and
+│                            reports jobs an element claims and does not do (contradicted) or has
+│                            not yet been seen doing (unproven). For tests: `assertEmployed()`.
 ├── ConveyAffordance       — Self-revealing interactivity. Teaches once, then trusts.
 ├── ConveyInteraction      — Ripple, press, long-press, swipe.
 ├── ConveyTransform        — Scale, lift, rotate, slide — with grammar-driven specs.
@@ -276,6 +279,8 @@ compose.conveyance
 │                            after each, so wiggles never coincide or follow immediately.
 │                            Ambient via `LocalConveyWiggleRegistry`; ConveySlider is the first
 │                            user. Detail: docs/SHAPES-AND-WIGGLE.md.
+├── ConveyActMotion        — Motion derived from the act: `ConveyGrammar.forAct(act, operationCount)`
+│                            and `timingOf(verb)`.
 ├── ConveyInertia          — Bridges conveyance-core's derived inertia Weight (`weight.inertia`),
 │                            stake-preserving practice-decay (`conveyPracticeFloorFor`), two-voice
 │                            haptics (`ConveyHaptics` / `HapticVoice`), and zero-reflow Azrienoch
@@ -285,7 +290,11 @@ compose.conveyance
 │                            threshold backoff so preferences are learned from use, not Settings.
 ├── ConveyConscienceBridge — Bridges live convey registries into conveyance-core's `Conscience`
 │                            and `Census` (`conveyAuditFrame`, `ConveyActRegistry.toAuditFrame`,
-│                            `assertConveySurfaceClean`).
+│                            `assertConveySurfaceClean`). With `escorts`, every act's gates are
+│                            audited against the locations marked on the surface.
+├── ConveyActWords         — The words on an act, held against what it does, with the verb lexicon:
+│                            `conveyPromiseOf`, `conveyWordsFinding`,
+│                            `ConveyActRegistry.assertWordsMatchActs`. A test tool.
 ├── ConveyProvider         — ConveySystem root. Activates all enforcement. Takes grammar,
 │                            enforceHierarchy, strict, onViolation, motionPolicy and style. A
 │                            deprecated overload still accepts maxPrimaryWeight and ignores it:
@@ -305,6 +314,9 @@ compose.conveyance
 │   │                        declares the weight) and a selected tile grows in place to fill the
 │   │                        surface.
 │   ├── ConveyMorphControl — A control that becomes a structurally different control on demand.
+│   ├── ConveyActStage     — Plays what an act did, from core's Signature: `Modifier.conveyActTarget`
+│   │                        marks where an act names, and on success a send or a creation travels
+│   │                        there from its offer (`ConveyEnter(act = ...)` grows what it opened).
 │   ├── ConveyEscort       — Replaces disabled controls: a ConveyGate knows where its blocking
 │   │                        condition lives, and a blocked ConveyEscorted performs a Refuse
 │   │                        shake (timed by the grammar's `refuse`, none under reduced
@@ -434,7 +446,7 @@ compose.conveyance
 │   │                        from font size and padding. Dot and line take the outline colour, or
 │   │                        the fill colour when there is no outline, drawn or not.
 │   │
-│   │  Four mechanisms first built in convey-web and ported here at parity (same rules, numbers
+│   │  Eight mechanisms first built in convey-web and ported here at parity (same rules, numbers
 │   │  and words; differences named per entry):
 │   ├── ConveyFuse         — Replaces confirm-before-send dialogs and undo snackbars for an
 │   │                        irreversible act whose commit can wait (Act.send, destroyIrreversibly).
@@ -586,13 +598,13 @@ compose.conveyance
 │   │                        lift a block without clipboard loss and graft into any live seam.
 │   ├── ConveyMargin       — Breathable in-place review (`ConveyMarginState`, `ConveyMargin`): quiet
 │   │                        marginal tick that parts the document vertically for notes.
-│   ├── ConveyFidelity     — Continuous Raw <-> Rendered morph (`ConveyFidelityState`, `ConveyFidelity`):
+│   ├── ConveyFidelity     — Raw <-> Rendered swap at the halfway point (`ConveyFidelityState`, `ConveyFidelity`):
 │   │                        peek under the hood in place without Edit/Preview tabs.
 │   ├── ConveyScope        — Focus tunneling (`ConveyScopeState`, `ConveyScopeBlock`): compresses
 │   │                        surrounding blocks into single-line landmarks while authoring one block.
 │   │
-│   │  Stateful elements. Every element below (and the eight evolved ones listed after
-│   │  them) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
+│   │  Stateful elements. Every element below (and the eight evolved ones listed
+│   │  above) renders a caller-owned `ConveyState` -- Rest, Pressed, Focused, Selected, Blocked,
 │   │  Yielding, Settled, Refused, Residue -- plus `ConveyLabels` for the words, a `ConveyStyle`
 │   │  and a `ConveyGrammar`. None keeps a hidden state of its own, none greys out, none shows a
 │   │  spinner or a confirm dialog: Blocked leans toward its gate and says why, Yielding works in
@@ -655,7 +667,7 @@ compose.conveyance
 │   │                        top, any depth); the trigger takes `icon`/`iconOnly` (`label` is then
 │   │                        its accessible label); `unfold = ConveyMenuUnfold.Up/Down` makes a
 │   │                        rail of icons with a floating label each. See docs/MENU.md.
-│   ├── ConveyTabs         — Tabs with one sliding indicator (morph). A `ConveyTab` with a
+│   ├── ConveyTabs         — Tabs with one sliding indicator (morph). A `ConveyTabItem` with a
 │   │                        `blockedReason` is never greyed or removed from focus order: pressing
 │   │                        it reports `onBlockedPress`. An optional `badge` is part of the tab's
 │   │                        accessible text.
@@ -676,8 +688,10 @@ compose.conveyance
 │   and says why, Yielding fills (chip, card, row) or stretches the thumb (switch), Refused
 │   shakes once. Per-element state logic lives in internal functions covered by commonTest.
 │   desktopTest checks the Compose UI semantics of ConveyOffer, ConveyChip, ConveySwitch,
-│   ConveySegmentedControl and ConveyBadge; ConveyCard, ConveyListItem, ConveyAvatar and the
-│   twelve stateful elements above have none.
+│   ConveySegmentedControl and ConveyBadge, and drives ConveySlider, ConveyMenu and a masked
+│   ConveyField. ConveyChoice, ConveyStepper, ConveyHold, ConveyRail, ConveyDisclosure, ConveySheet,
+│   ConveyListItem and ConveyAvatar have none; ConveyTabs, ConveyNotice and ConveyTell are checked
+│   only for their jobs, ConveyCard only for its resolved weight.
 │
 └── tokens/
     ├── ConveyMotion       — Spring presets named for what they communicate.
@@ -720,7 +734,7 @@ app beneath fades it; a double tap or drag restores it) and whether the panel, p
 The library has no action table: the host decides which buttons are pertinent now and maps a tapped
 `OrbButton.id` back to its own action. Lives in the `expressiveShape` source set (Android and desktop) with
 the expressive shapes; it needs nothing from them and moves to `commonMain` with them if the split is retired.
-Pure placement math is tested in `desktopTest` (`OrbPlacementTest`); the composables have no UI test yet and
+Pure placement math is tested in `desktopTest` (`OrbPlacementTest`), the shell in `OrbShellDesktopTest`; the composables
 have not been run on a device.
 
 ## Compliance

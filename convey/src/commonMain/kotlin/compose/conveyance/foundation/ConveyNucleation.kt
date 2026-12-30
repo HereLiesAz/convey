@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -29,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlin.math.hypot
 import kotlin.math.max
@@ -176,7 +177,7 @@ fun <Mode> ConveyNucleationHost(
     val policy = rememberConveyMotionPolicy()
     val frontProgress = remember { Animatable(0f) }
     var hostBounds by remember { mutableStateOf<Rect?>(null) }
-    val tint = MaterialTheme.colorScheme.primary
+    val tint = LocalConveyStyle.current.palette.primary
 
     LaunchedEffect(state.phase, policy) {
         when (state.phase) {
@@ -205,10 +206,24 @@ fun <Mode> ConveyNucleationHost(
 
     Box(
         modifier = modifier
-            .conveyEmploymentOf(
-                declared = ConveyNucleationDeclaredJobs,
-                derived = ConveyNucleationDerivedJobs,
-                ambient = false,
+            .then(
+                // Without a mode this is only where one can start, and it does nothing yet.
+                if (activeMode != null) {
+                    Modifier.conveyEmploymentOf(
+                        declared = ConveyNucleationDeclaredJobs,
+                        derived = ConveyNucleationDerivedJobs,
+                        ambient = false,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .conveyJobEvidence(
+                when (state.phase) {
+                    ConveyNucleationPhase.Solid -> setOf(ConveyJob.Confirm)
+                    ConveyNucleationPhase.Melting -> setOf(ConveyJob.Interrupt)
+                    else -> emptySet()
+                },
             )
             .onGloballyPositioned { coords ->
                 hostBounds = coords.boundsInRoot()

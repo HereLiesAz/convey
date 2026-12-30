@@ -5,15 +5,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import compose.conveyance.ConveyJob
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.*
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.*
 
 /**
@@ -37,7 +41,8 @@ import compose.conveyance.tokens.*
  *
  * ConveyMorphControl(
  *     expanded = expanded,
- *     onToggle = { expanded = !expanded },
+ *     onToggle = { expanded = true },
+ *     onCollapse = { expanded = false },
  *     value = volume,
  *     onValueChange = { volume = it },
  *     color = ConveyColor.Primary,
@@ -50,12 +55,14 @@ import compose.conveyance.tokens.*
  * @param onToggle Called when the collapsed (button) form is tapped. Not called while
  *   expanded — collapsing back is the caller's decision (see [onCollapse]), because unlike
  *   a FAB, a slider mid-drag should never be one stray tap away from disappearing.
- * @param onCollapse Called by the built-in "collapse" affordance once expanded. Kept
+ * @param onCollapse Called when the value badge is pressed while expanded: the value, once set, is what
+ *   the control folds back into, so it is also what folds it. Kept
  *   separate from [onToggle] so a caller can, for instance, snap the value to a step on
  *   collapse without doing so on every drag tick.
  * @param collapsedWidth / [expandedWidth] Width the control morphs between. Height is
  *   constant — only the control's kind changes, not its vertical footprint, so surrounding
  *   layout never reflows during the morph.
+ * @param collapseLabel What pressing the badge does, for assistive technology.
  * @param valueBadge The floating value indicator shown beside the slider. Give it
  *   [compose.conveyance.ConveyLife.Breathe] via [Modifier.conveyLife] so the number reads as
  *   live, not static chrome bolted onto the thumb.
@@ -76,6 +83,7 @@ fun ConveyMorphControl(
     collapsedShape: Shape = ConveyShape.Squircle,
     grammar: ConveyGrammar = LocalConveyGrammar.current,
     modifier: Modifier = Modifier,
+    collapseLabel: String = "Done",
     collapsedLabel: @Composable () -> Unit,
     valueBadge: @Composable (Float) -> Unit,
 ) {
@@ -91,11 +99,16 @@ fun ConveyMorphControl(
 
     Row(
         modifier = modifier
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Report, ConveyJob.Interrupt),
+                derived = setOf(ConveyJob.Invite, ConveyJob.Locate),
+                ambient = false,
+            )
             .height(height)
             .width(animatedWidth.dp)
             .clip(shape)
             .background(color)
-            .let { if (!expanded) it.clickable(onClick = onToggle) else it },
+            .let { if (!expanded) it.clickable(role = Role.Button, onClick = onToggle) else it },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
@@ -106,9 +119,19 @@ fun ConveyMorphControl(
                     value = value,
                     onValueChange = onValueChange,
                     valueRange = valueRange,
+                    colors = SliderDefaults.colors(
+                        thumbColor = contentColor,
+                        activeTrackColor = contentColor,
+                        inactiveTrackColor = contentColor.copy(alpha = 0.32f),
+                    ),
                     modifier = Modifier.weight(1f).padding(horizontal = ConveySize.Small),
                 )
-                Box(Modifier.padding(end = ConveySize.Small)) { valueBadge(value) }
+                Box(
+                    Modifier
+                        .clip(collapsedShape)
+                        .clickable(onClickLabel = collapseLabel, role = Role.Button, onClick = onCollapse)
+                        .padding(horizontal = ConveySize.Small, vertical = ConveySize.XSmall),
+                ) { valueBadge(value) }
             }
         }
     }

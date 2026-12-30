@@ -74,10 +74,10 @@ import kotlin.math.sin
 
 /** What an understudy does (`employment.jobs`): Invite, Identify, Locate and Report. */
 val ConveyUnderstudyJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Invite, ConveyJob.Identify, ConveyJob.Locate, ConveyJob.Report)
+    setOf(ConveyJob.Invite, ConveyJob.Identify, ConveyJob.Locate, ConveyJob.Report, ConveyJob.Group)
 
 // Invite, Identify and Locate are derived, so a component credits them rather than declaring them.
-private val ConveyUnderstudyDeclaredJobs: Set<ConveyJob> = setOf(ConveyJob.Report)
+private val ConveyUnderstudyDeclaredJobs: Set<ConveyJob> = setOf(ConveyJob.Report, ConveyJob.Group)
 private val ConveyUnderstudyDerivedJobs: Set<ConveyJob> = setOf(ConveyJob.Invite, ConveyJob.Identify, ConveyJob.Locate)
 
 /** Where the example is: not yet performed, performing, at rest, folded to a Ghost, or gone for good. */
@@ -296,7 +296,7 @@ private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
  * example is made inert by consuming pointer input and clearing its semantics (Compose has no
  * `inert`).
  *
- * Jobs ([ConveyUnderstudyJobs]): Report (the collection is empty: this one is an example), and the
+ * Jobs ([ConveyUnderstudyJobs]): Report (the collection is empty: this one is an example), Group (the items and their example), and the
  * derived Invite (it shows what to make), Identify (what the collection holds) and Locate (where
  * items will be).
  *
@@ -385,7 +385,8 @@ fun ConveyUnderstudy(
     Column(
         modifier.conveyEmploymentOf(
             declared = ConveyUnderstudyDeclaredJobs,
-            derived = ConveyUnderstudyDerivedJobs,
+            // The example cannot be pressed; the Ghost it folds to can.
+            derived = if (state.phase == ConveyUnderstudyPhase.Ghost) ConveyUnderstudyDerivedJobs else ConveyUnderstudyDerivedJobs - ConveyJob.Invite,
             ambient = false,
         ),
     ) {

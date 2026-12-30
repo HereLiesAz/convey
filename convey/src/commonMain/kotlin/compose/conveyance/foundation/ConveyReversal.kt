@@ -27,7 +27,11 @@ import com.hereliesaz.conveyance.Act
 import com.hereliesaz.conveyance.Consequence
 import com.hereliesaz.conveyance.Reversal
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyJob
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
+import compose.conveyance.forAct
 import compose.conveyance.tokens.ConveyShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -320,8 +324,9 @@ fun <T> ConveyReversal(
         "ConveyReversal(act = ${act.id}): only a reversible destruction (Act.destroy) leaves a residue; " +
             "${act.id} is a ${act.verb}${if (act.inverse == null) " with no inverse" else ""}."
     }
+    val spoken = remember(grammar, act.weight) { grammar.forAct(act) }
     ConveyReversalHost(
-        item, state, windowMillis, residueHeight, residueShape, grammar, modifier,
+        item, state, windowMillis, residueHeight, residueShape, spoken, modifier,
         context = ConveyReversalContext(act = act),
         undoLabel = undoLabel,
         residueContent = residueContent,
@@ -370,6 +375,13 @@ private fun <T> ConveyReversalHost(
         // on an ordinary row, which must not be marked disabled and swallow its own controls.
         contentModifier = if (isPending) {
             Modifier
+                .conveyEmploymentOf(
+                    declared = setOf(ConveyJob.Report, ConveyJob.Confirm, ConveyJob.Interrupt),
+                    derived = setOf(ConveyJob.Invite, ConveyJob.Receive),
+                    ambient = false,
+                )
+                // The residue is the destruction's confirmation, and pressing it takes it back.
+                .conveyJobEvidence(setOf(ConveyJob.Confirm, ConveyJob.Interrupt))
                 .clickable(onClickLabel = undoLabel, role = Role.Button) { state.restore() }
                 .semantics { liveRegion = LiveRegionMode.Polite }
         } else {

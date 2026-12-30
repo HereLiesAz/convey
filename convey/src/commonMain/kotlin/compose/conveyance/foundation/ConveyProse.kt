@@ -11,12 +11,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,11 +25,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -37,7 +41,9 @@ import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlin.math.roundToInt
 
@@ -127,6 +133,10 @@ fun conveyProseStepQuantity(
     return snapped.coerceIn(range.start, range.endInclusive)
 }
 
+/** Whether pressing the sentence's verb runs it: not while it is already running, and not once it has succeeded. */
+internal fun conveyProseActionAccepts(phase: ConveyOfferPhase): Boolean =
+    phase != ConveyOfferPhase.Progress && phase != ConveyOfferPhase.Success
+
 /** Renders a [ConveyProse] token list as a single plain-text sentence (`access.semantic-layer`). */
 fun conveyProsePlainText(tokens: List<ConveyProseToken>): String =
     tokens.joinToString(" ") { token ->
@@ -162,6 +172,10 @@ fun ConveyProse(
                 derived = ConveyProseDerivedJobs,
                 ambient = false,
             )
+            .conveyJobEvidence(
+                tokens.filterIsInstance<ConveyProseToken.Action>()
+                    .flatMapTo(mutableSetOf()) { conveyOfferEvidence(it.phase, canInterrupt = false) },
+            )
             .semantics {
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = sentence
@@ -184,32 +198,40 @@ fun ConveyProse(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Medium,
                         textDecoration = TextDecoration.Underline,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = LocalConveyStyle.current.palette.primary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .clickable { token.onSelect(token.nextIndex()) }
+                            .clickable(onClickLabel = "Change") { token.onSelect(token.nextIndex()) }
                             .semantics {
                                 role = Role.Button
-                                contentDescription = "${token.currentLabel}, press to change"
+                                contentDescription = token.currentLabel
                             }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
                 }
                 is ConveyProseToken.Quantity -> {
+                    val latest by rememberUpdatedState(token)
                     Text(
                         text = token.formatted,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Medium,
                         textDecoration = TextDecoration.Underline,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = LocalConveyStyle.current.palette.primary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .clickable {
+                            .clickable(onClickLabel = "More") {
                                 token.onChange(conveyProseStepQuantity(token.value, 1, token.range, token.step))
                             }
-                            .pointerInput(token.id, token.value, token.range, token.step) {
+                            .pointerInput(token.id, stepPx) {
+                                // Not keyed on the value: every step changes it, and a restarted
+                                // detector would drop the drag that is still under the finger.
                                 var accum = 0f
+                                var value = 0f
                                 detectHorizontalDragGestures(
+                                    onDragStart = {
+                                        accum = 0f
+                                        value = latest.value
+                                    },
                                     onDragEnd = { accum = 0f },
                                     onDragCancel = { accum = 0f },
                                 ) { change, dragAmount ->
@@ -218,15 +240,26 @@ fun ConveyProse(
                                     val steps = (accum / stepPx).toInt()
                                     if (steps != 0) {
                                         accum -= steps * stepPx
-                                        token.onChange(
-                                            conveyProseStepQuantity(token.value, steps, token.range, token.step),
-                                        )
+                                        val next = conveyProseStepQuantity(value, steps, latest.range, latest.step)
+                                        if (next != value) {
+                                            value = next
+                                            latest.onChange(next)
+                                        }
                                     }
                                 }
                             }
                             .semantics {
-                                role = Role.Button
-                                contentDescription = "${token.formatted}, drag or press to adjust"
+                                contentDescription = token.id
+                                stateDescription = token.formatted
+                                progressBarRangeInfo = ProgressBarRangeInfo(
+                                    current = token.value.coerceIn(token.range.start, token.range.endInclusive),
+                                    range = token.range,
+                                )
+                                setProgress { target ->
+                                    val steps = ((target - latest.value) / latest.step).roundToInt()
+                                    val next = conveyProseStepQuantity(latest.value, steps, latest.range, latest.step)
+                                    (next != latest.value).also { if (it) latest.onChange(next) }
+                                }
                             }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
@@ -245,8 +278,8 @@ fun ConveyProse(
                         ConveyYield.Idle
                     }
                     val borderColor = when (token.phase) {
-                        ConveyOfferPhase.Failure -> MaterialTheme.colorScheme.error
-                        ConveyOfferPhase.Success -> MaterialTheme.colorScheme.primary
+                        ConveyOfferPhase.Failure -> LocalConveyStyle.current.palette.error
+                        ConveyOfferPhase.Success -> LocalConveyStyle.current.palette.primary
                         else -> LocalContentColor.current.copy(alpha = 0.35f)
                     }
                     Box(
@@ -257,7 +290,7 @@ fun ConveyProse(
                             .clip(shape)
                             .border(1.dp, borderColor, shape)
                             .conveyYield(yieldState, shape = shape)
-                            .clickable { token.onInvoke() }
+                            .clickable { if (conveyProseActionAccepts(token.phase)) token.onInvoke() }
                             .semantics(mergeDescendants = true) {
                                 role = Role.Button
                                 contentDescription = token.label

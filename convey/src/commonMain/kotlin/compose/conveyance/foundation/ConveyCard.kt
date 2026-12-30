@@ -1,14 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -165,12 +158,12 @@ fun ConveyCard(
 
     val background by animateColorAsState(
         targetValue = if (residue) palette.surfaceContainerLow else fill,
-        animationSpec = grammar["morph"].toColorSpec(),
+        animationSpec = grammar["morph"].retyped(),
         label = "ConveyCard.background",
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) onFill else if (residue) palette.onSurfaceVariant else palette.onSurface,
-        animationSpec = grammar["morph"].toColorSpec(),
+        animationSpec = grammar["morph"].retyped(),
         label = "ConveyCard.content",
     )
     val collapse by animateFloatAsState(
@@ -202,7 +195,7 @@ fun ConveyCard(
     val interactionModifier = if (interactive) {
         Modifier
             .conveyRipple(grammar = grammar)
-            .conveyPress(grammar = grammar, onClick = activate)
+            .notATabStop().conveyPress(grammar = grammar, onClick = activate)
     } else {
         Modifier
     }
@@ -292,11 +285,4 @@ fun ConveyCard(
             }
         }
     }
-}
-
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
 }

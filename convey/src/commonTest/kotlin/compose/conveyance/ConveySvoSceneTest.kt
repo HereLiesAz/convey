@@ -73,4 +73,12 @@ class ConveySvoSceneTest {
             assertTrue(parse.confidence >= ConveySvoChunker.MIN_CONFIDENCE, v.sentence)
         }
     }
+
+    @Test
+    fun aPrepositionIsNeverTheObject() {
+        assertNull(parseSvo("The dog looked at"))
+        assertNull(parseSvo("The dog looked there"))
+        val chased = assertNotNull(parseSvo("The dog chased him"))
+        assertEquals("him", chased.tokens[chased.objectIndex])
+    }
 }

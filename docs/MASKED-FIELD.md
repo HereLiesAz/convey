@@ -3,8 +3,7 @@
 `ConveyField(masked = true)` is a field for text that should not be read over a shoulder or by a
 screen reader: a passphrase, a PIN, a token. Every parameter below is new and defaulted, so an
 existing call renders and behaves exactly as before. Shown live in the dev apps' `ElementGallery`
-([`dev-app`](../dev-app/src/jvmMain/kotlin/compose/conveyance/dev/ElementGallery.kt),
-[`android-dev-app`](../android-dev-app/src/main/kotlin/compose/conveyance/devapp/ElementGallery.kt))
+([source](../dev-gallery/kotlin/compose/conveyance/dev/ElementGallery.kt))
 and, under every shape family, in their `ShapesGallery`.
 
 ~~~kotlin

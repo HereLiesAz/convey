@@ -1,4 +1,4 @@
-package compose.conveyance.devapp
+package compose.conveyance.dev
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +25,7 @@ import compose.conveyance.tokens.ConveyColor
 
 /**
  * Dev-only gallery for ConveyScrubField: one field per axis, a single-direction one, both sizing
- * modes and the three shapes, with and without fill and outline. Compiled Android only; not a test.
+ * modes and the three shapes, with and without fill and outline. Shared by both dev apps.
  */
 @Composable
 fun ScrubGallery() {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,8 +14,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,9 +40,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyDensity
+import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.abs
@@ -124,7 +132,7 @@ internal fun segmentedCellMinHeight(style: ConveyStyle): androidx.compose.ui.uni
  * **Accessibility.** The control is a selectable group; each option is a focusable
  * [Role.RadioButton] with `selected`, Enter/Space activation and a semantic click that does what a
  * tap does. A locked option publishes `labels.blocked` (or "locked") as its `stateDescription` so
- * the reason is spoken, and is never marked disabled. Verified under headless semantics only.
+ * the reason is spoken, and is never marked disabled. Pressing it draws that reason under the control. Verified under headless semantics only.
  *
  * @param options The options, at least one.
  * @param selected The selected option; one not in [options] shows the first.
@@ -141,7 +149,7 @@ internal fun segmentedCellMinHeight(style: ConveyStyle): androidx.compose.ui.uni
  * @param onRefuse Called with the option when a locked option is pressed, or any option while
  *   [state] is [ConveyState.Blocked]. Null means the press does nothing.
  * @param label Draws one option; `selected` is true for the selected one. Colour its text
- *   yourself (see the example), e.g. `style.tone.onAccent` on the indicator.
+ *   only to depart from the content colour it is given, which is legible on the selected fill.
  */
 @Composable
 fun <T> ConveySegmentedControl(
@@ -163,6 +171,7 @@ fun <T> ConveySegmentedControl(
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
     val shape = style.shape.control
     val indicatorColor = resolveToneColor(palette.primary, palette.primary, style) { it.accent }
+    val onIndicator = resolveToneColor(palette.onPrimary, palette.onPrimary, style) { it.onAccent }
     val cellMinHeight = segmentedCellMinHeight(style)
     val lockedIndices = options.indices.filter { isLocked(options[it]) }
     val direction = segmentedLeanDirection(selectedIndex, lockedIndices)
@@ -185,84 +194,110 @@ fun <T> ConveySegmentedControl(
         else -> ConveyState.Rest
     }
 
-    BoxWithConstraints(
+    // Which locked option was pressed last: its reason is said until something else is chosen or it unlocks.
+    var told by remember { mutableStateOf<Int?>(null) }
+    val drawnReason = conveyInPlaceReason(state, labels)
+        ?: labels.blocked?.takeIf { it.isNotBlank() && told in lockedIndices }
+
+    Column(
         modifier = modifier
-            .conveyStateMotion(state = engineState, yieldFill = Color.Transparent, grammar = grammar)
-            .clip(shape)
-            .background(palette.surfaceContainerHigh)
-            .padding(ConveySize.XSmall)
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Group, ConveyJob.Report, ConveyJob.Progress, ConveyJob.Confirm, ConveyJob.Warn),
+                derived = setOf(ConveyJob.Invite, ConveyJob.Locate),
+                ambient = false,
+            )
             .selectableGroup()
             .semantics { if (groupReason != null) stateDescription = groupReason },
     ) {
-        val segmentWidth = maxWidth / options.size
-        val indicatorOffset by animateFloatAsState(
-            targetValue = segmentWidth.value * selectedIndex + lean,
-            animationSpec = morphSpec,
-            label = "ConveySegmentedControl.indicator",
-        )
-
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
-                .offset(x = indicatorOffset.dp)
-                .width(segmentWidth)
-                .fillMaxHeight()
-                .graphicsLayer { scaleX = squeeze; scaleY = squeeze }
+                .conveyStateMotion(state = engineState, yieldFill = Color.Transparent, grammar = grammar)
                 .clip(shape)
-                .background(indicatorColor),
-        )
+                .background(palette.surfaceContainerHigh)
+                .padding(ConveySize.XSmall),
+        ) {
+            val segmentWidth = maxWidth / options.size
+            val indicatorOffset by animateFloatAsState(
+                targetValue = segmentWidth.value * selectedIndex + lean,
+                animationSpec = morphSpec,
+                label = "ConveySegmentedControl.indicator",
+            )
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            options.forEach { option ->
-                val locked = isLocked(option)
-                val press = segmentedPress(state, locked)
-                val isSelected = option == selected
-                val activate: () -> Unit = {
-                    when (press) {
-                        EvolvedPress.Act -> onSelect(option)
-                        EvolvedPress.Refuse -> onRefuse?.invoke(option)
-                        EvolvedPress.Ignore -> Unit
-                    }
-                }
+            // As tall as the options, never as tall as the space the control was offered.
+            Box(Modifier.matchParentSize()) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .then(if (cellMinHeight != null) Modifier.heightIn(min = cellMinHeight) else Modifier)
-                        .onKeyEvent { event ->
-                            val activates = event.key == Key.Enter || event.key == Key.NumPadEnter ||
-                                event.key == Key.Spacebar
-                            if (activates) {
-                                if (event.type == KeyEventType.KeyUp) activate()
-                                true
-                            } else {
-                                false
+                        .offset(x = indicatorOffset.dp)
+                        .width(segmentWidth)
+                        .fillMaxHeight()
+                        .graphicsLayer { scaleX = squeeze; scaleY = squeeze }
+                        .clip(shape)
+                        .background(indicatorColor),
+                )
+            }
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, option ->
+                    val locked = isLocked(option)
+                    val press = segmentedPress(state, locked)
+                    val isSelected = option == selected
+                    val activate: () -> Unit = {
+                        when (press) {
+                            EvolvedPress.Act -> {
+                                told = null
+                                onSelect(option)
                             }
-                        }
-                        .focusable()
-                        .semantics {
-                            role = Role.RadioButton
-                            this.selected = isSelected
-                            if (locked) stateDescription = labels.blocked ?: DefaultLockedLabel
-                            onClick(label = null) {
-                                activate()
-                                true
+                            EvolvedPress.Refuse -> {
+                                told = index
+                                onRefuse?.invoke(option)
                             }
+                            EvolvedPress.Ignore -> Unit
                         }
-                        .conveyPress(grammar = grammar, onClick = activate),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (locked) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-                        ) {
-                            label(option, isSelected)
-                            EvolvedGlyph(EvolvedGlyphKind.Lock, palette.onSurfaceVariant)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(if (cellMinHeight != null) Modifier.heightIn(min = cellMinHeight) else Modifier)
+                            .onKeyEvent { event ->
+                                val activates = event.key == Key.Enter || event.key == Key.NumPadEnter ||
+                                    event.key == Key.Spacebar
+                                if (activates) {
+                                    if (event.type == KeyEventType.KeyUp) activate()
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            .conveyFocusRing(shape = shape, color = palette.onSurface, grammar = grammar)
+                            .focusable()
+                            .semantics {
+                                role = Role.RadioButton
+                                this.selected = isSelected
+                                if (locked) stateDescription = labels.blocked ?: DefaultLockedLabel
+                                onClick(label = null) {
+                                    activate()
+                                    true
+                                }
+                            }
+                            .notATabStop().conveyPress(grammar = grammar, onClick = activate),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val onCell = if (isSelected) onIndicator else palette.onSurface
+                        if (locked) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                            ) {
+                                CompositionLocalProvider(LocalContentColor provides onCell) { label(option, isSelected) }
+                                EvolvedGlyph(EvolvedGlyphKind.Lock, palette.onSurfaceVariant)
+                            }
+                        } else {
+                            CompositionLocalProvider(LocalContentColor provides onCell) { label(option, isSelected) }
                         }
-                    } else {
-                        label(option, isSelected)
                     }
                 }
             }
         }
+        ConveyInputMessage(text = drawnReason, grammar = grammar, style = style)
     }
 }

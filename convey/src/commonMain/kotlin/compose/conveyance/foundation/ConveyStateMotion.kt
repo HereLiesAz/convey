@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -25,8 +26,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.conveyJobEvidence
 
 /**
  * The engine the nine [ConveyState]s run on. Apply it to an element's outermost modifier chain
@@ -89,6 +92,7 @@ fun Modifier.conveyStateMotion(
     }
 
     this
+        .conveyJobEvidence(conveyStateEvidence(state))
         .graphicsLayer {
             translationX = shake.value + leanX.value
             scaleX = scale.value
@@ -101,6 +105,14 @@ fun Modifier.conveyStateMotion(
             // Whatever carries the motion publishes its own state description.
             announce = false,
         )
+}
+
+/** The jobs the engine is doing for an element in [state], by moving it as it does. */
+internal fun conveyStateEvidence(state: ConveyState): Set<ConveyJob> = when (state) {
+    ConveyState.Yielding -> setOf(ConveyJob.Progress)
+    ConveyState.Settled -> setOf(ConveyJob.Confirm)
+    ConveyState.Blocked, ConveyState.Refused -> setOf(ConveyJob.Warn)
+    else -> emptySet()
 }
 
 /**
@@ -167,6 +179,12 @@ internal fun refuseShakeDurations(total: Int, percents: List<Int>): List<Int> {
 /** The Refuse shake's keyframes for [amplitudePx]: each target offset and its share (percent) of the `refuse` duration. */
 internal fun refuseShakeSteps(amplitudePx: Float): List<Pair<Float, Int>> =
     listOf(-amplitudePx to 20, amplitudePx to 30, -amplitudePx / 2 to 25, 0f to 25)
+
+/**
+ * Keeps the next focus target in this chain out of the tab order. For an inner press handler of an
+ * element that already takes focus as a whole: one control is one stop.
+ */
+internal fun Modifier.notATabStop(): Modifier = focusProperties { canFocus = false }
 
 /** The Refuse shake's amplitude. */
 internal val RefuseShakeAmplitude = 6.dp

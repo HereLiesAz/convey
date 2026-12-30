@@ -7,6 +7,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.debugInspectorInfo
+import androidx.compose.ui.semantics.semantics
 
 /**
  * The [ConveyEmploymentRegistry] of the nearest [ConveySystem], or null outside one. Public so a
@@ -77,5 +78,13 @@ internal fun Modifier.conveyEmploymentOf(
         registry?.register(id, declared, ambient, derived)
         onDispose { }
     }
-    this
+    // Said on the element itself, where ConveyJobWitness can hold it against what the element does.
+    val claim = remember(id, declared, derived, ambient) {
+        ConveyEmploymentClaim(id, declared.filterNot { it.isDerived }.toSet() + derived, ambient)
+    }
+    this.semantics { this[ConveyEmploymentKey] = claim }
 }
+
+/** Publishes [jobs] as being done right now by the mechanism this is part of. See [ConveyJobEvidenceKey]. */
+internal fun Modifier.conveyJobEvidence(jobs: Set<ConveyJob>): Modifier =
+    if (jobs.isEmpty()) this else semantics { this[ConveyJobEvidenceKey] = jobs }

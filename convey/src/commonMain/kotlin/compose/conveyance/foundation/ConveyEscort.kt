@@ -15,17 +15,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.conveyance.ElementId
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.defaultViolationHandler
 import kotlinx.coroutines.launch
 
 /**
@@ -73,7 +76,12 @@ class ConveyGate(
  * without finding each other's field.
  */
 @Stable
-class ConveyEscortRegistry {
+class ConveyEscortRegistry(onViolation: (String) -> Unit = defaultViolationHandler()) {
+    /** Where an escort with nowhere to go is reported. [compose.conveyance.ConveySystem] points it at its handler. */
+    internal var onViolation: (String) -> Unit = onViolation
+
+    private val reportedMissing = mutableSetOf<String>()
+
     private class Location(val owner: Any, val travel: suspend () -> Unit)
 
     private val locations = mutableStateMapOf<String, Location>()
@@ -93,11 +101,30 @@ class ConveyEscortRegistry {
 
     private object UnownedLocation
 
-    /** Brings the element at [identity]'s registered location into view and focuses it. Does nothing if no element has registered that identity. */
-    suspend fun escortTo(identity: String) {
-        locations[identity]?.travel?.invoke()
+    /** Whether an element on the surface is marked as the location of [identity] right now. */
+    fun hasLocation(identity: String): Boolean = identity in locations
+
+    /**
+     * Brings the element at [identity]'s registered location into view and focuses it, and says
+     * whether there was one. An identity no element has registered leaves the person at a refusal
+     * with no way through it, so that is reported (once per identity) instead of passing in silence.
+     */
+    suspend fun escortTo(identity: String): Boolean {
+        val location = locations[identity]
+        if (location == null) {
+            if (reportedMissing.add(identity)) onViolation(conveyMissingGateFinding(identity))
+            return false
+        }
+        location.travel()
+        return true
     }
 }
+
+/** The finding for escorting to [identity] when nothing on the surface is marked as its location. */
+internal fun conveyMissingGateFinding(identity: String): String =
+    "CONVEY GATE VIOLATION: an act was refused by the gate \"$identity\", and no element on this surface is " +
+        "its location.\nThe person is told no and shown nowhere to go. Mark the element where the condition " +
+        "is met with Modifier.conveyGateLocation(...) under that identity, and keep it composed."
 
 /**
  * The [ConveyEscortRegistry] of the nearest [compose.conveyance.ConveySystem].
@@ -121,11 +148,14 @@ fun Modifier.conveyGateLocation(
     val focusRequester = remember { FocusRequester() }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val owner = remember { Any() }
+    val focusManager = LocalFocusManager.current
 
     DisposableEffect(gate.identity, resolvedRegistry) {
         resolvedRegistry.register(gate.identity, owner) {
             bringIntoViewRequester.bringIntoView()
             focusRequester.requestFocus()
+            // Into what the person can use there, when there is something: a field, not the box around it.
+            focusManager.moveFocus(FocusDirection.Enter)
         }
         onDispose { resolvedRegistry.unregister(gate.identity, owner) }
     }

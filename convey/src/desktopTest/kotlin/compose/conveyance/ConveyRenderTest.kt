@@ -171,6 +171,8 @@ class ConveyRenderTest {
 
     @Test
     fun theSvoSceneStaysStillUnderRest() {
+        // Loaded first: the plain text it shows until then gives way whenever loading ends, which is not motion.
+        kotlinx.coroutines.runBlocking { ConveyLexicons.warmUp() }
         val s = scene(height = 160) {
             ConveySvoScene(
                 sentence = "The cheetah hunts the gazelle",

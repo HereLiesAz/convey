@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.unit.*
+import compose.conveyance.foundation.retyped
 import compose.conveyance.tokens.ConveyColor
 import kotlin.math.*
 
@@ -68,7 +69,7 @@ fun ConveyMorph(
 
     val animatedColor by animateColorAsState(
         targetValue = color,
-        animationSpec = spec.toColorSpec(),
+        animationSpec = spec.retyped(),
         label = "ConveyMorph.color[$meaning]",
     )
 
@@ -76,7 +77,7 @@ fun ConveyMorph(
         // An unspecified color cannot be animated toward, so it is replaced by the contrast pick
         // for the container's target color before it reaches the animation.
         targetValue = if (contentColor.isSpecified) contentColor else ConveyColor.onColor(color),
-        animationSpec = spec.toColorSpec(),
+        animationSpec = spec.retyped(),
         label = "ConveyMorph.contentColor[$meaning]",
     )
 
@@ -226,10 +227,3 @@ internal fun lerpPaths(from: Path, to: Path, t: Float, sampleCount: Int): Path {
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 // ── Type extensions ──────────────────────────────────────────────────────────
-
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}

@@ -10,6 +10,7 @@ import com.hereliesaz.conveyance.Finding
 import com.hereliesaz.conveyance.Job
 import com.hereliesaz.conveyance.Severity
 import compose.conveyance.foundation.ConveyActRegistry
+import compose.conveyance.foundation.ConveyEscortRegistry
 
 /*
  * Bridges convey's live registries (`ConveyActRegistry`, `ConveyEmploymentRegistry`,
@@ -68,12 +69,20 @@ fun conveyAuditFrame(
 
 /**
  * Snapshots a [ConveyActRegistry] into an [AuditFrame] ready for [Conscience.audit].
+ *
+ * With [escorts], every gate of every act on the surface is audited: one whose location is marked there
+ * counts as composed, and one that is marked nowhere is a dead end.
  */
 fun ConveyActRegistry.toAuditFrame(
     surface: String,
     gateAddresses: Set<ElementId> = emptySet(),
+    escorts: ConveyEscortRegistry? = null,
 ): AuditFrame {
-    val elements = entries.map { entry ->
+    val addresses = if (escorts == null) gateAddresses else gateAddresses + entries.flatMap { it.act.requires }.map { it.livesAt }
+    val locations = addresses.filter { escorts?.hasLocation(it.value) == true }.map {
+        AuditElement(id = it, left = 0f, top = 0f, width = 0f, height = 0f, visible = true, ambient = true)
+    }
+    val elements = locations + entries.map { entry ->
         val b = entry.bounds
         val act: Act = entry.act
         AuditElement(
@@ -85,11 +94,11 @@ fun ConveyActRegistry.toAuditFrame(
             visible = b != null && b.width > 0f && b.height > 0f,
             act = act.id,
             emphasis = act.emphasis,
-            jobs = setOf(Job.Invite, Job.Report, Job.Progress, Job.Confirm),
+            jobs = entry.jobs.mapTo(mutableSetOf()) { it.toCoreJob() },
             ambient = false,
         )
     }
-    return conveyAuditFrame(surface = surface, elements = elements, gateAddresses = gateAddresses)
+    return conveyAuditFrame(surface = surface, elements = elements, gateAddresses = addresses)
 }
 
 /**

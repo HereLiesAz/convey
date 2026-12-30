@@ -28,8 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyJob
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 import compose.conveyance.tokens.ConveySize
 
@@ -72,6 +74,11 @@ fun <T> ConveyNavigationBar(
 
     BoxWithConstraints(
         modifier = modifier
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Navigate, ConveyJob.Group, ConveyJob.Report),
+                derived = setOf(ConveyJob.Invite, ConveyJob.Locate),
+                ambient = false,
+            )
             .fillMaxWidth()
             .height(height)
             .background(color),

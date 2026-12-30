@@ -28,7 +28,7 @@ class ConveyDerivedJobsDesktopTest {
             CompositionLocalProvider(LocalConveyEmploymentRegistry provides registry) {
                 Column {
                     ConveyTell(practiceKey = "tell") { Text("Swipe") }
-                    ConveyNotice()
+                    ConveyNotice(state = ConveyState.Blocked, labels = ConveyLabels(blocked = "Offline"))
                     ConveyTabs(
                         tabs = listOf(ConveyTabItem("One"), ConveyTabItem("Two")),
                         selectedIndex = 0,

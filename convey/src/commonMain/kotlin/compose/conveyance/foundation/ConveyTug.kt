@@ -7,15 +7,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,10 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -50,7 +49,10 @@ import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
+import compose.conveyance.observePresses
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlin.math.hypot
 
@@ -195,7 +197,9 @@ fun rememberConveyTugState(): ConveyTugState = remember { ConveyTugState() }
 
 /**
  * Marks a consequential trigger as a tug source. Hovering or focusing applies light tension
- * (`0.35f`); pressing applies full tension (`1f`).
+ * (`0.35f`); pressing applies full tension (`1f`), so on touch the warning is there while the finger
+ * is down, before the act it warns about runs on release. The press is observed, never consumed: put
+ * this on the control itself or on a box around it.
  */
 fun Modifier.conveyTugSource(
     state: ConveyTugState,
@@ -204,8 +208,10 @@ fun Modifier.conveyTugSource(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
-    val focused by interactionSource.collectIsFocusedAsState()
-    val pressed by interactionSource.collectIsPressedAsState()
+    // The control this wraps owns its own press and focus, so both are observed from here rather than
+    // read from an interaction source nothing feeds.
+    var focused by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf(false) }
 
     LaunchedEffect(id, hovered, focused, pressed, reversible) {
         when {
@@ -224,6 +230,10 @@ fun Modifier.conveyTugSource(
 
     this
         .hoverable(interactionSource)
+        .onFocusChanged { focused = it.hasFocus }
+        .pointerInput(Unit) {
+            observePresses(onPress = { pressed = true }, onEnd = { pressed = false })
+        }
         .onGloballyPositioned { coords ->
             state.sourceCenters[id] = coords.boundsInRoot().center
         }
@@ -265,7 +275,7 @@ fun Modifier.conveyDependent(
         conveyTugOffset(myCenter, sourceCenter, animatedTension, maxDispPx)
     }
 
-    val outlineColor = MaterialTheme.colorScheme.error.copy(alpha = if (isPulled) 0.7f else 0f)
+    val outlineColor = LocalConveyStyle.current.palette.error.copy(alpha = if (isPulled) 0.7f else 0f)
 
     this
         .conveyEmploymentOf(
@@ -273,6 +283,7 @@ fun Modifier.conveyDependent(
             derived = ConveyTugDerivedJobs,
             ambient = false,
         )
+        .conveyJobEvidence(if (isPulled) setOf(ConveyJob.Warn, ConveyJob.Group) else emptySet())
         .onGloballyPositioned { coords ->
             state.dependentBounds[id] = coords.boundsInRoot()
         }
@@ -302,7 +313,7 @@ fun ConveyTugHost(
     content: @Composable BoxScope.() -> Unit,
 ) {
     var hostBounds by remember { mutableStateOf<Rect?>(null) }
-    val filamentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
+    val filamentColor = LocalConveyStyle.current.palette.error.copy(alpha = 0.55f)
     val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f) }
 
     val activeSource = state.activeSourceId
@@ -362,7 +373,7 @@ fun ConveyTugHost(
                     .align(Alignment.BottomEnd)
                     .padding(12.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .background(LocalConveyStyle.current.palette.errorContainer)
                     .clickable(enabled = onJumpToOffscreen != null) {
                         onJumpToOffscreen?.invoke(firstOffscreen)
                     }
@@ -375,7 +386,7 @@ fun ConveyTugHost(
                 Text(
                     text = "+${offscreenDependents.size}",
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    color = LocalConveyStyle.current.palette.onErrorContainer,
                 )
             }
         }

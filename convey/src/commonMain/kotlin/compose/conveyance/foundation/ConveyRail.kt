@@ -1,17 +1,12 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -174,11 +169,19 @@ fun ConveyRail(
     val scope = rememberCoroutineScope()
     var refusedIndex by remember { mutableStateOf<Int?>(null) }
     val refuseMillis = grammar.refuseMillis()
+    // The step that stood in the way of the last press: why is said until it clears or a step opens.
+    var told by remember { mutableStateOf<Int?>(null) }
+    val drawnReason = conveyInPlaceReason(state, labels)
+        ?: told?.takeIf { blocked.getOrNull(it) == true }?.let { railBlockedReason(steps[it], labels) }
 
     val onPress = { index: Int ->
         when (val decision = railPressDecision(index, currentIndex, blocked)) {
-            RailPress.Select -> onStepSelected?.invoke(index)
+            RailPress.Select -> {
+                told = null
+                onStepSelected?.invoke(index)
+            }
             is RailPress.Refuse -> {
+                told = decision.blocker
                 steps[decision.blocker].gate?.let { gate -> scope.launch { registry.escortTo(gate.identity) } }
                 scope.launch {
                     refusedIndex = index
@@ -191,7 +194,7 @@ fun ConveyRail(
         }
     }
 
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .conveyEmploymentOf(
@@ -208,41 +211,43 @@ fun ConveyRail(
                     steps = (count - 2).coerceAtLeast(0),
                 )
             },
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        steps.forEachIndexed { index, step ->
-            val role = railNodeRole(index, currentIndex)
-            val nodeState = railNodeState(index, currentIndex, blocked[index], state, refusedIndex)
-            val reason = if (index > currentIndex && blocked[index]) railBlockedReason(step, labels) else null
-            RailNode(
-                index = index,
-                label = step.label,
-                role = role,
-                state = nodeState,
-                description = railNodeDescription(
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            steps.forEachIndexed { index, step ->
+                val role = railNodeRole(index, currentIndex)
+                val nodeState = railNodeState(index, currentIndex, blocked[index], state, refusedIndex)
+                val reason = if (index > currentIndex && blocked[index]) railBlockedReason(step, labels) else null
+                RailNode(
                     index = index,
-                    count = count,
                     label = step.label,
                     role = role,
                     state = nodeState,
-                    blocked = index > currentIndex && blocked[index],
-                    reason = reason,
-                    yielding = labels.yielding,
-                ),
-                interactive = onStepSelected != null,
-                style = style,
-                grammar = grammar,
-                onPress = { onPress(index) },
-            )
-            if (index < steps.lastIndex) {
-                RailSegment(
-                    filled = railSegmentFilled(index, currentIndex),
-                    accent = style.tone.accent,
+                    description = railNodeDescription(
+                        index = index,
+                        count = count,
+                        label = step.label,
+                        role = role,
+                        state = nodeState,
+                        blocked = index > currentIndex && blocked[index],
+                        reason = reason,
+                        yielding = labels.yielding,
+                    ),
+                    interactive = onStepSelected != null,
+                    style = style,
                     grammar = grammar,
-                    modifier = Modifier.weight(1f),
+                    onPress = { onPress(index) },
                 )
+                if (index < steps.lastIndex) {
+                    RailSegment(
+                        filled = railSegmentFilled(index, currentIndex),
+                        accent = style.tone.accent,
+                        grammar = grammar,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
+        ConveyInputMessage(text = drawnReason, grammar = grammar, style = style)
     }
 }
 
@@ -385,7 +390,7 @@ private fun RailNode(
         RailRole.Done -> palette.surface
         RailRole.Upcoming -> palette.onSurface
     }
-    val morph = grammar["morph"].toColorSpec()
+    val morph = grammar["morph"].retyped<Color>()
     val container by animateColorAsState(containerTarget, morph, label = "ConveyRail.container")
     val content by animateColorAsState(contentTarget, morph, label = "ConveyRail.content")
     val unfold by animateFloatAsState(
@@ -397,7 +402,7 @@ private fun RailNode(
 
     val interaction = if (interactive) {
         Modifier
-            .conveyPress(grammar = grammar, onClick = onPress)
+            .notATabStop().conveyPress(grammar = grammar, onClick = onPress)
             .railActivateOnKey(onPress)
             .conveyFocusRing(shape, palette.onSurface, grammar)
             .focusable()
@@ -517,10 +522,3 @@ private fun Modifier.railUnfold(t: Float, gap: Dp): Modifier = this
     }
     .clipToBounds()
     .graphicsLayer { alpha = t.coerceIn(0f, 1f) }
-
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}

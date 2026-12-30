@@ -109,7 +109,8 @@ class ConveyEvolvedLogicTest {
         assertEquals(OfferPress.Interrupt, press(ConveyOfferPhase.Progress, canInterrupt = true))
         assertEquals(OfferPress.Ignore, press(ConveyOfferPhase.Progress))
         assertEquals(OfferPress.Ignore, press(ConveyOfferPhase.Success))
-        assertEquals(OfferPress.Ignore, press(ConveyOfferPhase.Interrupted))
+        assertEquals(OfferPress.Invoke, press(ConveyOfferPhase.Interrupted), "an interrupted act can be started again")
+        assertEquals(OfferPress.Refuse, press(ConveyOfferPhase.Interrupted, gate = false))
     }
 
     @Test

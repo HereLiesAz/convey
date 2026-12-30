@@ -33,6 +33,9 @@ android {
         }
     }
 
+    // The galleries and the commission screen, shared with dev-app.
+    sourceSets.getByName("main").kotlin.directories.add("../dev-gallery/kotlin")
+
     buildFeatures {
         compose = true
     }
@@ -56,6 +59,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 dependencies {
     implementation(project(":convey"))
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)

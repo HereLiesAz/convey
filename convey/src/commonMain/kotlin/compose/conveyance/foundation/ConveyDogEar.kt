@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,8 +61,10 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.LocalConveyViolationHandler
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.forAct
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -426,7 +427,6 @@ class ConveyDogEarScope<T : Any> internal constructor(internal val state: Convey
             return
         }
         val state = state
-        val grammar = grammar
         val rest = rest
         val density = LocalDensity.current
         val teardownPx = with(density) { ConveyDogEarTear.toPx() }
@@ -442,6 +442,8 @@ class ConveyDogEarScope<T : Any> internal constructor(internal val state: Convey
         val last = remember { arrayOfNulls<ConveyDogEarFold<T>>(1) }
         if (fold != null) last[0] = fold
         val shown = fold ?: if (exit != null) last[0] else null
+        // The corner holds an act back, so it moves at that act's weight.
+        val grammar = remember(this.grammar, shown?.act) { shown?.act?.let(this.grammar::forAct) ?: this.grammar }
 
         var rowPx by remember { mutableStateOf(IntSize.Zero) }
         val scale = remember { Animatable(1f) }
@@ -513,7 +515,7 @@ class ConveyDogEarScope<T : Any> internal constructor(internal val state: Convey
                 val sideDp = with(density) { conveyDogEarSize(rowPx.width.toDp().value, rowPx.height.toDp().value) }
                 val pending = fold != null && fold.appear > playedAppear
                 val s = if (pending) 0f else scale.value
-                val groundColor = ground.takeOrElse { MaterialTheme.colorScheme.surface }
+                val groundColor = ground.takeOrElse { LocalConveyStyle.current.palette.surface }
                 val flapColor = flap.takeOrElse { groundColor }
                 val inkColor = ink.takeOrElse { LocalContentColor.current }
                 val dirLen = hypot(shown.tearDx, shown.tearDy).let { if (it == 0f) 1f else it }

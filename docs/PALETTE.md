@@ -25,12 +25,16 @@ Any element's own `style` parameter takes the same value, so one element can be 
 
 ## What uses it
 
-Every element in `compose.conveyance.foundation` (sheet, field, notice, hold, card, chip, switch,
+The core elements in `compose.conveyance.foundation` (sheet, field, notice, hold, card, chip, switch,
 stepper, slider, tabs, rail, navigation bar, top bar, menu, choice, segmented control, avatar,
-badge, disclosure, list item, offer, fab and the rest) draws its fills, content and rings from
+badge, disclosure, list item, offer, fab) draw their fills, content and rings from
 `style.palette`, and so does the keyboard focus ring of `Modifier.conveyPress`. A component's
 own colour parameters (`color`, `selectedColor`, `checkedTrackColor`, ...) default to the palette
 role they always meant, and an explicit colour still wins.
+
+**Not covered.** The orb reads `MaterialTheme.colorScheme` on purpose: it is made to be dropped into an
+existing Material app (`orbColors()`). The expressive badges and tile read `ConveyColor` directly. Every
+element in `foundation/` reads the palette.
 
 Two things are not palette roles:
 
