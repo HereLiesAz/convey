@@ -1,14 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -167,7 +160,7 @@ fun ConveyNotice(
     var lastText by remember { mutableStateOf("") }
     SideEffect { if (text != null) lastText = text }
 
-    val morphColors = grammar["morph"].toColorSpec()
+    val morphColors = grammar["morph"].retyped<Color>()
     val (container, content) = noticeColors(look, style)
     val containerColor by animateColorAsState(container, morphColors, label = "ConveyNotice.container")
     val contentColor by animateColorAsState(content, morphColors, label = "ConveyNotice.content")
@@ -323,12 +316,6 @@ private fun Modifier.slotHeight(fraction: () -> Float): Modifier = this.layout {
     layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}
 
 // ---------------------------------------------------------------------------------------------
 // Pure logic. Everything below is `internal` so `ConveyNoticeTest` can pin it down without a UI.

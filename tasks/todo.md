@@ -17,7 +17,7 @@ Baseline: see the review section. Each item lands with regression tests and its 
 - [x] One derivation from verb, weight and reversibility; elements that take an `Act` use it
 
 ## 3. The jobs check looks at behaviour
-- [ ] Credit is given for observed evidence; elements with no registration get one; the audit reads real jobs
+- [x] Credit is given for observed evidence; elements with no registration get one; the audit reads real jobs
 
 ## 4. Thin elements up to the core's standard
 - [ ] Palette, grammar, copy, tests, both galleries

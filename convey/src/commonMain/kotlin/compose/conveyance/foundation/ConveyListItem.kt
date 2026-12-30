@@ -1,14 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -45,11 +38,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.ConveyWeight
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyResolvedWeight
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 import compose.conveyance.conveyRipple
 import compose.conveyance.presentedConveyWeight
@@ -162,17 +157,17 @@ fun ConveyListItem(
             ConveyState.Residue -> palette.surfaceContainerLow.copy(alpha = 0.85f)
             else -> Color.Transparent
         },
-        animationSpec = morph.toColorSpec(),
+        animationSpec = morph.retyped(),
         label = "ConveyListItem.fill",
     )
     val titleColor by animateColorAsState(
         targetValue = if (selected) onAccent else palette.onSurface,
-        animationSpec = morph.toColorSpec(),
+        animationSpec = morph.retyped(),
         label = "ConveyListItem.title",
     )
     val subtitleColor by animateColorAsState(
         targetValue = if (selected) onAccent.copy(alpha = 0.8f) else palette.onSurfaceVariant,
-        animationSpec = morph.toColorSpec(),
+        animationSpec = morph.retyped(),
         label = "ConveyListItem.subtitle",
     )
     val collapse by animateFloatAsState(
@@ -239,6 +234,18 @@ fun ConveyListItem(
     CompositionLocalProvider(LocalConveyResolvedWeight provides emphasis.resolved) {
         Row(
             modifier = modifier
+                // A row nobody can press has only the jobs its caller gives it.
+                .then(
+                    if (onClick == null) {
+                        Modifier
+                    } else {
+                        Modifier.conveyEmploymentOf(
+                            declared = setOf(ConveyJob.Report, ConveyJob.Progress, ConveyJob.Confirm, ConveyJob.Warn),
+                            derived = setOf(ConveyJob.Invite, ConveyJob.Identify),
+                            ambient = false,
+                        )
+                    },
+                )
                 .conveyStateMotion(state = state, lean = 10.dp, yieldFill = Color.Transparent, grammar = grammar)
                 .fillMaxWidth()
                 .heightIn(min = minHeight - (minHeight - ConveySize.Component.ListItemSmall).coerceAtLeast(0.dp) * collapse)
@@ -313,11 +320,4 @@ fun ConveyListItem(
             }
         }
     }
-}
-
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
 }

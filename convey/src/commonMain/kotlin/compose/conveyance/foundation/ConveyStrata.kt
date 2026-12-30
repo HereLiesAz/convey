@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -32,13 +31,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.rememberConveyMotionPolicy
 
 /*
@@ -153,6 +155,7 @@ fun <T> ConveyStrata(
                 derived = ConveyStrataDerivedJobs,
                 ambient = false,
             )
+            .conveyJobEvidence(if (state.ghostNewer.isNotEmpty()) setOf(ConveyJob.Confirm) else emptySet())
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -174,7 +177,7 @@ fun <T> ConveyStrata(
             Text(
                 text = "Strata (${state.activeIndex + 1}/${state.layers.size})",
                 fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalConveyStyle.current.palette.primary,
                 modifier = Modifier
                     .clickable { state.toggleFan() }
                     .semantics {
@@ -186,13 +189,13 @@ fun <T> ConveyStrata(
                 Text(
                     text = "Restore newer (${state.ghostNewer.size})",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { state.restoreGhostNewer() },
+                    color = LocalConveyStyle.current.palette.primary,
+                    modifier = Modifier.clickable(role = Role.Button) { state.restoreGhostNewer() },
                 )
             }
         }
 
-        AnimatedContent(targetState = state.current, label = "conveyStrataContent") { layer ->
+        AnimatedContent(targetState = state.current, transitionSpec = conveyBecome(), label = "conveyStrataContent") { layer ->
             content(layer)
         }
 
@@ -207,10 +210,11 @@ fun <T> ConveyStrata(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(6.dp))
                             .background(
-                                if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                else MaterialTheme.colorScheme.surfaceContainerLow,
+                                if (isCurrent) LocalConveyStyle.current.palette.primary.copy(alpha = 0.14f)
+                                else LocalConveyStyle.current.palette.surfaceContainerLow,
                             )
-                            .clickable { state.promote(idx) }
+                            .clickable(role = Role.RadioButton) { state.promote(idx) }
+                            .semantics { selected = isCurrent }
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -31,7 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 
 /*
  * ConveyStaging — partial readiness and hold-back for multi-item commitments.
@@ -115,6 +116,7 @@ fun <T> ConveyStaging(
                 derived = ConveyStagingDerivedJobs,
                 ambient = false,
             )
+            .conveyJobEvidence(if (held.isNotEmpty()) setOf(ConveyJob.Warn) else emptySet())
             .semantics {
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = "${ready.size} ready, ${held.size} held back"
@@ -126,7 +128,7 @@ fun <T> ConveyStaging(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .background(LocalConveyStyle.current.palette.surfaceContainer)
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -142,7 +144,7 @@ fun <T> ConveyStaging(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
-                    .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f), shape)
+                    .border(1.dp, LocalConveyStyle.current.palette.error.copy(alpha = 0.5f), shape)
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -150,16 +152,16 @@ fun <T> ConveyStaging(
                     text = "Held back (${held.size})",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.error,
+                    color = LocalConveyStyle.current.palette.error,
                 )
                 held.forEach { item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onResolveHeld(item) }
+                            .clickable(onClickLabel = "Resolve") { onResolveHeld(item) }
                             .semantics(mergeDescendants = true) {
                                 role = Role.Button
-                                contentDescription = "${item.label} held: ${item.blockedReason ?: "blocked"}. Press to resolve"
+                                contentDescription = "${item.label} held: ${item.blockedReason ?: "blocked"}"
                             },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -168,7 +170,7 @@ fun <T> ConveyStaging(
                         Text(
                             text = item.blockedReason ?: "Blocked",
                             fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.error,
+                            color = LocalConveyStyle.current.palette.error,
                         )
                     }
                 }

@@ -219,6 +219,9 @@ compose.conveyance
 ├── ConveyEmployment       — `employment.four-jobs`: every element earns >=4 of the 12 ConveyJobs
 │                            or is explicitly ambient (no budget). Invite/Locate/Identify/Receive are
 │                            derived by components and cannot be declared by hand. Per ConveySystem.
+├── ConveyJobAudit         — Whether the claim is true: ConveyJobWitness reads a semantics tree and
+│                            reports jobs an element claims and does not do (contradicted) or has
+│                            not yet been seen doing (unproven). For tests: `assertEmployed()`.
 ├── ConveyAffordance       — Self-revealing interactivity. Teaches once, then trusts.
 ├── ConveyInteraction      — Ripple, press, long-press, swipe.
 ├── ConveyTransform        — Scale, lift, rotate, slide — with grammar-driven specs.
@@ -276,6 +279,8 @@ compose.conveyance
 │                            after each, so wiggles never coincide or follow immediately.
 │                            Ambient via `LocalConveyWiggleRegistry`; ConveySlider is the first
 │                            user. Detail: docs/SHAPES-AND-WIGGLE.md.
+├── ConveyActMotion        — Motion derived from the act: `ConveyGrammar.forAct(act, operationCount)`
+│                            and `timingOf(verb)`.
 ├── ConveyInertia          — Bridges conveyance-core's derived inertia Weight (`weight.inertia`),
 │                            stake-preserving practice-decay (`conveyPracticeFloorFor`), two-voice
 │                            haptics (`ConveyHaptics` / `HapticVoice`), and zero-reflow Azrienoch

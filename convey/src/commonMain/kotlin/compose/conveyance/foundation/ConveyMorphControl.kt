@@ -14,8 +14,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import compose.conveyance.ConveyJob
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.*
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.*
 
 /**
@@ -97,6 +99,11 @@ fun ConveyMorphControl(
 
     Row(
         modifier = modifier
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Report, ConveyJob.Interrupt),
+                derived = setOf(ConveyJob.Invite, ConveyJob.Locate),
+                ambient = false,
+            )
             .height(height)
             .width(animatedWidth.dp)
             .clip(shape)

@@ -120,8 +120,9 @@ map and public-API-level detail):
 
 - `ConveyGrammar` — the motion vocabulary contract (`ConveyMeaning` → `AnimationSpec`); every
   element's state motion should be driven through this, not a raw spec. Still outside it: `ConveyLife`,
-  the SVO physics, `Modifier.conveyYield` and several archetypes (`ConveyBench`, `ConveyLedger`,
-  `ConveyDelta`, `ConveyScope`, `ConveyStrata`, ...).
+  the SVO physics and `Modifier.conveyYield`. Content that opens, closes or becomes other content in place uses
+  `conveyUnfold`/`conveyFold`/`conveyBecome` (`foundation/ConveyMotionSpecs.kt`), and a grammar meaning is retyped
+  for a colour or a size with `retyped()` there; do not write another conversion.
 - `ConveyStyle` — the customization levers (tone, shape family, density, motion speed,
   reduce-motion, palette, font family) as one value, provided via `ConveySystem(style = ...)` and read from
   `LocalConveyStyle`. `ConveySystem` hands elements a grammar already resolved through it
@@ -192,6 +193,14 @@ map and public-API-level detail):
   them through `conveyEmploymentOf(declared, derived, ambient)`. An ambient element that also
   declares jobs or offers an Act is reported as `AmbientThatWorks`. The per-surface ambient budget is
   gone (canon retired it). The registry is per `ConveySystem`; reporting goes through the same handler.
+  The registry counts words. `ConveyJobAudit` reads behaviour: the claim is published in semantics
+  (`ConveyEmploymentKey`), and `ConveyJobWitness.observe(semanticsRoot)` compares it with what the element's own
+  semantics do. `Invite`, `Report` and `Identify` must hold whenever the element is on screen, so one never seen is
+  *contradicted* and fails `assertEmployed()`; `Group`, `Progress`, `Confirm`, `Warn` and `Interrupt` are occasional and
+  only *unproven* until a state shows them (`assertEmployed(strict = true)` fails those too); `Separate`, `Locate`,
+  `Navigate` and `Receive` leave no trace in semantics and are never held against an element. An element whose state
+  does an occasional job says so with the internal `Modifier.conveyJobEvidence`. It is a test tool: the semantics
+  tree is not reachable from `commonMain` at run time.
 - `ConveyPractice` — practice-decay (`practice.decay`): `ConveyPracticeRegistry` counts an element's genuine
   operations and remembers which Tells were taught; `conveyPracticeDecay()` turns a count into a
   `1f->floor` multiplier spent two ways — `AnimationSpec.decayed()` shortens a tween/stiffens a
@@ -415,8 +424,10 @@ elements `ConveySlider`, `ConveyMenu` and a masked `ConveyField` have desktop UI
 `ConveyNotice` and `ConveyTell` only a check of their jobs, and the other six pure-logic tests alone (of the evolved ones, `ConveyOffer`,
 `ConveyChip`, `ConveySwitch`, `ConveySegmentedControl` and `ConveyBadge` have them; `ConveyCard`
 has only `ConveyResolvedEmphasisTest`'s resolved-weight check, `ConveyListItem` and `ConveyAvatar`
-have none); of the evolved
-elements only `ConveyOffer` declares `ConveyEmployment` jobs. The dev galleries (`ElementGallery` in
+have none beyond the jobs audit). Every element that acts declares `ConveyEmployment` jobs, and
+`ConveyJobAuditDesktopTest` composes each one and holds the claim against what it publishes; the containers
+(`ConveyCard`, `ConveyAvatar`, `ConveyBadge`, `ConveyTopBar`, `ConveyConstruct`, `ConveyStateHost`) claim nothing,
+because only their caller knows what they are for. The dev galleries (`ElementGallery` in
 `dev-app` and `android-dev-app`) demo a state picker over a subset of them; the Android copy
 compiles (CI's `:android-dev-app:assembleDebug`) but has not been run on a device.
 `ConveyOffer` and an interactive `ConveyChip` publish real accessibility semantics (role, selected/

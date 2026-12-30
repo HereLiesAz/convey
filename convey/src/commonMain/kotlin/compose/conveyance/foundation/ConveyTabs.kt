@@ -1,14 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -347,7 +340,7 @@ private fun ConveyTabCell(
     val palette = style.palette
     val labelColor by animateColorAsState(
         targetValue = if (selected) palette.onSurface else palette.onSurfaceVariant,
-        animationSpec = grammar["morph"].toColorSpec(),
+        animationSpec = grammar["morph"].retyped(),
         label = "ConveyTabs.label",
     )
     val minHeight = maxOf(style.density.controlHeight, ConveySize.Component.MinTouchTarget)
@@ -394,12 +387,6 @@ private fun Modifier.slotHeight(fraction: () -> Float): Modifier = this.layout {
     layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}
 
 // ---------------------------------------------------------------------------------------------
 // Pure logic. Everything below is `internal` so `ConveyTabsTest` can pin it down without a UI.

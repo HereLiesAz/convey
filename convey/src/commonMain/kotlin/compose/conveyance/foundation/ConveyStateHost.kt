@@ -101,14 +101,14 @@ fun <S : Any> ConveyStateHost(
 
     val animatedColor by animateColorAsState(
         targetValue = if (targetColor == Color.Unspecified) Color.Transparent else targetColor,
-        animationSpec = morphSpec.toColorSpec(),
+        animationSpec = morphSpec.retyped(),
         label = "ConveyStateHost.color",
     )
 
     val inheritedContentColor = LocalContentColor.current
     val contentColorState = animateColorAsState(
         targetValue = hostContentColor(targetContentColor, inheritedContentColor),
-        animationSpec = morphSpec.toColorSpec(),
+        animationSpec = morphSpec.retyped(),
         label = "ConveyStateHost.contentColor",
     )
     val animatedContentColor by contentColorState
@@ -214,12 +214,6 @@ class ConveyStateScope internal constructor(
 
 // ── Private utilities ────────────────────────────────────────────────────────
 
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}
 
 // ── Standard multi-state composables built on ConveyStateHost ────────────────
 

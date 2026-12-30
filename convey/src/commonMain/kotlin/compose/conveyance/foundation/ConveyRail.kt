@@ -1,14 +1,8 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -396,7 +390,7 @@ private fun RailNode(
         RailRole.Done -> palette.surface
         RailRole.Upcoming -> palette.onSurface
     }
-    val morph = grammar["morph"].toColorSpec()
+    val morph = grammar["morph"].retyped<Color>()
     val container by animateColorAsState(containerTarget, morph, label = "ConveyRail.container")
     val content by animateColorAsState(contentTarget, morph, label = "ConveyRail.content")
     val unfold by animateFloatAsState(
@@ -528,10 +522,3 @@ private fun Modifier.railUnfold(t: Float, gap: Dp): Modifier = this
     }
     .clipToBounds()
     .graphicsLayer { alpha = t.coerceIn(0f, 1f) }
-
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}

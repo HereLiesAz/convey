@@ -32,13 +32,9 @@ badge, disclosure, list item, offer, fab) draw their fills, content and rings fr
 own colour parameters (`color`, `selectedColor`, `checkedTrackColor`, ...) default to the palette
 role they always meant, and an explicit colour still wins.
 
-**Not yet covered.** These read `MaterialTheme.colorScheme` instead, which `ConveySystem` does not
-set from the palette, so an override does not reach them (by source file): `ConveyBaton`, `ConveyBench`,
-`ConveyBurn`, `ConveyCheckpoint`, `ConveyChemistry`, `ConveyDelta`, `ConveyDogEar`,
-`ConveyFidelity`, `ConveyGraft`, `ConveyHorizonLine`, `ConveyLedger`, `ConveyLens`, `ConveyMargin`,
-`ConveyNucleation`, `ConveyPleat`, `ConveyProse`, `ConveyReceipt`, `ConveyReturnPin`, `ConveyScope`,
-`ConveySeal`, `ConveyShortlist`, `ConveySieve`, `ConveyStaging`, `ConveyStrata`, `ConveyThread`,
-`ConveyTradeoff`, `ConveyTug` and the orb. The expressive badges and tile read `ConveyColor` directly.
+**Not covered.** The orb reads `MaterialTheme.colorScheme` on purpose: it is made to be dropped into an
+existing Material app (`orbColors()`). The expressive badges and tile read `ConveyColor` directly. Every
+element in `foundation/` reads the palette.
 
 Two things are not palette roles:
 

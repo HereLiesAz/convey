@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -41,7 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -289,7 +290,14 @@ fun <Item, Key> ConveySieve(
     }
 
     FlowRow(
-        modifier = modifier,
+        modifier = modifier
+            .conveyEmploymentOf(declared = ConveySieveDeclaredJobs, derived = ConveySieveDerivedJobs, ambient = false)
+            .conveyJobEvidence(
+                buildSet {
+                    if (state.escortedConflicts.isNotEmpty()) add(ConveyJob.Warn)
+                    if (evals.values.any { it.active }) add(ConveyJob.Confirm)
+                },
+            ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -298,23 +306,18 @@ fun <Item, Key> ConveySieve(
             val isConflictHighlighted = eval.key in state.escortedConflicts
             val shake = remember(eval.key) { Animatable(0f) }
             val shape = RoundedCornerShape(12.dp)
-            val fillColor = MaterialTheme.colorScheme.primary.copy(
+            val fillColor = LocalConveyStyle.current.palette.primary.copy(
                 alpha = if (eval.active) 0.24f else 0.12f,
             )
             val borderColor = when {
-                isConflictHighlighted -> MaterialTheme.colorScheme.error
-                eval.active -> MaterialTheme.colorScheme.primary
+                isConflictHighlighted -> LocalConveyStyle.current.palette.error
+                eval.active -> LocalConveyStyle.current.palette.primary
                 isGhost -> LocalContentColor.current.copy(alpha = 0.45f)
                 else -> LocalContentColor.current.copy(alpha = 0.22f)
             }
 
             Box(
                 modifier = Modifier
-                    .conveyEmploymentOf(
-                        declared = ConveySieveDeclaredJobs,
-                        derived = ConveySieveDerivedJobs,
-                        ambient = false,
-                    )
                     .graphicsLayer {
                         translationX = conveyRefuseShakeOffset(shake.value, shakeAmpPx)
                     }
@@ -347,10 +350,10 @@ fun <Item, Key> ConveySieve(
                             "${eval.label}, ${eval.matchingCount} matching"
                         }
                         stateDescription = when {
-                            isGhost -> "dropped, press to undo"
+                            isGhost -> "dropped"
                             eval.active -> "selected"
                             eval.matchingCount == 0 && eval.conflictingActiveKeys.isEmpty() -> "nothing matches"
-                            eval.conflictingActiveKeys.isNotEmpty() -> "conflicts with active filter, press twice to switch"
+                            eval.conflictingActiveKeys.isNotEmpty() -> "conflicts with the active filter"
                             else -> "not selected"
                         }
                         if (isConflictHighlighted || isGhost) {

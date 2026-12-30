@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,7 +49,9 @@ import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.observePresses
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlin.math.hypot
@@ -274,7 +275,7 @@ fun Modifier.conveyDependent(
         conveyTugOffset(myCenter, sourceCenter, animatedTension, maxDispPx)
     }
 
-    val outlineColor = MaterialTheme.colorScheme.error.copy(alpha = if (isPulled) 0.7f else 0f)
+    val outlineColor = LocalConveyStyle.current.palette.error.copy(alpha = if (isPulled) 0.7f else 0f)
 
     this
         .conveyEmploymentOf(
@@ -282,6 +283,7 @@ fun Modifier.conveyDependent(
             derived = ConveyTugDerivedJobs,
             ambient = false,
         )
+        .conveyJobEvidence(if (isPulled) setOf(ConveyJob.Warn, ConveyJob.Group) else emptySet())
         .onGloballyPositioned { coords ->
             state.dependentBounds[id] = coords.boundsInRoot()
         }
@@ -311,7 +313,7 @@ fun ConveyTugHost(
     content: @Composable BoxScope.() -> Unit,
 ) {
     var hostBounds by remember { mutableStateOf<Rect?>(null) }
-    val filamentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
+    val filamentColor = LocalConveyStyle.current.palette.error.copy(alpha = 0.55f)
     val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f) }
 
     val activeSource = state.activeSourceId
@@ -371,7 +373,7 @@ fun ConveyTugHost(
                     .align(Alignment.BottomEnd)
                     .padding(12.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .background(LocalConveyStyle.current.palette.errorContainer)
                     .clickable(enabled = onJumpToOffscreen != null) {
                         onJumpToOffscreen?.invoke(firstOffscreen)
                     }
@@ -384,7 +386,7 @@ fun ConveyTugHost(
                 Text(
                     text = "+${offscreenDependents.size}",
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    color = LocalConveyStyle.current.palette.onErrorContainer,
                 )
             }
         }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -26,11 +25,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -39,7 +41,9 @@ import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlin.math.roundToInt
 
@@ -168,6 +172,10 @@ fun ConveyProse(
                 derived = ConveyProseDerivedJobs,
                 ambient = false,
             )
+            .conveyJobEvidence(
+                tokens.filterIsInstance<ConveyProseToken.Action>()
+                    .flatMapTo(mutableSetOf()) { conveyOfferEvidence(it.phase, canInterrupt = false) },
+            )
             .semantics {
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = sentence
@@ -190,13 +198,13 @@ fun ConveyProse(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Medium,
                         textDecoration = TextDecoration.Underline,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = LocalConveyStyle.current.palette.primary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .clickable { token.onSelect(token.nextIndex()) }
+                            .clickable(onClickLabel = "Change") { token.onSelect(token.nextIndex()) }
                             .semantics {
                                 role = Role.Button
-                                contentDescription = "${token.currentLabel}, press to change"
+                                contentDescription = token.currentLabel
                             }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
@@ -208,10 +216,10 @@ fun ConveyProse(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Medium,
                         textDecoration = TextDecoration.Underline,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = LocalConveyStyle.current.palette.primary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .clickable {
+                            .clickable(onClickLabel = "More") {
                                 token.onChange(conveyProseStepQuantity(token.value, 1, token.range, token.step))
                             }
                             .pointerInput(token.id, stepPx) {
@@ -241,8 +249,17 @@ fun ConveyProse(
                                 }
                             }
                             .semantics {
-                                role = Role.Button
-                                contentDescription = "${token.formatted}, drag or press to adjust"
+                                contentDescription = token.id
+                                stateDescription = token.formatted
+                                progressBarRangeInfo = ProgressBarRangeInfo(
+                                    current = token.value.coerceIn(token.range.start, token.range.endInclusive),
+                                    range = token.range,
+                                )
+                                setProgress { target ->
+                                    val steps = ((target - latest.value) / latest.step).roundToInt()
+                                    val next = conveyProseStepQuantity(latest.value, steps, latest.range, latest.step)
+                                    (next != latest.value).also { if (it) latest.onChange(next) }
+                                }
                             }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
@@ -261,8 +278,8 @@ fun ConveyProse(
                         ConveyYield.Idle
                     }
                     val borderColor = when (token.phase) {
-                        ConveyOfferPhase.Failure -> MaterialTheme.colorScheme.error
-                        ConveyOfferPhase.Success -> MaterialTheme.colorScheme.primary
+                        ConveyOfferPhase.Failure -> LocalConveyStyle.current.palette.error
+                        ConveyOfferPhase.Success -> LocalConveyStyle.current.palette.primary
                         else -> LocalContentColor.current.copy(alpha = 0.35f)
                     }
                     Box(

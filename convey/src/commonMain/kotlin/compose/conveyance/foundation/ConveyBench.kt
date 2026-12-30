@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -26,6 +25,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 
 /*
@@ -115,15 +116,15 @@ fun <T> ConveyBench(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .animateContentSize()
+            .animateContentSize(LocalConveyGrammar.current["morph"].retyped())
             .conveyEmploymentOf(
                 declared = ConveyBenchDeclaredJobs,
                 derived = ConveyBenchDerivedJobs,
                 ambient = false,
             )
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), shape)
+            .background(LocalConveyStyle.current.palette.surfaceContainer)
+            .border(1.dp, LocalConveyStyle.current.palette.primary.copy(alpha = 0.35f), shape)
             .semantics {
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = "Working bench with ${state.items.size} items"
@@ -136,11 +137,11 @@ fun <T> ConveyBench(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { state.release(item.id) }
+                    .background(LocalConveyStyle.current.palette.surface)
+                    .clickable(onClickLabel = "Return to list") { state.release(item.id) }
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
-                        contentDescription = "${item.label} on bench. Press to return to list"
+                        contentDescription = "${item.label} on bench"
                     }
                     .padding(8.dp),
             ) {

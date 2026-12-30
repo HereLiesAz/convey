@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -27,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 
 /*
@@ -38,16 +38,11 @@ import compose.conveyance.conveyEmploymentOf
  */
 
 /** Everything a horizon cut-off bar does (`employment.jobs`). */
-val ConveyHorizonLineJobs: Set<ConveyJob> = setOf(
-    ConveyJob.Separate,
-    ConveyJob.Report,
-    ConveyJob.Group,
-    ConveyJob.Invite,
-)
+val ConveyHorizonLineJobs: Set<ConveyJob> = setOf(ConveyJob.Separate, ConveyJob.Report, ConveyJob.Invite, ConveyJob.Locate)
 
 private val ConveyHorizonLineDeclaredJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Separate, ConveyJob.Report, ConveyJob.Group)
-private val ConveyHorizonLineDerivedJobs: Set<ConveyJob> = setOf(ConveyJob.Invite)
+setOf(ConveyJob.Separate, ConveyJob.Report)
+private val ConveyHorizonLineDerivedJobs: Set<ConveyJob> = setOf(ConveyJob.Invite, ConveyJob.Locate)
 
 /** Pure partition of [items] into `(aboveBar, belowBar)` at [cutoff]. */
 fun <T> conveyHorizonPartition(items: List<T>, cutoff: Int): Pair<List<T>, List<T>> {
@@ -101,11 +96,11 @@ fun ConveyHorizonLine(
 ) {
     androidx.compose.animation.AnimatedVisibility(
         visible = belowCount > 0,
-        enter = androidx.compose.animation.expandVertically(),
-        exit = androidx.compose.animation.shrinkVertically(),
+        enter = conveyUnfold(),
+        exit = conveyFold(),
     ) {
         val shape = RoundedCornerShape(10.dp)
-        val label = "$belowCount below your bar · Show more"
+        val label = "$belowCount below your bar"
 
         Row(
             modifier = modifier
@@ -116,8 +111,8 @@ fun ConveyHorizonLine(
                     ambient = false,
                 )
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickable { state.expand() }
+                .background(LocalConveyStyle.current.palette.surfaceContainerLow)
+                .clickable(onClickLabel = "Show ${minOf(state.step, belowCount)} more") { state.expand() }
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     liveRegion = LiveRegionMode.Polite
@@ -127,7 +122,7 @@ fun ConveyHorizonLine(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, fontSize = 12.sp)
+            Text(text = "$label ▾", fontSize = 12.sp)
         }
     }
 }

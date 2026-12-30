@@ -51,6 +51,7 @@ import compose.conveyance.LocalConveyStyle
 import compose.conveyance.LocalConveyViolationHandler
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyEscortIdentity
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.forAct
 import compose.conveyance.presentedConveyWeight
 import compose.conveyance.rememberConveyHaptics
@@ -322,6 +323,14 @@ internal fun conveyOfferJobs(canInterrupt: Boolean): Set<ConveyJob> = buildSet {
     if (canInterrupt) add(ConveyJob.Interrupt)
 }
 
+/** The jobs an offer is doing in [phase], by presenting it. */
+internal fun conveyOfferEvidence(phase: ConveyOfferPhase, canInterrupt: Boolean): Set<ConveyJob> = when (phase) {
+    ConveyOfferPhase.Invite -> emptySet()
+    ConveyOfferPhase.Progress -> if (canInterrupt) setOf(ConveyJob.Progress, ConveyJob.Interrupt) else setOf(ConveyJob.Progress)
+    ConveyOfferPhase.Success -> setOf(ConveyJob.Confirm)
+    ConveyOfferPhase.Failure, ConveyOfferPhase.Interrupted -> setOf(ConveyJob.Warn)
+}
+
 /**
  * Whether an offer's gate lets a press through, and where a refused press escorts: a
  * [ConveyEscortRegistry] identity, or null for no escort (and no shake).
@@ -378,6 +387,9 @@ internal fun ConveyOfferHost(
         // An act offered inside a system registers where it lives, for ConveySummons.
         val registry = if (act != null) LocalConveyActRegistry.current else null
         val entry = if (act != null && registry != null) remember(registry, act) { ConveyActEntry(act, purpose) } else null
+
+        val jobs = remember(onInterrupt != null) { conveyOfferJobs(canInterrupt = onInterrupt != null) }
+        SideEffect { entry?.jobs = jobs + ConveyJob.Invite }
 
         val onClick: () -> Unit = click@{
             val gate = gating()
@@ -476,11 +488,8 @@ internal fun ConveyOfferHost(
                 // What this act opens grows from here: see ConveyEnter(act = ...).
                 .then(if (act != null && conveyOpens(act.verb)) Modifier.conveyOrigin(act.id) else Modifier)
                 .then(emphasis.modifier)
-                .conveyEmploymentOf(
-                    declared = conveyOfferJobs(canInterrupt = onInterrupt != null),
-                    derived = setOf(ConveyJob.Invite),
-                    ambient = false,
-                )
+                .conveyEmploymentOf(declared = jobs, derived = setOf(ConveyJob.Invite), ambient = false)
+                .conveyJobEvidence(conveyOfferEvidence(phase, canInterrupt = onInterrupt != null))
                 // The engine moves the act through the caller-owned [state]. Its own yield fill is
                 // not shape-aware, so the fill is drawn inside the host, where the clip applies.
                 .conveyStateMotion(state = state, lean = 14.dp, yieldFill = Color.Transparent, grammar = spoken)

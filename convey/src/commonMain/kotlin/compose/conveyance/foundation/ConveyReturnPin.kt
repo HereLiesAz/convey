@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -26,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 
 /*
@@ -37,19 +37,12 @@ import compose.conveyance.conveyEmploymentOf
  */
 
 /** Everything a return pin does (`employment.jobs`). */
-val ConveyReturnPinJobs: Set<ConveyJob> = setOf(
-    ConveyJob.Navigate,
-    ConveyJob.Report,
-    ConveyJob.Confirm,
-    ConveyJob.Invite,
-    ConveyJob.Locate,
-    ConveyJob.Identify,
-)
+val ConveyReturnPinJobs: Set<ConveyJob> = setOf(ConveyJob.Navigate, ConveyJob.Report, ConveyJob.Invite, ConveyJob.Locate, ConveyJob.Identify)
 
 private val ConveyReturnPinDeclaredJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Navigate, ConveyJob.Report, ConveyJob.Confirm)
+setOf(ConveyJob.Navigate, ConveyJob.Report)
 private val ConveyReturnPinDerivedJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Invite, ConveyJob.Locate, ConveyJob.Identify)
+setOf(ConveyJob.Invite, ConveyJob.Locate, ConveyJob.Identify)
 
 /** One pinned half-finished item on the surface margin. */
 @Immutable
@@ -117,8 +110,8 @@ fun ConveyReturnPinRail(
                         ambient = false,
                     )
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), shape)
+                    .background(LocalConveyStyle.current.palette.secondaryContainer)
+                    .border(1.dp, LocalConveyStyle.current.palette.primary.copy(alpha = 0.4f), shape)
                     .clickable { onReturnTo(pin) }
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
@@ -130,7 +123,7 @@ fun ConveyReturnPinRail(
                 Text(
                     text = pin.label,
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = LocalConveyStyle.current.palette.onSecondaryContainer,
                 )
             }
         }

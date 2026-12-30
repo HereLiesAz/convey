@@ -17,8 +17,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.*
+import compose.conveyance.ConveyJob
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.*
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.tokens.*
 
 /**
@@ -128,6 +130,11 @@ fun ConveyFab(
 
     Box(
         modifier = modifier
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Report, ConveyJob.Interrupt, ConveyJob.Group),
+                derived = setOf(ConveyJob.Invite),
+                ambient = false,
+            )
             .then(sized)
             .clip(morphShape)
             .drawBehind { drawRect(animatedColor) }

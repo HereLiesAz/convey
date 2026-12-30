@@ -19,6 +19,25 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 - `ConveyEnter(act = ...)`: what an `enter` or `reveal` opened grows out of the offer that was pressed.
 - `ConveyGrammar.timingOf(Verb)`: a verb's own meaning if the grammar declares one by its name
   (`"send"`, `"create"`, ...), else the timing its signature calls for.
+- **The jobs check looks at behaviour.** `ConveyJobWitness` reads a semantics tree and fails an element that
+  claims a job it is never seen doing. `ConveySwitch`, `ConveySegmentedControl`, interactive `ConveyChip` and
+  `ConveyListItem`, `ConveyFab`, `ConveyNavigationBar`, `ConveyMorphControl` and the residue of `ConveyReversal` now
+  register employment; they registered none. `ConveyConscienceBridge` audits the jobs an offer really claims.
+- `conveyReagent` publishes its reactions as accessibility actions, and says what it goes with. They needed a drag.
+- `ConveyProse`: a quantity is an adjustable value to a screen reader.
+
+### Changed
+
+- 27 elements read `ConveyStyle.palette`, not `MaterialTheme.colorScheme`: **an app that coloured them through
+  Material alone must set the palette.** See `docs/PALETTE.md`; the orb still follows Material.
+- `ConveyBench`, `ConveyLedger`, `ConveyReceipt`, `ConveyScope`, `ConveyStrata`, `ConveyDelta`, `ConveyGraftSeam`,
+  `ConveyPleat`, `ConveyCheckpoint`, `ConveyMargin` and `ConveyHorizonLine` move on the grammar, and do not move
+  under `Rest`. They used Compose's default springs.
+- `ConveyFidelity` dissolves one side into the other by its `fidelity`. It switched at the halfway mark.
+- Ten elements no longer print or speak instructions ("Press to adjust", "Hold to confirm"): the act is in the
+  accessibility action's name. `ConveyHold`'s default label is "Confirm".
+- Jobs that `ConveyMargin`, `ConveyLedger`, `ConveyGraftSeam`, `ConveyReturnPinRail`, `ConveyBurnEdge`, `ConveyFidelity`,
+  `ConveyHorizonLine` and `ConveyTradeoff` never did are gone from their public `...Jobs` sets.
 
 ### Fixed
 

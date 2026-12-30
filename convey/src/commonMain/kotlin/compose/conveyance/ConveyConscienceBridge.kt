@@ -85,7 +85,7 @@ fun ConveyActRegistry.toAuditFrame(
             visible = b != null && b.width > 0f && b.height > 0f,
             act = act.id,
             emphasis = act.emphasis,
-            jobs = setOf(Job.Invite, Job.Report, Job.Progress, Job.Confirm),
+            jobs = entry.jobs.mapTo(mutableSetOf()) { it.toCoreJob() },
             ambient = false,
         )
     }

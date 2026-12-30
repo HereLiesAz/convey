@@ -1,8 +1,6 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -33,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.rememberConveyMotionPolicy
 
 /*
@@ -113,8 +112,8 @@ fun ConveyCheckpoint(
     val policy = rememberConveyMotionPolicy()
     val shape = RoundedCornerShape(12.dp)
     val borderColor = when {
-        isOpen -> MaterialTheme.colorScheme.primary
-        stage.satisfied -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+        isOpen -> LocalConveyStyle.current.palette.primary
+        stage.satisfied -> LocalConveyStyle.current.palette.primary.copy(alpha = 0.4f)
         else -> LocalContentColor.current.copy(alpha = 0.25f)
     }
 
@@ -126,6 +125,7 @@ fun ConveyCheckpoint(
                 derived = ConveyCheckpointDerivedJobs,
                 ambient = false,
             )
+            .conveyJobEvidence(setOf(if (stage.satisfied) ConveyJob.Confirm else ConveyJob.Warn))
             .clip(shape)
             .border(1.dp, borderColor, shape)
             .clickable { state.toggle(stage.id) }
@@ -156,7 +156,7 @@ fun ConveyCheckpoint(
             Text(
                 text = badge,
                 fontSize = 12.sp,
-                color = if (stage.satisfied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                color = if (stage.satisfied) LocalConveyStyle.current.palette.primary else LocalConveyStyle.current.palette.error,
             )
         }
 
@@ -165,8 +165,8 @@ fun ConveyCheckpoint(
         } else {
             AnimatedVisibility(
                 visible = isOpen,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
+                enter = conveyUnfold(),
+                exit = conveyFold(),
             ) {
                 content()
             }

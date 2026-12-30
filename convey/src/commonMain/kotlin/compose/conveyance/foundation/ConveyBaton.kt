@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,7 +54,9 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.delay
 
@@ -332,6 +333,7 @@ fun ConveyBatonDock(
                 item = item,
                 grammar = grammar,
                 policy = policy,
+                canCancel = onCancel != null,
                 onPress = {
                     when (item.phase) {
                         ConveyBatonPhase.Running -> onCancel?.invoke(item)
@@ -366,7 +368,7 @@ fun ConveyBatonHost(
     val originRegistry = LocalConveyOriginRegistry.current
     val grammar = LocalConveyGrammar.current
     val policy = rememberConveyMotionPolicy()
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = LocalConveyStyle.current.palette.primary
 
     // Auto-handoff InPlace items once they outlive handoffAfterMillis.
     state.items.filter { it.phase == ConveyBatonPhase.InPlace }.forEach { item ->
@@ -440,6 +442,7 @@ private fun ConveyBatonPill(
     item: ConveyBatonItem,
     grammar: ConveyGrammar,
     policy: ConveyMotionPolicy,
+    canCancel: Boolean,
     onPress: () -> Unit,
 ) {
     val shake = remember(item.id) { Animatable(0f) }
@@ -462,8 +465,8 @@ private fun ConveyBatonPill(
     }
 
     val borderColor = when (item.phase) {
-        ConveyBatonPhase.Failed -> MaterialTheme.colorScheme.error
-        ConveyBatonPhase.Done -> MaterialTheme.colorScheme.primary
+        ConveyBatonPhase.Failed -> LocalConveyStyle.current.palette.error
+        ConveyBatonPhase.Done -> LocalConveyStyle.current.palette.primary
         else -> LocalContentColor.current.copy(alpha = 0.28f)
     }
 
@@ -482,11 +485,19 @@ private fun ConveyBatonPill(
                 derived = ConveyBatonDerivedJobs,
                 ambient = false,
             )
+            .conveyJobEvidence(
+                when (item.phase) {
+                    ConveyBatonPhase.Running -> if (canCancel) setOf(ConveyJob.Progress, ConveyJob.Interrupt) else setOf(ConveyJob.Progress)
+                    ConveyBatonPhase.Done -> setOf(ConveyJob.Confirm)
+                    ConveyBatonPhase.Failed -> setOf(ConveyJob.Warn)
+                    else -> emptySet()
+                },
+            )
             .graphicsLayer {
                 translationX = conveyRefuseShakeOffset(shake.value, shakeAmpPx)
             }
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(LocalConveyStyle.current.palette.surfaceContainerHigh)
             .border(1.dp, borderColor, shape)
             .conveyYield(yieldState, shape = shape)
             .clickable(onClick = onPress)
@@ -508,7 +519,7 @@ private fun ConveyBatonPill(
             Text(
                 text = item.detail,
                 fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.error,
+                color = LocalConveyStyle.current.palette.error,
             )
         }
     }

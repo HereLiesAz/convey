@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -32,7 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 
 /*
  * ConveyReceipt — living post-commit Subject for Multi-Step Commitment UIs.
@@ -109,6 +110,7 @@ fun ConveyReceipt(
 ) {
     androidx.compose.animation.AnimatedContent(
         targetState = state.phase == ConveyReceiptPhase.Drafting,
+        transitionSpec = conveyBecome(),
         label = "conveyReceiptFold",
     ) { isDrafting ->
         if (isDrafting) {
@@ -117,7 +119,7 @@ fun ConveyReceipt(
             val shape = RoundedCornerShape(14.dp)
             val borderColor = when (state.phase) {
                 ConveyReceiptPhase.Reversed -> LocalContentColor.current.copy(alpha = 0.3f)
-                else -> MaterialTheme.colorScheme.primary
+                else -> LocalConveyStyle.current.palette.primary
             }
 
             Column(
@@ -128,8 +130,16 @@ fun ConveyReceipt(
                         derived = ConveyReceiptDerivedJobs,
                         ambient = false,
                     )
+                    .conveyJobEvidence(
+                        when (state.phase) {
+                            ConveyReceiptPhase.Drafting -> emptySet()
+                            ConveyReceiptPhase.Sealed ->
+                                if (onReverse != null) setOf(ConveyJob.Confirm, ConveyJob.Interrupt) else setOf(ConveyJob.Confirm)
+                            ConveyReceiptPhase.Settled, ConveyReceiptPhase.Reversed -> setOf(ConveyJob.Confirm)
+                        },
+                    )
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(LocalConveyStyle.current.palette.surfaceContainerHigh)
                     .border(1.dp, borderColor, shape)
                     .semantics(mergeDescendants = true) {
                         liveRegion = LiveRegionMode.Polite
@@ -149,7 +159,7 @@ fun ConveyReceipt(
                         Text(
                             text = "Undo",
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = LocalConveyStyle.current.palette.primary,
                             modifier = Modifier
                                 .clickable {
                                     state.reverse()

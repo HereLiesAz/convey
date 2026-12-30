@@ -131,7 +131,7 @@ import kotlin.math.roundToInt
  * @param modifier Applied to the row that holds the button and its Undo.
  * @param state The state to render. Rest/Focused/Selected accept a hold; Blocked refuses; Yielding,
  *   Refused and Settled ignore presses; Residue shows the Undo.
- * @param labels Words per state. `rest` is the act ("Hold to confirm" if null), `blocked`/`refused`
+ * @param labels Words per state. `rest` is the act ("Confirm" if null), `blocked`/`refused`
  *   say why in place, `settled` is the check's spoken name ("Done" if null), `residue` is the Undo
  *   text ("Done. Undo" if null).
  * @param style Tone (used when [destructive] is false), shape of the control and density (button height).
@@ -421,7 +421,7 @@ internal class ConveyHoldTimer(val holdMillis: Long) {
     }
 }
 
-private const val DEFAULT_HOLD_ACT = "Hold to confirm"
+private const val DEFAULT_HOLD_ACT = "Confirm"
 private const val DEFAULT_HOLD_SETTLED = "Done"
 private const val DEFAULT_HOLD_UNDO = "Done. Undo"
 

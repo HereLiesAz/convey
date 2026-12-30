@@ -1,8 +1,6 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
@@ -24,6 +21,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.rememberConveyMotionPolicy
 
@@ -127,7 +125,7 @@ fun ConveyPleat(
     val policy = rememberConveyMotionPolicy()
     val shape = RoundedCornerShape(12.dp)
     val borderColor = if (depth == ConveyPleatDepth.Full) {
-        MaterialTheme.colorScheme.primary
+        LocalConveyStyle.current.palette.primary
     } else {
         LocalContentColor.current.copy(alpha = 0.2f)
     }
@@ -156,13 +154,13 @@ fun ConveyPleat(
         } else {
             AnimatedVisibility(
                 visible = depth == ConveyPleatDepth.Peek,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
+                enter = conveyUnfold(),
+                exit = conveyFold(),
             ) { peek() }
             AnimatedVisibility(
                 visible = depth == ConveyPleatDepth.Full,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
+                enter = conveyUnfold(),
+                exit = conveyFold(),
             ) { full() }
         }
     }

@@ -2,14 +2,8 @@ package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -152,8 +146,8 @@ fun ConveyAvatar(
     val ink = resolveToneColor(contentColor, palette.onSecondaryContainer, style, forceTone = selected) { it.onAccent }
     val morph = grammar["morph"]
 
-    val animatedFill by animateColorAsState(fill, morph.toColorSpec(), label = "ConveyAvatar.fill")
-    val animatedInk by animateColorAsState(ink, morph.toColorSpec(), label = "ConveyAvatar.ink")
+    val animatedFill by animateColorAsState(fill, morph.retyped(), label = "ConveyAvatar.fill")
+    val animatedInk by animateColorAsState(ink, morph.retyped(), label = "ConveyAvatar.ink")
 
     val description = avatarDescription(
         name = name,
@@ -230,7 +224,7 @@ private fun PresenceDot(
             ConveyPresence.Offline -> palette.outline
             else -> accent
         },
-        animationSpec = morph.toColorSpec(),
+        animationSpec = morph.retyped(),
         label = "ConveyAvatar.dotColor",
     )
 
@@ -304,10 +298,3 @@ private fun initialsOf(name: String): String =
         .take(2)
         .mapNotNull { it.firstOrNull()?.uppercaseChar() }
         .joinToString("")
-
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
-}

@@ -96,9 +96,9 @@ class ConveyHoldLogicTest {
     @Test
     fun faceLabelsFallBackToSensibleDefaults() {
         val none = ConveyLabels()
-        assertEquals("Hold to confirm", holdFaceLabel(ConveyState.Rest, none))
+        assertEquals("Confirm", holdFaceLabel(ConveyState.Rest, none))
         assertEquals("Done", holdFaceLabel(ConveyState.Settled, none))
-        assertEquals("Hold to confirm", holdFaceLabel(ConveyState.Blocked, none))
+        assertEquals("Confirm", holdFaceLabel(ConveyState.Blocked, none))
         val labels = ConveyLabels(rest = "Hold to delete", blocked = "Pick something first", settled = "Deleted", refused = "Not allowed")
         assertEquals("Hold to delete", holdFaceLabel(ConveyState.Rest, labels))
         assertEquals("Hold to delete", holdFaceLabel(ConveyState.Pressed, labels))
@@ -109,7 +109,7 @@ class ConveyHoldLogicTest {
 
     @Test
     fun actionNameUndoAndStatus() {
-        assertEquals("Hold to confirm", holdActionName(ConveyLabels()))
+        assertEquals("Confirm", holdActionName(ConveyLabels()))
         assertEquals("Hold to delete", holdActionName(ConveyLabels(rest = "Hold to delete")))
         assertEquals("Done. Undo", holdUndoLabel(ConveyLabels()))
         assertEquals("Deleted. Undo", holdUndoLabel(ConveyLabels(residue = "Deleted. Undo")))

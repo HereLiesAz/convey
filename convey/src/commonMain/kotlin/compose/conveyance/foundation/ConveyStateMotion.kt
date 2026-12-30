@@ -26,8 +26,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.conveyJobEvidence
 
 /**
  * The engine the nine [ConveyState]s run on. Apply it to an element's outermost modifier chain
@@ -90,6 +92,7 @@ fun Modifier.conveyStateMotion(
     }
 
     this
+        .conveyJobEvidence(conveyStateEvidence(state))
         .graphicsLayer {
             translationX = shake.value + leanX.value
             scaleX = scale.value
@@ -102,6 +105,14 @@ fun Modifier.conveyStateMotion(
             // Whatever carries the motion publishes its own state description.
             announce = false,
         )
+}
+
+/** The jobs the engine is doing for an element in [state], by moving it as it does. */
+internal fun conveyStateEvidence(state: ConveyState): Set<ConveyJob> = when (state) {
+    ConveyState.Yielding -> setOf(ConveyJob.Progress)
+    ConveyState.Settled -> setOf(ConveyJob.Confirm)
+    ConveyState.Blocked, ConveyState.Refused -> setOf(ConveyJob.Warn)
+    else -> emptySet()
 }
 
 /**

@@ -38,9 +38,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyDensity
+import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 import compose.conveyance.tokens.ConveySize
 import kotlin.math.abs
@@ -196,6 +198,11 @@ fun <T> ConveySegmentedControl(
 
     Column(
         modifier = modifier
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Group, ConveyJob.Report, ConveyJob.Progress, ConveyJob.Confirm, ConveyJob.Warn),
+                derived = setOf(ConveyJob.Invite, ConveyJob.Locate),
+                ambient = false,
+            )
             .selectableGroup()
             .semantics { if (groupReason != null) stateDescription = groupReason },
     ) {

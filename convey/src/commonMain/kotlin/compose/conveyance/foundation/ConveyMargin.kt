@@ -1,8 +1,6 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -29,10 +26,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.rememberConveyMotionPolicy
 
@@ -46,18 +45,12 @@ import compose.conveyance.rememberConveyMotionPolicy
  */
 
 /** Everything a margin annotation does (`employment.jobs`). */
-val ConveyMarginJobs: Set<ConveyJob> = setOf(
-    ConveyJob.Report,
-    ConveyJob.Group,
-    ConveyJob.Confirm,
-    ConveyJob.Invite,
-    ConveyJob.Locate,
-)
+val ConveyMarginJobs: Set<ConveyJob> = setOf(ConveyJob.Report, ConveyJob.Group, ConveyJob.Invite, ConveyJob.Locate)
 
 private val ConveyMarginDeclaredJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Report, ConveyJob.Group, ConveyJob.Confirm)
+setOf(ConveyJob.Report, ConveyJob.Group)
 private val ConveyMarginDerivedJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Invite, ConveyJob.Locate)
+setOf(ConveyJob.Invite, ConveyJob.Locate)
 
 /** One note or review comment attached to a block. */
 @Immutable
@@ -125,18 +118,15 @@ fun ConveyMargin(
                 Text(
                     text = "│ ${notes.size}",
                     fontSize = 12.sp,
-                    color = if (isOpen) MaterialTheme.colorScheme.primary else LocalContentColor.current.copy(alpha = 0.6f),
+                    color = if (isOpen) LocalConveyStyle.current.palette.primary else LocalContentColor.current.copy(alpha = 0.6f),
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable { state.toggle(blockId) }
+                        .clickable(onClickLabel = if (isOpen) "Close" else "Open") { state.toggle(blockId) }
                         .semantics {
                             role = Role.Button
                             liveRegion = LiveRegionMode.Polite
-                            contentDescription = if (isOpen) {
-                                "Close ${notes.size} margin notes"
-                            } else {
-                                "Open ${notes.size} margin notes"
-                            }
+                            contentDescription = if (notes.size == 1) "1 margin note" else "${notes.size} margin notes"
+                            stateDescription = if (isOpen) "open" else "closed"
                         }
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
@@ -148,8 +138,8 @@ fun ConveyMargin(
         } else {
             AnimatedVisibility(
                 visible = isOpen,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
+                enter = conveyUnfold(),
+                exit = conveyFold(),
             ) {
                 MarginThreadBody(notes, shape)
             }
@@ -166,8 +156,8 @@ private fun MarginThreadBody(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), shape)
+            .background(LocalConveyStyle.current.palette.surfaceContainerLow)
+            .border(1.dp, LocalConveyStyle.current.palette.primary.copy(alpha = 0.25f), shape)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

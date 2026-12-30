@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -25,6 +24,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 
 /*
@@ -87,7 +87,7 @@ fun ConveyScopeBlock(
     val focused = state.isFocused(id)
     val shape = RoundedCornerShape(10.dp)
     val borderColor = if (focused) {
-        MaterialTheme.colorScheme.primary
+        LocalConveyStyle.current.palette.primary
     } else {
         LocalContentColor.current.copy(alpha = 0.18f)
     }
@@ -115,7 +115,7 @@ fun ConveyScopeBlock(
             }
             .padding(horizontal = 12.dp, vertical = if (compressed) 6.dp else 12.dp),
     ) {
-        AnimatedContent(targetState = compressed, label = "conveyScopeBlock") { isLandmark ->
+        AnimatedContent(targetState = compressed, transitionSpec = conveyBecome(), label = "conveyScopeBlock") { isLandmark ->
             if (isLandmark) {
                 Text(
                     text = landmark,

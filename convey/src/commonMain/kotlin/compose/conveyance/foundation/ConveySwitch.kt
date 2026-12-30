@@ -1,14 +1,7 @@
 package compose.conveyance.foundation
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.SnapSpec
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,10 +38,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyAffordance
 import compose.conveyance.ConveyGrammar
+import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyAffordance
+import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.conveyPress
 
 /**
@@ -163,12 +158,12 @@ fun ConveySwitch(
 
     val trackColor by animateColorAsState(
         targetValue = if (checked) trackOn else uncheckedTrackColor,
-        animationSpec = morphSpec.toColorSpec(),
+        animationSpec = morphSpec.retyped(),
         label = "ConveySwitch.track",
     )
     val thumbColor by animateColorAsState(
         targetValue = if (checked) thumbOn else uncheckedThumbColor,
-        animationSpec = morphSpec.toColorSpec(),
+        animationSpec = morphSpec.retyped(),
         label = "ConveySwitch.thumb",
     )
     val thumbOffset by animateFloatAsState(
@@ -196,6 +191,11 @@ fun ConveySwitch(
 
     Row(
         modifier = modifier
+            .conveyEmploymentOf(
+                declared = setOf(ConveyJob.Report, ConveyJob.Progress, ConveyJob.Confirm, ConveyJob.Warn),
+                derived = setOf(ConveyJob.Invite),
+                ambient = false,
+            )
             .then(
                 if (minTouchTarget != Dp.Unspecified) {
                     Modifier.defaultMinSize(minWidth = minTouchTarget, minHeight = minTouchTarget)
@@ -255,11 +255,4 @@ fun ConveySwitch(
             )
         }
     }
-}
-
-private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (this) {
-    is SpringSpec<Float> -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
-    is TweenSpec<Float> -> tween(durationMillis = durationMillis, easing = easing)
-    is SnapSpec<Float> -> snap()
-    else -> spring()
 }

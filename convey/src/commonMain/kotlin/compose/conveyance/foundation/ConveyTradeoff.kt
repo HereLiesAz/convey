@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -25,9 +24,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 
 /*
@@ -38,16 +39,11 @@ import compose.conveyance.conveyEmploymentOf
  */
 
 /** Everything a tradeoff bar does (`employment.jobs`). */
-val ConveyTradeoffJobs: Set<ConveyJob> = setOf(
-    ConveyJob.Report,
-    ConveyJob.Group,
-    ConveyJob.Confirm,
-    ConveyJob.Invite,
-)
+val ConveyTradeoffJobs: Set<ConveyJob> = setOf(ConveyJob.Report, ConveyJob.Group, ConveyJob.Invite, ConveyJob.Locate)
 
 private val ConveyTradeoffDeclaredJobs: Set<ConveyJob> =
-    setOf(ConveyJob.Report, ConveyJob.Group, ConveyJob.Confirm)
-private val ConveyTradeoffDerivedJobs: Set<ConveyJob> = setOf(ConveyJob.Invite)
+setOf(ConveyJob.Report, ConveyJob.Group)
+private val ConveyTradeoffDerivedJobs: Set<ConveyJob> = setOf(ConveyJob.Invite, ConveyJob.Locate)
 
 /** One normalized scoring axis (`0f..1f`, higher is better) over [Item]. */
 @Immutable
@@ -138,12 +134,13 @@ fun <Item> ConveyTradeoff(
     state: ConveyTradeoffState<Item>,
     modifier: Modifier = Modifier,
 ) {
-    val fill = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+    val fill = LocalConveyStyle.current.palette.primary.copy(alpha = 0.22f)
     val border = LocalContentColor.current.copy(alpha = 0.28f)
     val shape = RoundedCornerShape(10.dp)
 
     FlowRow(
-        modifier = modifier,
+        modifier = modifier
+            .conveyEmploymentOf(declared = ConveyTradeoffDeclaredJobs, derived = ConveyTradeoffDerivedJobs, ambient = false),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -158,11 +155,6 @@ fun <Item> ConveyTradeoff(
                 text = "${axis.label} ×${w.toInt()}",
                 fontSize = 13.sp,
                 modifier = Modifier
-                    .conveyEmploymentOf(
-                        declared = ConveyTradeoffDeclaredJobs,
-                        derived = ConveyTradeoffDerivedJobs,
-                        ambient = false,
-                    )
                     .clip(shape)
                     .drawBehind {
                         if (frac > 0f) {
@@ -170,10 +162,11 @@ fun <Item> ConveyTradeoff(
                         }
                     }
                     .border(1.dp, border, shape)
-                    .clickable { state.lean(axis.id) }
+                    .clickable(onClickLabel = "Weigh more") { state.lean(axis.id) }
                     .semantics {
                         role = Role.Button
-                        contentDescription = "${axis.label} weight ${w.toInt()} of 3. Press to adjust"
+                        contentDescription = axis.label
+                        stateDescription = "weight ${w.toInt()} of 3"
                     }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )

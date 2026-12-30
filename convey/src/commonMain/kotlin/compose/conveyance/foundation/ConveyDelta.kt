@@ -4,7 +4,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -20,7 +19,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.conveyJobEvidence
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -107,13 +108,13 @@ fun ConveyDeltaReadout(
         )
     val color = when {
         baseline == null -> LocalContentColor.current
-        favorable -> MaterialTheme.colorScheme.primary
+        favorable -> LocalConveyStyle.current.palette.primary
         text == "Same" -> LocalContentColor.current.copy(alpha = 0.7f)
-        else -> MaterialTheme.colorScheme.error
+        else -> LocalConveyStyle.current.palette.error
     }
     val shape = RoundedCornerShape(6.dp)
 
-    androidx.compose.animation.AnimatedContent(targetState = text, label = "conveyDeltaText") { labelText ->
+    androidx.compose.animation.AnimatedContent(targetState = text, transitionSpec = conveyBecome(), label = "conveyDeltaText") { labelText ->
         Text(
             text = labelText,
             fontSize = 12.sp,
@@ -124,6 +125,13 @@ fun ConveyDeltaReadout(
                     declared = ConveyDeltaDeclaredJobs,
                     derived = ConveyDeltaDerivedJobs,
                     ambient = false,
+                )
+                .conveyJobEvidence(
+                    when {
+                        baseline == null || text == "Same" -> emptySet()
+                        favorable -> setOf(ConveyJob.Confirm)
+                        else -> setOf(ConveyJob.Warn)
+                    },
                 )
                 .clip(shape)
                 .border(1.dp, color.copy(alpha = 0.35f), shape)

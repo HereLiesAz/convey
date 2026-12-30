@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -22,14 +21,15 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyEmploymentOf
 import compose.conveyance.rememberConveyMotionPolicy
 
@@ -106,7 +106,7 @@ fun Modifier.conveyLensAttribute(
         scaleY = scale
     }.then(
         if (highlighted) {
-            Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp))
+            Modifier.border(1.dp, LocalConveyStyle.current.palette.primary, RoundedCornerShape(6.dp))
         } else {
             Modifier
         },
@@ -125,7 +125,8 @@ fun ConveyLensBar(
 ) {
     val shape = RoundedCornerShape(10.dp)
     FlowRow(
-        modifier = modifier,
+        modifier = modifier
+            .conveyEmploymentOf(declared = ConveyLensDeclaredJobs, derived = ConveyLensDerivedJobs, ambient = false),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -134,23 +135,18 @@ fun ConveyLensBar(
             Text(
                 text = attr,
                 fontSize = 12.sp,
-                color = if (active) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                color = if (active) LocalConveyStyle.current.palette.primary else LocalContentColor.current,
                 modifier = Modifier
-                    .conveyEmploymentOf(
-                        declared = ConveyLensDeclaredJobs,
-                        derived = ConveyLensDerivedJobs,
-                        ambient = false,
-                    )
                     .clip(shape)
                     .border(
                         1.dp,
-                        if (active) MaterialTheme.colorScheme.primary else LocalContentColor.current.copy(alpha = 0.25f),
+                        if (active) LocalConveyStyle.current.palette.primary else LocalContentColor.current.copy(alpha = 0.25f),
                         shape,
                     )
-                    .clickable { state.toggle(attr) }
+                    .clickable(onClickLabel = if (active) "Clear" else "Spotlight") { state.toggle(attr) }
                     .semantics {
                         role = Role.Button
-                        contentDescription = if (active) "Clear $attr spotlight" else "Spotlight $attr across catalog"
+                        selected = active
                     }
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
