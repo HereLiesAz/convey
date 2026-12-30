@@ -15,6 +15,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.conveyance.*
@@ -221,10 +226,12 @@ private fun AnimationSpec<Float>.toColorSpec(): AnimationSpec<Color> = when (thi
 private enum class SubmitButtonState { Idle, Loading, Success, Error }
 
 /**
- * A button that morphs through idle → loading → success → idle.
+ * A button that morphs through idle → loading → success → idle, or → error and back into work.
  *
  * This is the canonical demonstration of [ConveyStateHost]: one element that IS
- * a button, then IS a spinner, then IS a checkmark. It never spawns a sibling.
+ * a button, then IS the work, then IS a checkmark. It never spawns a sibling, and a failure is
+ * pressed to try again where it happened. While it works or once it has succeeded a press does
+ * nothing; it is never marked disabled, and its state is spoken.
  * The transformation shows the user what their action produced.
  *
  * The user does not see "button disappeared, spinner appeared."
@@ -258,20 +265,29 @@ fun ConveySubmitButton(
     }
 
     val collapsed = state != SubmitButtonState.Idle
-    val isInteractable = state == SubmitButtonState.Idle
+    val accepts = state == SubmitButtonState.Idle || state == SubmitButtonState.Error
 
     ConveyStateHost(
         state = state,
         targetShape = if (collapsed) collapsedShape else idleShape,
         targetColor = when (state) {
-            SubmitButtonState.Error -> Color(0xFFFF4D6A)
+            SubmitButtonState.Error -> LocalConveyStyle.current.palette.error
             else -> idleColor
         },
         targetWidth = if (collapsed) collapsedSize else idleWidth,
         targetHeight = if (collapsed) collapsedSize else idleHeight,
         grammar = grammar,
         modifier = modifier
-            .clickableIf(isInteractable, onClick = onClick),
+            .clickable(role = Role.Button) { if (accepts) onClick() }
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                stateDescription = when (state) {
+                    SubmitButtonState.Idle -> "ready"
+                    SubmitButtonState.Loading -> "in progress"
+                    SubmitButtonState.Success -> "succeeded"
+                    SubmitButtonState.Error -> "failed"
+                }
+            },
     ) { s ->
         when (s) {
             SubmitButtonState.Idle -> idleContent()
@@ -281,6 +297,3 @@ fun ConveySubmitButton(
         }
     }
 }
-
-private fun Modifier.clickableIf(condition: Boolean, onClick: () -> Unit): Modifier =
-    if (condition) this.then(Modifier.clickable(onClick = onClick)) else this

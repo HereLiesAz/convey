@@ -17,6 +17,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,10 +40,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.conveyance.ConveyJob
-import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.conveyEmploymentOf
-import compose.conveyance.rememberConveyMotionPolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -97,6 +96,8 @@ sealed class ConveySievePressResult<out Key> {
     data class Activated<Key>(val key: Key) : ConveySievePressResult<Key>()
     data class Deactivated<Key>(val key: Key) : ConveySievePressResult<Key>()
     data class EscortedConflict<Key>(val key: Key, val conflicts: Set<Key>) : ConveySievePressResult<Key>()
+    /** Nothing matches [key] at all, so no choice of the other facets makes room for it: nothing was changed. */
+    data class Refused<Key>(val key: Key) : ConveySievePressResult<Key>()
     data class Pivoted<Key>(val activated: Key, val droppedToGhost: Set<Key>) : ConveySievePressResult<Key>()
 }
 
@@ -128,7 +129,10 @@ class ConveySieveState<Item, Key>(
     var escortedConflicts by mutableStateOf<Set<Key>>(emptySet())
         private set
 
-    private val _ghostDropped = mutableStateMapOf<Key, Set<Key>>() // droppedKey -> keys that replaced it
+    /** One pivot: what was active before it, what it dropped, and what it switched on. */
+    private class Pivot<Key>(val before: Set<Key>, val dropped: Set<Key>, val activated: Key)
+
+    private val _ghostDropped = mutableStateMapOf<Key, Pivot<Key>>() // droppedKey -> the pivot that dropped it
 
     /** Facet keys currently held as recoverable Ghosts after an atomic pivot. */
     val ghostDroppedKeys: Set<Key> get() = _ghostDropped.keys.toSet()
@@ -179,7 +183,8 @@ class ConveySieveState<Item, Key>(
         }
 
     /**
-     * Toggles [key]. If activating [key] would yield 0 items:
+     * Toggles [key]. A facet nothing matches is never activated: it returns [ConveySievePressResult.Refused].
+     * If activating [key] would yield 0 items because of the facets already active:
      * - First press records [pendingPivotKey] and [escortedConflicts], returning [ConveySievePressResult.EscortedConflict].
      * - Second press atomically drops the conflicting active key(s) into [ghostDroppedKeys] and activates [key],
      *   returning [ConveySievePressResult.Pivoted].
@@ -192,11 +197,18 @@ class ConveySieveState<Item, Key>(
             escortedConflicts = emptySet()
             return ConveySievePressResult.Deactivated(key)
         }
+        val spec = _facets.first { it.key == key }
+        if (_items.isNotEmpty() && _items.none(spec.predicate)) {
+            pendingPivotKey = null
+            escortedConflicts = emptySet()
+            return ConveySievePressResult.Refused(key)
+        }
         if (eval.conflictingActiveKeys.isNotEmpty()) {
             if (pendingPivotKey == key) {
                 val dropped = eval.conflictingActiveKeys
+                val pivot = Pivot(before = activeKeys, dropped = dropped, activated = key)
                 activeKeys = (activeKeys - dropped) + key
-                dropped.forEach { _ghostDropped[it] = setOf(key) }
+                dropped.forEach { _ghostDropped[it] = pivot }
                 pendingPivotKey = null
                 escortedConflicts = emptySet()
                 return ConveySievePressResult.Pivoted(activated = key, droppedToGhost = dropped)
@@ -213,12 +225,23 @@ class ConveySieveState<Item, Key>(
         return ConveySievePressResult.Activated(key)
     }
 
-    /** Restores a Ghost-dropped facet, reversing the atomic pivot that dropped it. */
+    /**
+     * Reverses the pivot that dropped [key]: everything it dropped comes back together and what it
+     * switched on goes. Facets chosen since are kept, unless keeping them would leave nothing, in
+     * which case the selection returns to exactly what it was before the pivot.
+     */
     fun restoreGhost(key: Key) {
-        val replacedBy = _ghostDropped.remove(key) ?: return
-        activeKeys = (activeKeys - replacedBy) + key
+        val pivot = _ghostDropped[key] ?: return
+        pivot.dropped.forEach { if (_ghostDropped[it] === pivot) _ghostDropped.remove(it) }
+        val restored = (activeKeys - pivot.activated) + pivot.dropped
+        activeKeys = if (matches(restored) > 0) restored else pivot.before
         pendingPivotKey = null
         escortedConflicts = emptySet()
+    }
+
+    private fun matches(keys: Set<Key>): Int {
+        val specs = _facets.filter { it.key in keys }
+        return _items.count { item -> specs.all { it.predicate(item) } }
     }
 
     /** Lets a Ghost expire once its reversal window ends. */
@@ -248,7 +271,6 @@ fun <Item, Key> ConveySieve(
     modifier: Modifier = Modifier,
 ) {
     val grammar = LocalConveyGrammar.current
-    val policy = rememberConveyMotionPolicy()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val shakeAmpPx = with(density) { 5.dp.toPx() }
@@ -256,10 +278,13 @@ fun <Item, Key> ConveySieve(
     val ghostKeys = state.ghostDroppedKeys
 
     // Auto-expire Ghosts after ghostWindowMillis.
-    ghostKeys.forEach { key ->
-        LaunchedEffect(key) {
-            delay(state.ghostWindowMillis)
-            state.expireGhost(key)
+    ghostKeys.forEach { ghost ->
+        // Keyed, so one Ghost leaving does not restart another's window.
+        key(ghost) {
+            LaunchedEffect(Unit) {
+                delay(state.ghostWindowMillis)
+                state.expireGhost(ghost)
+            }
         }
     }
 
@@ -309,7 +334,7 @@ fun <Item, Key> ConveySieve(
                             state.restoreGhost(eval.key)
                         } else {
                             val res = state.toggleOrEscort(eval.key)
-                            if (res is ConveySievePressResult.EscortedConflict && policy != ConveyMotionPolicy.Rest) {
+                            if (res is ConveySievePressResult.EscortedConflict || res is ConveySievePressResult.Refused) {
                                 scope.launch { shake.playRefuseShake(grammar) }
                             }
                         }
@@ -324,6 +349,7 @@ fun <Item, Key> ConveySieve(
                         stateDescription = when {
                             isGhost -> "dropped, press to undo"
                             eval.active -> "selected"
+                            eval.matchingCount == 0 && eval.conflictingActiveKeys.isEmpty() -> "nothing matches"
                             eval.conflictingActiveKeys.isNotEmpty() -> "conflicts with active filter, press twice to switch"
                             else -> "not selected"
                         }

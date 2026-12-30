@@ -67,7 +67,7 @@ enum class ConveyOfferPhase {
     /** The act failed. Re-invocable, same as [Invite]. */
     Failure,
 
-    /** The act was cancelled mid-[Progress] via [ConveyOffer]'s `onInterrupt`. */
+    /** The act was cancelled mid-[Progress] via [ConveyOffer]'s `onInterrupt`. Re-invocable, same as [Invite]. */
     Interrupted,
 }
 
@@ -104,8 +104,8 @@ internal enum class OfferPress {
 
 /**
  * The decision behind a press on a [ConveyOffer]. The phase rules are the ones the offer always
- * had (invoke in Invite/Failure with the gate satisfied, refuse when it is not, interrupt in
- * Progress if interruptible, nothing once settled); [state] adds that a [ConveyState.Blocked]
+ * had (invoke in Invite/Failure/Interrupted with the gate satisfied, refuse when it is not, interrupt
+ * in Progress if interruptible, nothing once it has succeeded); [state] adds that a [ConveyState.Blocked]
  * offer refuses even with a satisfied gate, and that a [ConveyState.Yielding] one is working
  * whatever its phase says.
  */
@@ -119,8 +119,8 @@ internal fun offerPress(
         return if (canInterrupt) OfferPress.Interrupt else OfferPress.Ignore
     }
     return when (phase) {
-        ConveyOfferPhase.Success, ConveyOfferPhase.Interrupted, ConveyOfferPhase.Progress -> OfferPress.Ignore
-        ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> when (evolvedPress(state)) {
+        ConveyOfferPhase.Success, ConveyOfferPhase.Progress -> OfferPress.Ignore
+        ConveyOfferPhase.Invite, ConveyOfferPhase.Failure, ConveyOfferPhase.Interrupted -> when (evolvedPress(state)) {
             EvolvedPress.Ignore -> OfferPress.Ignore
             EvolvedPress.Refuse -> OfferPress.Refuse
             EvolvedPress.Act -> if (gateSatisfied) OfferPress.Invoke else OfferPress.Refuse
@@ -157,8 +157,7 @@ internal fun offerPress(
  * change (Progress, then Success/Failure) is announced without moving focus. The act is never
  * marked `disabled` in the semantics tree — a blocked act is *escorted*, not greyed out (see
  * [ConveyEscort]) — and the same goes for a settled one: pressing it in
- * [ConveyOfferPhase.Success]/[ConveyOfferPhase.Interrupted], or in [ConveyOfferPhase.Progress]
- * with no [onInterrupt], is a no-op and its `stateDescription` says why.
+ * [ConveyOfferPhase.Success], or in [ConveyOfferPhase.Progress] with no [onInterrupt], is a no-op and its `stateDescription` says why.
  *
  * A *destructive* act's required inverse is not a parameter here — it is [ConveyReversal]
  * wrapping this composable, with `onInvoke` calling [ConveyReversalState.destroy]:
@@ -193,10 +192,9 @@ internal fun offerPress(
  *     },
  * ) { p ->
  *     when (p) {
- *         ConveyOfferPhase.Invite, ConveyOfferPhase.Failure -> Text("Send")
- *         ConveyOfferPhase.Progress -> CircularProgressIndicator(Modifier.conveyYield(ConveyYield.Indeterminate()))
- *         ConveyOfferPhase.Success -> Icon(Icons.Default.Check, null)
- *         ConveyOfferPhase.Interrupted -> Text("Cancelled")
+ *         ConveyOfferPhase.Invite, ConveyOfferPhase.Failure, ConveyOfferPhase.Interrupted -> Text("Send")
+ *         ConveyOfferPhase.Progress -> Text("Sending", Modifier.conveyYield(ConveyYield.Indeterminate()))
+ *         ConveyOfferPhase.Success -> Text("Sent")
  *     }
  * }
  * ```
@@ -218,8 +216,8 @@ internal fun offerPress(
  * @param purpose See [ConveyConstruct]. Required — every offered act declares what it is for.
  * @param phase The act's current [ConveyOfferPhase], owned by the caller: [ConveyOffer] renders
  *   it, it does not drive it, since only the caller's own work knows when it settles.
- * @param onInvoke Called when the act is pressed during [ConveyOfferPhase.Invite] or
- *   [ConveyOfferPhase.Failure], with [gate] (if any) satisfied.
+ * @param onInvoke Called when the act is pressed during [ConveyOfferPhase.Invite],
+ *   [ConveyOfferPhase.Failure] or [ConveyOfferPhase.Interrupted], with [gate] (if any) satisfied.
  * @param weight The act's declared emphasis. Claimed in the surrounding system and presented
  *   resolved; see above and [compose.conveyance.ConveyWeight]. Also recorded, as declared, in
  *   [ConveyConstruct]'s audit.
@@ -505,8 +503,8 @@ internal fun ConveyOfferHost(
  * @param act The act being offered. Its id is stable; give a new [Act] only when the act changed.
  * @param purpose What the act does, in words: the act's accessible name and its audit entry (see
  *   [ConveyConstruct]). Core's `Act` carries no prose, so this is still yours to say.
- * @param onInvoke Called with [act] when it is pressed during [ConveyOfferPhase.Invite] or
- *   [ConveyOfferPhase.Failure] with every gate met.
+ * @param onInvoke Called with [act] when it is pressed during [ConveyOfferPhase.Invite],
+ *   [ConveyOfferPhase.Failure] or [ConveyOfferPhase.Interrupted] with every gate met.
  *
  * Every other parameter is the same as the other overload's.
  */

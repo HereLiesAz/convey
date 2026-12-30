@@ -202,7 +202,7 @@ fun ConveyCard(
     val interactionModifier = if (interactive) {
         Modifier
             .conveyRipple(grammar = grammar)
-            .conveyPress(grammar = grammar, onClick = activate)
+            .notATabStop().conveyPress(grammar = grammar, onClick = activate)
     } else {
         Modifier
     }

@@ -1,5 +1,6 @@
 package compose.conveyance.foundation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import compose.conveyance.ConveyWeight
@@ -44,6 +45,8 @@ import compose.conveyance.conveyWeight
  *   "Submits the form." "Collapses the filter panel."
  * @param weight This element's position in the visual hierarchy.
  * @param produces What happens when the user interacts successfully. Optional but encouraged.
+ * @param modifier Applied to a box around [content]. Without one [content] is composed as it is, with
+ *   no layout of its own added.
  * @param content The element itself.
  */
 @Composable
@@ -69,13 +72,17 @@ fun ConveyConstruct(
         )
     }
 
-    DisposableEffect(purpose) {
+    DisposableEffect(registry, purpose, weight, produces) {
         val entry = ConstructEntry(purpose = purpose, weight = weight, produces = produces)
         registry?.register(entry)
         onDispose { registry?.unregister(entry) }
     }
 
-    content()
+    if (modifier === Modifier) {
+        content()
+    } else {
+        Box(modifier, propagateMinConstraints = true) { content() }
+    }
 }
 
 /**
@@ -170,10 +177,9 @@ private fun ConveyOutcome.describe(): String = when (this) {
 }
 
 /**
- * Public so a consumer can provide a [ConveyConstructRegistry] around its own [ConveyConstruct]
- * calls and read [ConveyConstructRegistry.audit] back -- there is no other way to reach it from
- * outside this module. Defaults to `null`: without a provided registry, [ConveyConstruct] still
- * renders its content, it just doesn't record anything to audit.
+ * The registry every [ConveyConstruct] (and so every [ConveyOffer]) records itself in. `ConveySystem`
+ * provides one, unless one is provided around it already; read [ConveyConstructRegistry.audit] from it.
+ * `null` outside a system, where [ConveyConstruct] renders its content and records nothing.
  */
 val LocalConveyConstructRegistry =
     compositionLocalOf<ConveyConstructRegistry?> { null }

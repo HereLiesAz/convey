@@ -16,7 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -127,6 +129,10 @@ fun conveyProseStepQuantity(
     return snapped.coerceIn(range.start, range.endInclusive)
 }
 
+/** Whether pressing the sentence's verb runs it: not while it is already running, and not once it has succeeded. */
+internal fun conveyProseActionAccepts(phase: ConveyOfferPhase): Boolean =
+    phase != ConveyOfferPhase.Progress && phase != ConveyOfferPhase.Success
+
 /** Renders a [ConveyProse] token list as a single plain-text sentence (`access.semantic-layer`). */
 fun conveyProsePlainText(tokens: List<ConveyProseToken>): String =
     tokens.joinToString(" ") { token ->
@@ -196,6 +202,7 @@ fun ConveyProse(
                     )
                 }
                 is ConveyProseToken.Quantity -> {
+                    val latest by rememberUpdatedState(token)
                     Text(
                         text = token.formatted,
                         fontSize = 18.sp,
@@ -207,9 +214,16 @@ fun ConveyProse(
                             .clickable {
                                 token.onChange(conveyProseStepQuantity(token.value, 1, token.range, token.step))
                             }
-                            .pointerInput(token.id, token.value, token.range, token.step) {
+                            .pointerInput(token.id, stepPx) {
+                                // Not keyed on the value: every step changes it, and a restarted
+                                // detector would drop the drag that is still under the finger.
                                 var accum = 0f
+                                var value = 0f
                                 detectHorizontalDragGestures(
+                                    onDragStart = {
+                                        accum = 0f
+                                        value = latest.value
+                                    },
                                     onDragEnd = { accum = 0f },
                                     onDragCancel = { accum = 0f },
                                 ) { change, dragAmount ->
@@ -218,9 +232,11 @@ fun ConveyProse(
                                     val steps = (accum / stepPx).toInt()
                                     if (steps != 0) {
                                         accum -= steps * stepPx
-                                        token.onChange(
-                                            conveyProseStepQuantity(token.value, steps, token.range, token.step),
-                                        )
+                                        val next = conveyProseStepQuantity(value, steps, latest.range, latest.step)
+                                        if (next != value) {
+                                            value = next
+                                            latest.onChange(next)
+                                        }
                                     }
                                 }
                             }
@@ -257,7 +273,7 @@ fun ConveyProse(
                             .clip(shape)
                             .border(1.dp, borderColor, shape)
                             .conveyYield(yieldState, shape = shape)
-                            .clickable { token.onInvoke() }
+                            .clickable { if (conveyProseActionAccepts(token.phase)) token.onInvoke() }
                             .semantics(mergeDescendants = true) {
                                 role = Role.Button
                                 contentDescription = token.label

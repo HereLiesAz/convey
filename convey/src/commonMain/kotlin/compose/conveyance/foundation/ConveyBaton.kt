@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -294,13 +295,17 @@ internal val LocalConveyBatonDock: ProvidableCompositionLocal<ConveyBatonDockCoo
     compositionLocalOf { null }
 
 /**
- * Marks where handed-off batons land inside a [ConveyBatonHost].
+ * Marks where handed-off batons land inside a [ConveyBatonHost]: they fly to this element. For a dock
+ * you draw yourself; [ConveyBatonDock] marks itself. Outside a host it does nothing.
  */
-fun Modifier.conveyBatonDock(): Modifier = this.then(
-    Modifier.onGloballyPositioned { coords ->
-        // Bounds are captured by ConveyBatonDockSlot when composed inside ConveyBatonHost.
-    },
-)
+fun Modifier.conveyBatonDock(): Modifier = composed {
+    val dock = LocalConveyBatonDock.current
+    if (dock == null) {
+        Modifier
+    } else {
+        Modifier.onGloballyPositioned { coords -> dock.dockBoundsInRoot = coords.boundsInRoot() }
+    }
+}
 
 /**
  * Composable dock slot that registers its bounds with the enclosing [ConveyBatonHost] and renders
@@ -314,15 +319,11 @@ fun ConveyBatonDock(
     onRetry: (ConveyBatonItem) -> Unit = {},
     onCancel: ((ConveyBatonItem) -> Unit)? = null,
 ) {
-    val dockCoords = LocalConveyBatonDock.current
     val grammar = LocalConveyGrammar.current
     val policy = rememberConveyMotionPolicy()
 
     Row(
-        modifier = modifier
-            .onGloballyPositioned { coords ->
-                dockCoords?.dockBoundsInRoot = coords.boundsInRoot()
-            },
+        modifier = modifier.conveyBatonDock(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -54,8 +54,15 @@ fun conveyDeltaText(
     val diff = candidate - baseline
     if (abs(diff) < 0.005f) return "Same"
     val sign = if (diff > 0f) "+" else "-"
-    val mag = abs(diff).roundToInt()
+    val mag = conveyDeltaMagnitude(abs(diff))
     return "$sign$prefix$mag$suffix"
+}
+
+/** Whole numbers from 1 up; under 1, up to two decimals, so a real difference never reads "+0". */
+internal fun conveyDeltaMagnitude(value: Float): String {
+    val hundredths = (value * 100f).roundToInt()
+    if (hundredths >= 100) return value.roundToInt().toString()
+    return "0." + hundredths.toString().padStart(2, '0').trimEnd('0')
 }
 
 /** State holder tracking the current comparison anchor item. */

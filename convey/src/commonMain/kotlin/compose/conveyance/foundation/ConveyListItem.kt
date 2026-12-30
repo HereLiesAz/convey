@@ -34,6 +34,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -200,7 +201,7 @@ fun ConveyListItem(
     val interactionModifier = if (activate != null) {
         Modifier
             .conveyRipple(grammar = grammar)
-            .conveyPress(grammar = grammar, onClick = activate)
+            .notATabStop().conveyPress(grammar = grammar, onClick = activate)
     } else {
         Modifier
     }
@@ -275,6 +276,10 @@ fun ConveyListItem(
                             CompositionLocalProvider(LocalContentColor provides subtitleColor) { it() }
                         }
                     }
+                }
+                // Drawn for the eye; the row already speaks it as its state.
+                Box(Modifier.clearAndSetSemantics {}) {
+                    ConveyInputMessage(conveyInPlaceReason(state, labels), grammar, color = subtitleColor, style = style)
                 }
             }
 

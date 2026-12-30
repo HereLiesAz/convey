@@ -43,6 +43,7 @@ import compose.conveyance.ConveyGrammar
 import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
+import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.tokens.ConveySize
 
 /**
@@ -234,17 +235,17 @@ private fun PresenceDot(
     )
 
     val pulse = remember { Animatable(1f) }
-    LaunchedEffect(geometry.breathes, grammar) {
+    val passes = yieldLoopPasses(rememberConveyMotionPolicy().atMost(grammar.yieldMaxMotion()))
+    LaunchedEffect(geometry.breathes, grammar, passes) {
         val spec = grammar["yield"]
-        if (geometry.breathes && spec !is SnapSpec<*>) {
-            while (true) {
-                pulse.animateTo(0.45f, spec)
-                pulse.animateTo(1f, spec)
-            }
-        } else {
-            // Reduced motion (a snap) must not spin a loop: hold still.
-            pulse.snapTo(1f)
+        var played = 0
+        // Without end under Full, once under Economy, not at all under Rest or a snap.
+        while (geometry.breathes && (passes == null || played < passes)) {
+            pulse.animateTo(0.45f, spec)
+            pulse.animateTo(1f, spec)
+            played++
         }
+        pulse.snapTo(1f)
     }
 
     // The dot is drawn in a box of the widest shape (the bar) plus its ring, centred on the corner.

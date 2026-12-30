@@ -76,6 +76,7 @@ import compose.conveyance.ConveyStyle
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.conveyPress
+import compose.conveyance.rememberConveyMotionPolicy
 import compose.conveyance.tokens.ConveySize
 import compose.conveyance.conveyEmploymentOf
 import kotlinx.coroutines.delay
@@ -182,22 +183,25 @@ private val FieldFloatedTop = 7.dp
  * A pulse between 1 and a low alpha while [active], for the part of an element that shows it is
  * working in place (a field's bar, a slider's locked span). Its period is the grammar's `yield`
  * period and it uses that meaning's easing. Rests at 1 when inactive, and under reduced motion
- * (where `yield` is a snap) never pulses.
+ * (where `yield` is a snap, or the policy is `Rest`) never pulses, and `Economy` pulses once.
  */
 @Composable
 internal fun rememberInputYieldPulse(active: Boolean, grammar: ConveyGrammar): State<Float> {
     val pulse = remember { Animatable(1f) }
-    LaunchedEffect(active, grammar) {
+    val passes = yieldLoopPasses(rememberConveyMotionPolicy().atMost(grammar.yieldMaxMotion()))
+    LaunchedEffect(active, grammar, passes) {
         val spec = grammar["yield"]
-        if (!active || spec is SnapSpec<*>) {
+        if (!active || passes == 0) {
             pulse.snapTo(1f)
             return@LaunchedEffect
         }
         val half = (grammar.yieldPeriodMillis() / 2).toInt().coerceAtLeast(1)
         val easing = (spec as? TweenSpec<*>)?.easing ?: FastOutSlowInEasing
-        while (true) {
+        var played = 0
+        while (passes == null || played < passes) {
             pulse.animateTo(0.45f, tween(half, easing = easing))
             pulse.animateTo(1f, tween(half, easing = easing))
+            played++
         }
     }
     return pulse.asState()

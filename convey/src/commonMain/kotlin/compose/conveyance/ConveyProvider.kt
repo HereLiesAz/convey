@@ -12,9 +12,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import compose.conveyance.foundation.ConveyActRegistry
+import compose.conveyance.foundation.ConveyConstructRegistry
 import compose.conveyance.foundation.ConveyEscortRegistry
 import compose.conveyance.foundation.ConveyOriginRegistry
 import compose.conveyance.foundation.LocalConveyActRegistry
+import compose.conveyance.foundation.LocalConveyConstructRegistry
 import compose.conveyance.foundation.LocalConveyEscortRegistry
 import compose.conveyance.foundation.LocalConveyOriginRegistry
 import kotlinx.coroutines.flow.collectLatest
@@ -41,12 +43,10 @@ import kotlinx.coroutines.flow.collectLatest
  *
  * ```kotlin
  * ConveySystem(
- *     grammar = rememberConveyGrammar {
- *         meaning("navigate") { spring(stiffness = 380f, dampingRatio = 0.8f) }
- *         meaning("confirm")  { spring(stiffness = 600f, dampingRatio = 0.72f) }
- *         meaning("dismiss")  { tween(180, easing = FastOutLinearInEasing) }
- *         meaning("morph")    { spring(stiffness = 280f, dampingRatio = 0.78f) }
- *         meaning("reveal")   { spring(stiffness = 200f, dampingRatio = 0.88f) }
+ *     // Start from the default and add your own words. A grammar built from nothing must declare
+ *     // every meaning the elements read (`refuse`, `yield`, `tell`, ...): a missing one throws.
+ *     grammar = remember {
+ *         ConveyGrammar.Default.extend { meaning("reorder") { spring(stiffness = 440f, dampingRatio = 0.7f) } }
  *     },
  *     strict = isDebugBuild, // your own flag: nothing in the library infers one
  * ) {
@@ -101,6 +101,7 @@ fun ConveySystem(
     weights.onViolation = handler
     employment.enforce = enforceHierarchy
     employment.onViolation = handler
+    escorts.onViolation = handler
 
     LaunchedEffect(weights) {
         snapshotFlow { weights.heroConflict }.collectLatest { contested ->
@@ -113,6 +114,9 @@ fun ConveySystem(
         }
     }
 
+    // An app that already provides its own, to read the audit from, keeps it.
+    val constructs = LocalConveyConstructRegistry.current ?: remember { ConveyConstructRegistry() }
+
     CompositionLocalProvider(
         LocalConveyGrammar provides resolvedGrammar,
         LocalConveyStyle provides style,
@@ -122,6 +126,7 @@ fun ConveySystem(
         LocalConveyEscortRegistry provides escorts,
         LocalConveyOriginRegistry provides origins,
         LocalConveyActRegistry provides acts,
+        LocalConveyConstructRegistry provides constructs,
         LocalConveyViolationHandler provides handler,
     ) {
         val inner: @Composable () -> Unit = {

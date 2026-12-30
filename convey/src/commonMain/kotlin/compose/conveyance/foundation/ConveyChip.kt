@@ -17,6 +17,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
@@ -272,7 +273,7 @@ fun ConveyChip(
     val interactionModifier = if (activate != null && !residue) {
         Modifier
             .conveyRipple(grammar = grammar)
-            .conveyPress(grammar = grammar, onClick = activate)
+            .notATabStop().conveyPress(grammar = grammar, onClick = activate)
     } else {
         Modifier
     }
@@ -350,73 +351,79 @@ fun ConveyChip(
     }
 
     Box(modifier = outerModifier, contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                modifier = Modifier
-                    // Motion is on the pill, not on the touch target: the hit area stays put
-                    // while the chip leans, squeezes or shakes. The yield fill is drawn below,
-                    // clipped to the pill, because the engine's own fill is not shape-aware.
-                    .conveyStateMotion(
-                        state = state,
-                        lean = 8.dp,
-                        yieldFill = Color.Transparent,
-                        grammar = grammar,
-                    )
-                    .evolvedCollapse(openFraction = 1f - collapse, horizontal = true)
-                    .clip(controlShape)
-                    .background(backgroundColor)
-                    .then(if (outline != null) Modifier.border(outline, controlShape) else Modifier)
-                    .evolvedYieldFill(
-                        active = state == ConveyState.Yielding,
-                        color = contentColor.copy(alpha = 0.18f),
-                        grammar = grammar,
-                    )
-                    .then(interactionModifier)
-                    .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small)
-                    .then(
-                        if (focused) {
-                            Modifier.border(ConveySize.Stroke.Thick, palette.onSurface, controlShape)
-                        } else {
-                            Modifier
-                        },
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ConveySize.XSmall),
-            ) {
-                CompositionLocalProvider(LocalContentColor provides contentColor) {
-                    if (tick > 0.01f) EvolvedGlyph(EvolvedGlyphKind.Check, contentColor, openFraction = tick)
-                    if (lock > 0.01f) EvolvedGlyph(EvolvedGlyphKind.Lock, contentColor, openFraction = lock)
-                    leading?.invoke()
-                    label()
-                    if (onRemove != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(ConveySize.Component.IconSmall)
-                                .clip(LocalConveyStyle.current.shape.control)
-                                // The merged chip node already offers removal as a custom action
-                                // and Delete/Backspace; the glyph must not be read as text.
-                                .clearAndSetSemantics {}
-                                .conveyPress(scale = 0.85f, grammar = grammar, onClick = remove),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(text = "×", color = contentColor)
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        // Motion is on the pill, not on the touch target: the hit area stays put
+                        // while the chip leans, squeezes or shakes. The yield fill is drawn below,
+                        // clipped to the pill, because the engine's own fill is not shape-aware.
+                        .conveyStateMotion(
+                            state = state,
+                            lean = 8.dp,
+                            yieldFill = Color.Transparent,
+                            grammar = grammar,
+                        )
+                        .evolvedCollapse(openFraction = 1f - collapse, horizontal = true)
+                        .clip(controlShape)
+                        .background(backgroundColor)
+                        .then(if (outline != null) Modifier.border(outline, controlShape) else Modifier)
+                        .evolvedYieldFill(
+                            active = state == ConveyState.Yielding,
+                            color = contentColor.copy(alpha = 0.18f),
+                            grammar = grammar,
+                        )
+                        .then(interactionModifier)
+                        .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small)
+                        .then(
+                            if (focused) {
+                                Modifier.border(ConveySize.Stroke.Thick, palette.onSurface, controlShape)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(ConveySize.XSmall),
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides contentColor) {
+                        if (tick > 0.01f) EvolvedGlyph(EvolvedGlyphKind.Check, contentColor, openFraction = tick)
+                        if (lock > 0.01f) EvolvedGlyph(EvolvedGlyphKind.Lock, contentColor, openFraction = lock)
+                        leading?.invoke()
+                        label()
+                        if (onRemove != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(ConveySize.Component.IconSmall)
+                                    .clip(LocalConveyStyle.current.shape.control)
+                                    // The merged chip node already offers removal as a custom action
+                                    // and Delete/Backspace; the glyph must not be read as text.
+                                    .clearAndSetSemantics {}
+                                    .notATabStop().conveyPress(scale = 0.85f, grammar = grammar, onClick = remove),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(text = "×", color = contentColor)
+                            }
                         }
                     }
                 }
+                if (collapse > 0.01f && onUndo != null) {
+                    Text(
+                        text = undoText,
+                        color = palette.onSurface,
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontWeight = FontWeight.Medium,
+                            textDecoration = TextDecoration.Underline,
+                        ),
+                        modifier = Modifier
+                            .evolvedCollapse(openFraction = collapse, horizontal = true)
+                            .notATabStop().conveyPress(scale = 0.94f, grammar = grammar, onClick = undo)
+                            .padding(horizontal = ConveySize.Small, vertical = ConveySize.Small),
+                    )
+                }
             }
-            if (collapse > 0.01f) {
-                Text(
-                    text = undoText,
-                    color = palette.onSurface,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontWeight = FontWeight.Medium,
-                        textDecoration = TextDecoration.Underline,
-                    ),
-                    modifier = Modifier
-                        .evolvedCollapse(openFraction = collapse, horizontal = true)
-                        .conveyPress(scale = 0.94f, grammar = grammar, onClick = undo)
-                        .padding(horizontal = ConveySize.Small, vertical = ConveySize.Small),
-                )
+            // Drawn for the eye; the chip already speaks it as its state.
+            Box(Modifier.clearAndSetSemantics {}) {
+                ConveyInputMessage(conveyInPlaceReason(state, labels), grammar, style = style)
             }
         }
     }

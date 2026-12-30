@@ -5,6 +5,40 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ## Unreleased
 
+### Fixed
+
+- **Refusal.** Under reduced motion `ConveyStateController.refuse` showed `Refused` for 0 ms; it is now
+  held still for 700 ms, and a failed `yieldWhile` for at least 1.6 s. Work that throws ends as a refusal
+  (and rethrows), and cancelled work returns the element to where it was: neither leaves it `Yielding`.
+  Every refusal in the library plays one curve; seven elements had a different one.
+- **Escort.** `ConveyEscortRegistry.escortTo` returns whether there was somewhere to go, and reports a
+  gate no element is marked as the location of, once per gate, through the system's handler.
+- `ConveyOffer`: an `Interrupted` act can be started again. It ignored every press.
+- `ConveySeal`: works from the keyboard and a screen reader, honours `Act.requires` (shake, then
+  escort), is never marked disabled, draws from the palette, and has a trailing `registry` parameter.
+- `ConveyHold`: a hold whose act stops being available before it completes no longer confirms.
+- `ConveyTug`: the pull starts when the finger goes down. It read a press nothing reported.
+- `ConveySlider`: the handle and title are at the right end in right-to-left layouts.
+- `ConveyProse`: a verb already running is not run again; one drag can step a quantity many times.
+- `ConveySieve`: a facet nothing matches is refused (`ConveySievePressResult.Refused`, a new case a
+  `when` must handle); restoring a Ghost brings back everything its pivot dropped.
+- `ConveyBurnEdge`: `onCommit` is now nullable and defaults to null, in which case nothing expires. The
+  old default discarded the batch after 10 s without telling anyone. The strip animates in and out.
+- `Modifier.conveyBatonDock()` marks a dock. It did nothing.
+- `ConveyAttentionGrid`: the expanded surface grows out of the tile it came from and folds back into it;
+  keyboard focus attends a tile as hovering does.
+- `ConveyMorphControl`: `onCollapse` is called, by pressing the value badge (`collapseLabel`).
+- `ConveyFab`: the icon stays and turns into the button that closes it (`closeLabel`).
+- `ConveySubmitButton`: a failure can be pressed to try again; it is never disabled and says its state.
+- `ConveySegmentedControl`, `ConveyTabs`, `ConveyRail`, `ConveyListItem`, `ConveyChip`: the reason a
+  thing is blocked is drawn, not only spoken. The segmented control no longer fills the height offered.
+- Ten controls were two tab stops each; each is one.
+- `ConveyNotice`: its dot and slot leave when they should. `ConveyChip`: no "Undo" without an `onUndo`.
+  `ConveyAperture`: a cancelled ask closes it. `ConveyConstruct`: `modifier` is applied, and
+  `ConveySystem` provides `LocalConveyConstructRegistry`. `ConveyDelta`: a difference under 1 no longer
+  reads "+0". `ConveyAvatar` and blocked `ConveyField`/`ConveySlider` pulse once under `Economy`.
+  `ConveySvoScene`: a preposition is never taken for the object.
+
 ## 0.9.0
 
 - Toolchain: Kotlin 2.5.0, Compose Multiplatform 1.13.0, material3 1.13.0 (declared directly; the

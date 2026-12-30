@@ -196,7 +196,9 @@ fun ConveyTabs(
     val leaning = state == ConveyState.Blocked
     // Physical direction (+1 = toward the right edge) of the pull.
     val leanDir = if (leaning) tabsLeanDirection(selected, target) * ltr else 0
-    val why = tabsWhy(tabs, target, labels, state)
+    // The blocked tab pressed last: its reason is said until a tab opens or the block lifts.
+    var told by remember { mutableStateOf<Int?>(null) }
+    val why = tabsWhy(tabs, target, labels, state) ?: told?.let { tabs.getOrNull(it)?.blockedReason }
 
     val morph = grammar["morph"]
     val navigate = grammar["navigate"]
@@ -264,8 +266,14 @@ fun ConveyTabs(
                     grammar = grammar,
                     onPress = {
                         when (tabPress(tabs, index, selected)) {
-                            is TabPress.Select -> onSelect(index)
-                            is TabPress.Refuse -> onBlockedPress(index)
+                            is TabPress.Select -> {
+                                told = null
+                                onSelect(index)
+                            }
+                            is TabPress.Refuse -> {
+                                told = index
+                                onBlockedPress(index)
+                            }
                             TabPress.Ignore -> Unit
                         }
                     },

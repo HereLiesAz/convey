@@ -225,7 +225,7 @@ fun ConveySwitch(
                     true
                 }
             }
-            .conveyPress(grammar = grammar, onClick = activate),
+            .notATabStop().conveyPress(grammar = grammar, onClick = activate),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

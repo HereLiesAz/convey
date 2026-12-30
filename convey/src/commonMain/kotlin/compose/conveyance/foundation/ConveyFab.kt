@@ -3,6 +3,7 @@ package compose.conveyance.foundation
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -11,7 +12,10 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.*
 import compose.conveyance.LocalConveyStyle
 import compose.conveyance.*
@@ -41,7 +45,8 @@ import compose.conveyance.tokens.*
  * - Each action is a row with its icon and its [ConveyFabAction.label], one button each for
  *   accessibility services, labelled with that label
  * - Morphs use the "morph" grammar meaning between these two states
- * - Icon rotates to signal state (+ → × or custom)
+ * - The icon stays through both states and turns 45 degrees (+ → ×); expanded, it is the button that
+ *   closes the FAB, named by `closeLabel`
  *
  * ```kotlin
  * var fabExpanded by remember { mutableStateOf(false) }
@@ -74,6 +79,7 @@ fun ConveyFab(
     modifier: Modifier = Modifier,
     collapsedIcon: @Composable () -> Unit,
     actions: List<ConveyFabAction> = emptyList(),
+    closeLabel: String = "Close",
 ) {
     val morphSpec = grammar["morph"]
 
@@ -102,7 +108,7 @@ fun ConveyFab(
 
     val animatedColor by animateColorAsState(
         targetValue = color,
-        animationSpec = spring(stiffness = 380f, dampingRatio = 0.82f),
+        animationSpec = morphSpec.retyped(),
         label = "ConveyFab.color",
     )
 
@@ -114,19 +120,26 @@ fun ConveyFab(
 
     val actionsAlpha by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = if (expanded)
-            tween(durationMillis = 200, delayMillis = 150, easing = LinearOutSlowInEasing)
-        else
-            tween(durationMillis = 100, easing = FastOutLinearInEasing),
+        animationSpec = if (expanded) grammar["reveal"] else grammar["dismiss"],
         label = "ConveyFab.actionsAlpha",
     )
+
+    val toggle by rememberUpdatedState(onToggle)
 
     Box(
         modifier = modifier
             .then(sized)
             .clip(morphShape)
             .drawBehind { drawRect(animatedColor) }
-            .clickable(onClick = onToggle),
+            // Collapsed, the whole surface is the button. Expanded, its actions and the turned icon are:
+            // a press on the surface between them still closes it, without being a tab stop of its own.
+            .then(
+                if (expanded) {
+                    Modifier.pointerInput(Unit) { detectTapGestures { toggle() } }
+                } else {
+                    Modifier.clickable(role = Role.Button, onClick = onToggle)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (expanded) {
@@ -147,7 +160,9 @@ fun ConveyFab(
                                 action.onClick()
                                 onToggle()
                             }
-                            .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small),
+                            .padding(horizontal = ConveySize.Medium, vertical = ConveySize.Small)
+                            // The turned icon sits at the end of the first row.
+                            .padding(end = if (index == 0) collapsedSize - ConveySize.Medium else 0.dp),
                     )
                     if (index < actions.lastIndex) {
                         Box(
@@ -160,14 +175,27 @@ fun ConveyFab(
                     }
                 }
             }
-        } else {
-            Box(
-                modifier = Modifier.graphicsLayer { rotationZ = iconRotation },
-                contentAlignment = Alignment.Center,
-            ) {
-                CompositionLocalProvider(LocalContentColor provides contentColor) {
-                    collapsedIcon()
-                }
+        }
+        // One icon in both forms, so it is seen turning into the thing that closes what it opened.
+        Box(
+            modifier = Modifier
+                .align(if (expanded) Alignment.TopEnd else Alignment.Center)
+                .then(
+                    if (expanded) {
+                        Modifier
+                            .size(collapsedSize)
+                            .clip(collapsedShape)
+                            .clickable(onClickLabel = closeLabel, role = Role.Button, onClick = onToggle)
+                            .semantics { contentDescription = closeLabel }
+                    } else {
+                        Modifier
+                    },
+                )
+                .graphicsLayer { rotationZ = iconRotation },
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                collapsedIcon()
             }
         }
     }

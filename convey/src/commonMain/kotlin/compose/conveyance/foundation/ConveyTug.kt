@@ -7,9 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,10 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -51,6 +51,7 @@ import compose.conveyance.ConveyJob
 import compose.conveyance.ConveyMotionPolicy
 import compose.conveyance.LocalConveyGrammar
 import compose.conveyance.conveyEmploymentOf
+import compose.conveyance.observePresses
 import compose.conveyance.rememberConveyMotionPolicy
 import kotlin.math.hypot
 
@@ -195,7 +196,9 @@ fun rememberConveyTugState(): ConveyTugState = remember { ConveyTugState() }
 
 /**
  * Marks a consequential trigger as a tug source. Hovering or focusing applies light tension
- * (`0.35f`); pressing applies full tension (`1f`).
+ * (`0.35f`); pressing applies full tension (`1f`), so on touch the warning is there while the finger
+ * is down, before the act it warns about runs on release. The press is observed, never consumed: put
+ * this on the control itself or on a box around it.
  */
 fun Modifier.conveyTugSource(
     state: ConveyTugState,
@@ -204,8 +207,10 @@ fun Modifier.conveyTugSource(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
-    val focused by interactionSource.collectIsFocusedAsState()
-    val pressed by interactionSource.collectIsPressedAsState()
+    // The control this wraps owns its own press and focus, so both are observed from here rather than
+    // read from an interaction source nothing feeds.
+    var focused by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf(false) }
 
     LaunchedEffect(id, hovered, focused, pressed, reversible) {
         when {
@@ -224,6 +229,10 @@ fun Modifier.conveyTugSource(
 
     this
         .hoverable(interactionSource)
+        .onFocusChanged { focused = it.hasFocus }
+        .pointerInput(Unit) {
+            observePresses(onPress = { pressed = true }, onEnd = { pressed = false })
+        }
         .onGloballyPositioned { coords ->
             state.sourceCenters[id] = coords.boundsInRoot().center
         }

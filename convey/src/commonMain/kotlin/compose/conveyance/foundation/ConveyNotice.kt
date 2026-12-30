@@ -177,11 +177,14 @@ fun ConveyNotice(
         animationSpec = if (open) grammar["reveal"] else grammar["dismiss"],
         label = "ConveyNotice.slot",
     )
-    val slotPresent by remember { derivedStateOf { open || slot.value > 0.001f } }
+    // `open` is a plain value: read inside derivedStateOf it would be the first composition's for good.
+    val slotShowing by remember { derivedStateOf { slot.value > 0.001f } }
+    val slotPresent = open || slotShowing
 
     val dotWanted = noticeDotVisible(look, onReopen != null)
     val dot = animateFloatAsState(if (dotWanted) 1f else 0f, grammar["morph"], label = "ConveyNotice.dot")
-    val dotPresent by remember { derivedStateOf { dotWanted || dot.value > 0.001f } }
+    val dotShowing by remember { derivedStateOf { dot.value > 0.001f } }
+    val dotPresent = dotWanted || dotShowing
 
     val action = noticeAction(look, actionLabel != null && onAction != null, onUndo != null)
     val actionText = if (action == ConveyNoticeAction.Undo) undoLabel else actionLabel

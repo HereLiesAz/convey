@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -167,6 +168,12 @@ internal fun refuseShakeDurations(total: Int, percents: List<Int>): List<Int> {
 /** The Refuse shake's keyframes for [amplitudePx]: each target offset and its share (percent) of the `refuse` duration. */
 internal fun refuseShakeSteps(amplitudePx: Float): List<Pair<Float, Int>> =
     listOf(-amplitudePx to 20, amplitudePx to 30, -amplitudePx / 2 to 25, 0f to 25)
+
+/**
+ * Keeps the next focus target in this chain out of the tab order. For an inner press handler of an
+ * element that already takes focus as a whole: one control is one stop.
+ */
+internal fun Modifier.notATabStop(): Modifier = focusProperties { canFocus = false }
 
 /** The Refuse shake's amplitude. */
 internal val RefuseShakeAmplitude = 6.dp

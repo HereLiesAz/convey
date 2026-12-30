@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.conveyance.ElementId
 import compose.conveyance.ConveyGrammar
 import compose.conveyance.LocalConveyGrammar
+import compose.conveyance.defaultViolationHandler
 import kotlinx.coroutines.launch
 
 /**
@@ -73,7 +74,12 @@ class ConveyGate(
  * without finding each other's field.
  */
 @Stable
-class ConveyEscortRegistry {
+class ConveyEscortRegistry(onViolation: (String) -> Unit = defaultViolationHandler()) {
+    /** Where an escort with nowhere to go is reported. [compose.conveyance.ConveySystem] points it at its handler. */
+    internal var onViolation: (String) -> Unit = onViolation
+
+    private val reportedMissing = mutableSetOf<String>()
+
     private class Location(val owner: Any, val travel: suspend () -> Unit)
 
     private val locations = mutableStateMapOf<String, Location>()
@@ -93,11 +99,27 @@ class ConveyEscortRegistry {
 
     private object UnownedLocation
 
-    /** Brings the element at [identity]'s registered location into view and focuses it. Does nothing if no element has registered that identity. */
-    suspend fun escortTo(identity: String) {
-        locations[identity]?.travel?.invoke()
+    /**
+     * Brings the element at [identity]'s registered location into view and focuses it, and says
+     * whether there was one. An identity no element has registered leaves the person at a refusal
+     * with no way through it, so that is reported (once per identity) instead of passing in silence.
+     */
+    suspend fun escortTo(identity: String): Boolean {
+        val location = locations[identity]
+        if (location == null) {
+            if (reportedMissing.add(identity)) onViolation(conveyMissingGateFinding(identity))
+            return false
+        }
+        location.travel()
+        return true
     }
 }
+
+/** The finding for escorting to [identity] when nothing on the surface is marked as its location. */
+internal fun conveyMissingGateFinding(identity: String): String =
+    "CONVEY GATE VIOLATION: an act was refused by the gate \"$identity\", and no element on this surface is " +
+        "its location.\nThe person is told no and shown nowhere to go. Mark the element where the condition " +
+        "is met with Modifier.conveyGateLocation(...) under that identity, and keep it composed."
 
 /**
  * The [ConveyEscortRegistry] of the nearest [compose.conveyance.ConveySystem].

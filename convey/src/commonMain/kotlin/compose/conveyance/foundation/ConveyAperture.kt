@@ -265,6 +265,13 @@ class ConveyApertureState internal constructor(
         val result = try {
             requester()
         } catch (e: CancellationException) {
+            // Whoever was asking has gone: nothing is being asked any more, so do not say it is.
+            if (n == asks) {
+                asks++
+                phase = ConveyAperturePhase.Closed
+                turn(ConveyApertureAngles.Closed, "dismiss")
+                announcement = ""
+            }
             throw e
         } catch (e: Throwable) {
             if (n == asks) refuse(e, quietly = false)
