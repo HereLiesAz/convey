@@ -166,6 +166,8 @@ kotlin {
                 // The polygon geometry behind ConveyExpressiveShape.
                 implementation(libs.androidx.graphics.shapes)
                 implementation(libs.androidx.collection)
+                // The platform back gesture, for ConveySheet.
+                implementation(libs.androidx.navigationevent.compose)
             }
             resources.srcDir(licenseJavaResources)
         }

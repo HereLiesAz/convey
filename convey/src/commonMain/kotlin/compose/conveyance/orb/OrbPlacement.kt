@@ -1,5 +1,10 @@
 package compose.conveyance.orb
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -66,6 +71,9 @@ fun Offset.toLayoutDelta(rtl: Boolean): Offset = if (rtl) Offset(-x, y) else thi
  * never store a spot the orb could not have been shown at.
  */
 class OrbState {
+    /** The regions that have named an icon for the orb (see [orbBackdrop]). */
+    internal val backdrops = mutableStateMapOf<Any, OrbBackdrop>()
+
     /** The last drop point, or `null` while the orb is at home. */
     var dropPoint: Offset? by mutableStateOf(null)
         private set
@@ -154,7 +162,19 @@ class OrbState {
     fun returnHome() {
         dropPoint = null
     }
+
+    companion object {
+        /** Keeps where the orb was dropped. What was open is not kept: it was the moment's. */
+        val Saver: Saver<OrbState, Any> = listSaver(
+            save = { s -> s.dropPoint?.let { listOf(it.x, it.y) } ?: emptyList() },
+            restore = { saved -> OrbState().also { if (saved.size == 2) it.dropPoint = Offset(saved[0], saved[1]) } },
+        )
+    }
 }
+
+/** An [OrbState] that survives the screen being recreated (a rotation, a process death), drop point and all. */
+@Composable
+fun rememberOrbState(): OrbState = rememberSaveable(saver = OrbState.Saver) { OrbState() }
 
 /**
  * Room a host leaves above its bottom for the orb's home corner: the orb and a gap, or nothing

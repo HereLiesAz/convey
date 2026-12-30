@@ -35,6 +35,12 @@ object OrbDefaults {
     /** Every button is this tall and wide: the touch-target minimum. */
     val ButtonSize = 48.dp
 
+    /** How far one press of an arrow key moves the orb. */
+    val KeyStep = 24.dp
+
+    /** How far one "Move" action of assistive technology moves the orb. */
+    val ActionStep = 72.dp
+
     /** How visible the orb is while the user works in the app beneath it. */
     const val FadedAlpha = 0.3f
 }
@@ -85,6 +91,17 @@ fun orbMaterialColors(hero: Color = OrbAmber, onHero: Color = Color.Black): OrbC
 
 /** Icons the library draws itself, so a host needs no icon set for them. */
 object OrbIcons {
+    /** The two dots an orb with no icon wears. */
+    val Dots: OrbIcon = OrbIcon.Draw { ink ->
+        Canvas(Modifier.size(OrbDefaults.Size)) {
+            val r = size.minDimension * 0.08f
+            val dx = size.width * 0.14f
+            val c = Offset(size.width / 2, size.height / 2)
+            drawCircle(ink, r, Offset(c.x - dx, c.y))
+            drawCircle(ink, r, Offset(c.x + dx, c.y))
+        }
+    }
+
     /** The dotted square a "select" action uses. */
     val DottedSquare: OrbIcon = OrbIcon.Draw { ink ->
         Canvas(Modifier.size(22.dp)) {

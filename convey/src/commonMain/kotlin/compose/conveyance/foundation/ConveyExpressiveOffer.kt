@@ -35,7 +35,8 @@ import compose.conveyance.tokens.ConveyPolygonShape
  * this composable's own busy shape is a static waypoint, not a second progress indicator.
  *
  * [targetColor]/[targetContentColor] default to Unspecified, which paints the offer with
- * [ConveyColor.containerFor]/[ConveyColor.contentFor] of the weight the outline *resolves* to,
+ * the style palette's container and content colours (mapped as [ConveyColor.containerFor]/
+ * [ConveyColor.contentFor] do) for the weight the outline *resolves* to,
  * not the declared [weight] (`emphasis.declared-vs-resolved`): while a second Heroic is on
  * screen the offer repaints one rung down, and back when it leaves. A morphing outline with no
  * fill has nothing for the morph to visibly read against, hence a fill at all. An explicit colour
@@ -67,6 +68,7 @@ fun ConveyExpressiveOffer(
         ConveyOfferPhase.Invite, ConveyOfferPhase.Failure, ConveyOfferPhase.Interrupted -> rest
     }
 
+    val style = LocalConveyStyle.current
     ConveyOfferHost(
         act = null,
         purpose = purpose,
@@ -89,9 +91,9 @@ fun ConveyExpressiveOffer(
         phaseDescription = ::defaultConveyOfferPhaseDescription,
         state = ConveyState.Rest,
         labels = ConveyLabels(),
-        style = LocalConveyStyle.current,
+        style = style,
         onRefuse = null,
-        weightColors = { resolved -> ConveyColor.containerFor(resolved) to ConveyColor.contentFor(resolved) },
+        weightColors = { resolved -> style.palette.containerFor(resolved) to style.palette.contentFor(resolved) },
         content = content,
     )
 }

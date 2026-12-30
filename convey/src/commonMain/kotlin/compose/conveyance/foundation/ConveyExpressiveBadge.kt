@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import compose.conveyance.ConveyWeight
+import compose.conveyance.LocalConveyStyle
 import compose.conveyance.presentedConveyWeight
-import compose.conveyance.tokens.ConveyColor
 import compose.conveyance.tokens.ConveyExpressiveShape
 import compose.conveyance.tokens.ConveyExpressiveType
 import compose.conveyance.tokens.ConveyPolygonShape
@@ -25,14 +25,15 @@ import compose.conveyance.tokens.step
  * counterpart to [ConveyBadge]'s circular dot/count indicator. Ported from
  * [conveyance-expressive](https://github.com/HereLiesAz/conveyance-expressive)'s own
  * `ShapeBadge` template (`expressive.badge.shape`), re-parametrized against this library's own
- * [ConveyWeight]/[ConveyColor] vocabulary rather than the `ComposableRequest`/`rank`-string
+ * [ConveyWeight] vocabulary and the style's palette rather than the `ComposableRequest`/`rank`-string
  * indirection that library's `.azp` composable-manifest system calls for — convey composables
  * take direct Kotlin parameters, not a generic request object.
  *
  * Colour follows the level the outline *resolves* to, not the declared [weight]
  * (`emphasis.declared-vs-resolved`): the badge claims [weight] in the surrounding [ConveySystem][compose.conveyance.ConveySystem]
  * and repaints one rung down while a second Heroic is on screen, and back when it leaves. Outside
- * a system the declaration is what it paints. The compound badge and the tile do the same.
+ * a system the declaration is what it paints. The compound badge and the tile do the same. All three
+ * take their colours from [LocalConveyStyle]'s palette.
  *
  * @param shapeName A name [ConveyExpressiveShape.byName] resolves (`"cookie9Sided"`, `"heart"`,
  *   ...). Falls back to `circle` for an unrecognized name.
@@ -47,9 +48,10 @@ fun ConveyExpressiveBadge(
     onClick: (() -> Unit)? = null,
 ) {
     val shape = ConveyPolygonShape(ConveyExpressiveShape.byName(shapeName))
+    val palette = LocalConveyStyle.current.palette
     val presented = presentedConveyWeight(weight)
-    val container = ConveyColor.containerFor(presented.resolved)
-    val content = ConveyColor.contentFor(presented.resolved)
+    val container = palette.containerFor(presented.resolved)
+    val content = palette.contentFor(presented.resolved)
     Box(
         modifier = modifier
             .then(presented.modifier)
@@ -101,6 +103,7 @@ fun ConveyExpressiveCompoundBadge(
     val primaryShape = ConveyPolygonShape(ConveyExpressiveShape.byName(shapeName))
     val accentPolygon = if (shapeName == "burst") ConveyExpressiveShape.spark else ConveyExpressiveShape.burst
     val accentShape = ConveyPolygonShape(accentPolygon)
+    val palette = LocalConveyStyle.current.palette
     val presented = presentedConveyWeight(weight)
     val resolved = presented.resolved
     val accentWeight = accentWeightFor(resolved)
@@ -111,18 +114,18 @@ fun ConveyExpressiveCompoundBadge(
                 .padding(start = ACCENT_OFFSET, top = ACCENT_OFFSET)
                 .size(ACCENT_SIZE)
                 .clip(accentShape)
-                .background(ConveyColor.containerFor(accentWeight)),
+                .background(palette.containerFor(accentWeight)),
         )
         Box(
             modifier = Modifier
                 .size(PRIMARY_SIZE)
                 .clip(primaryShape)
-                .background(ConveyColor.containerFor(resolved)),
+                .background(palette.containerFor(resolved)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                color = ConveyColor.contentFor(resolved),
+                color = palette.contentFor(resolved),
                 style = conveyExpressiveType().step("labelLarge"),
             )
         }
@@ -145,14 +148,15 @@ fun ConveyExpressiveTile(
     onClick: (() -> Unit)? = null,
 ) {
     val shape = ConveyPolygonShape(ConveyExpressiveShape.byName(shapeName))
+    val palette = LocalConveyStyle.current.palette
     val presented = presentedConveyWeight(weight)
-    val content = ConveyColor.contentFor(presented.resolved)
+    val content = palette.contentFor(presented.resolved)
     val type = conveyExpressiveType()
     Box(
         modifier = modifier
             .then(presented.modifier)
             .clip(shape)
-            .background(ConveyColor.containerFor(presented.resolved))
+            .background(palette.containerFor(presented.resolved))
             .let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(horizontal = 20.dp, vertical = 14.dp),
         contentAlignment = Alignment.CenterStart,

@@ -7,6 +7,13 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ### Added
 
+- **The orb takes any icon** (`OrbShell(icon = ...)`) and **its fill can be thinned** (`fillOpacity`).
+- **`Modifier.orbBackdrop(state, icon)`**: content names the icon the orb wears while over it.
+- **`OrbMorphIcon`**: any icon flows into any other.
+- The orb moves by arrow keys and assistive-technology actions, closes on Escape and back, takes the style's
+  typeface; `rememberOrbState()` keeps its drop point; `OrbIcon.Draw.keyed`.
+- `ConveySheet` closes on the platform back gesture and keeps keyboard focus while open;
+  `Modifier.conveyBeneathSheet(open)` hides what it covers from assistive technology and the keyboard.
 - **`ConveySheet(onUndo = ...)`.** While the sheet is closed and `ConveyState.Residue`, an Undo unfolds where it
   went, beside the control named by `originKey`.
 - **`orbMaterialColors()`**, the Material theme colours `orbColors()` used to return.
@@ -38,6 +45,9 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ### Changed
 
+- The expressive badge, compound badge, tile and offer draw from the style's palette; default colours are unchanged.
+- `ConveyUnderstudy` performs its example when first scrolled into view, not when first composed.
+- `OrbIcon.Vector` and `OrbIcon.Draw` compare by content; the orb morphs only between different icons.
 - **The orb wears the style's palette.** `orbColors()` read the Material theme; pass
   `colors = orbMaterialColors()` to keep that.
 - **The expressive shapes, badges, tile and offer, and the orb, are on every target.** They were Android and desktop
@@ -57,6 +67,7 @@ Pre-1.0: a minor release may change public API and says so here; a patch release
 
 ### Fixed
 
+- `ConveyDogEar` refuses a second finger while a fold is dragged, so it cannot save or tear another draft mid-tear.
 - **A screen reader could confirm a `ConveyHold` at once.** Its long-press action now starts the hold, which runs
   for the same time and can be let go. A key held down no longer goes on holding after focus has left.
 - **`ConveyField`'s `onSubmit` never ran** unless the caller named an IME action: the documented default of Done

@@ -72,6 +72,24 @@ data class ConveyPalette(
     val scrim: Color = ConveyColor.Scrim,
     val shadow: Color = ConveyColor.Shadow,
 ) {
+    /** [ConveyColor.containerFor]'s mapping, in this palette's colours. */
+    internal fun containerFor(weight: ConveyWeight): Color = when (weight) {
+        ConveyWeight.Heroic -> primary
+        ConveyWeight.Primary -> primaryContainer
+        ConveyWeight.Secondary -> secondaryContainer
+        ConveyWeight.Tertiary -> tertiaryContainer
+        ConveyWeight.Supporting -> surfaceContainer
+    }
+
+    /** [ConveyColor.contentFor]'s mapping, in this palette's colours. */
+    internal fun contentFor(weight: ConveyWeight): Color = when (weight) {
+        ConveyWeight.Heroic -> onPrimary
+        ConveyWeight.Primary -> onPrimaryContainer
+        ConveyWeight.Secondary -> onSecondaryContainer
+        ConveyWeight.Tertiary -> onTertiaryContainer
+        ConveyWeight.Supporting -> onSurfaceVariant
+    }
+
     companion object {
         /** [ConveyColor]'s reference palette. */
         val Default = ConveyPalette()

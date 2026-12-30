@@ -27,7 +27,7 @@ Any element's own `style` parameter takes the same value, so one element can be 
 
 The core elements in `compose.conveyance.foundation` (sheet, field, notice, hold, card, chip, switch,
 stepper, slider, tabs, rail, navigation bar, top bar, menu, choice, segmented control, avatar,
-badge, disclosure, list item, offer, fab) draw their fills, content and rings from
+badge, disclosure, list item, offer, fab, and the expressive badge, compound badge, tile and offer) draw their fills, content and rings from
 `style.palette`, and so does the keyboard focus ring of `Modifier.conveyPress`. A component's
 own colour parameters (`color`, `selectedColor`, `checkedTrackColor`, ...) default to the palette
 role they always meant, and an explicit colour still wins.
@@ -36,8 +36,9 @@ The orb reads it too (`orbColors()`: surface, on-surface, on-surface-variant, ou
 amber unless passed). An orb dropped into an existing Material app takes that app's colours with
 `colors = orbMaterialColors()`.
 
-**Not covered.** The expressive badges and tile read `ConveyColor` directly. Every
-element in `foundation/` reads the palette.
+**Not covered.** Three fills are not palette roles and keep fixed defaults, each overridable by its
+own parameter: the press ripple and long-press progress (translucent white), and the aperture's blades
+(`bladeColor`).
 
 Two things are not palette roles:
 
@@ -57,7 +58,8 @@ Overrides are the caller's responsibility. `ConveyColor.contrastRatio(a, b)` che
 
 ## Verification
 
-`ConveyPaletteTest` covers the default, the style default and a single-role override. How the
+`ConveyPaletteTest` covers the default, the style default and a single-role override;
+`ConveyExpressivePaletteDesktopTest` reads the pixels of a recoloured badge, tile and offer. How the
 recoloured elements look has not been checked on a screen, and nothing asserts that no element
 reads `ConveyColor` directly; that was done by search. The dev apps' `ShapesGallery` draws a card,
 field, notice and hold under the default and an overridden palette.

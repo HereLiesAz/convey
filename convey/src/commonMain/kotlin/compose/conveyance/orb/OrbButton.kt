@@ -9,10 +9,28 @@ import compose.conveyance.ConveyWeight
 /** What an orb button draws inside its circle. */
 sealed interface OrbIcon {
     /** A vector, tinted with the button's ink. */
-    class Vector(val image: ImageVector) : OrbIcon
+    class Vector(val image: ImageVector) : OrbIcon {
+        override fun equals(other: Any?): Boolean = other is Vector && other.image == image
+        override fun hashCode(): Int = image.hashCode()
+    }
 
-    /** Anything else, drawn by the caller in the button's ink (see [OrbIcons.DottedSquare]). */
-    class Draw(val content: @Composable (ink: Color) -> Unit) : OrbIcon
+    /**
+     * Anything else, drawn by the caller in the button's ink (see [OrbIcons.DottedSquare]).
+     *
+     * Two are the same icon when their keys are equal, and the orb morphs only between different icons.
+     * The key is the lambda itself unless one is given: give one where a lambda is rebuilt on recomposition.
+     */
+    class Draw private constructor(private val key: Any, val content: @Composable (ink: Color) -> Unit) : OrbIcon {
+        constructor(content: @Composable (ink: Color) -> Unit) : this(content, content)
+
+        override fun equals(other: Any?): Boolean = other is Draw && other.key == key
+        override fun hashCode(): Int = key.hashCode()
+
+        companion object {
+            /** A drawn icon known by [key] rather than by its lambda. */
+            fun keyed(key: Any, content: @Composable (ink: Color) -> Unit): Draw = Draw(key, content)
+        }
+    }
 }
 
 /**

@@ -1,5 +1,20 @@
 package compose.conveyance.orb
 
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import compose.conveyance.LocalConveyStyle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -94,7 +109,11 @@ import kotlin.math.roundToInt
  * @param promptHint the input's placeholder.
  * @param dialog the host's dialog, shown above or below the orb while [OrbState.dialogOpen] (see [OrbDialog]); `null` for none.
  * @param face what the closed orb (and the anchored end of the open prompt while empty) shows instead of the two dots, drawn in
- *   the rim colour: a host's app icon, say. `null` keeps the dots.
+ *   the rim colour: a host's app icon, say. `null` keeps the dots. [icon] and [orbBackdrop] come before it.
+ * @param icon the icon in the middle of the orb; change it and the old one flows into the new (see [OrbMorphIcon]).
+ *   While the orb is over an element marked with [orbBackdrop], that element's icon is worn instead.
+ * @param fillOpacity how solid the orb's own fill is, `0..1`: the circle and the open prompt. Its rim, its icon and the
+ *   buttons are not touched.
  */
 @Composable
 fun OrbShell(
@@ -114,11 +133,20 @@ fun OrbShell(
     onDrop: (() -> Unit)? = null,
     promptText: String? = null,
     onPromptTextChange: ((String) -> Unit)? = null,
+    icon: OrbIcon? = null,
+    fillOpacity: Float = 1f,
 ) {
     val density = LocalDensity.current
     val rtl = rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val faceIcon = face?.let { rememberUpdatedState(it) }
+    // The host's face lambda may be new every recomposition; it is one icon all the same.
+    val fromFace = remember(face != null) {
+        faceIcon?.let { latest -> OrbIcon.Draw.keyed("face") { ink -> latest.value(ink) } }
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
         val bounds = with(density) {
             OrbBounds(
                 widthPx = constraints.maxWidth.toFloat(),
@@ -132,6 +160,21 @@ fun OrbShell(
         // The drag handler outlives a recomposition; it must see the bounds of the moment.
         val currentBounds = rememberUpdatedState(bounds)
         val position = state.position(bounds)
+        val half = bounds.orbPx / 2f
+        val centre = origin + Offset(
+            (if (rtl.value) bounds.widthPx - position.x - bounds.orbPx else position.x) + half,
+            position.y + half,
+        )
+        val worn = backdropIconAt(centre, state.backdrops.values) ?: icon ?: fromFace ?: OrbIcons.Dots
+        val faceColors = colors.copy(face = colors.face.copy(alpha = colors.face.alpha * fillOpacity.coerceIn(0f, 1f)))
+        // The platform's back gesture closes what the orb opened, where the host dispatches one.
+        if (LocalNavigationEventDispatcherOwner.current != null) {
+            NavigationBackHandler(
+                state = rememberNavigationEventState(NavigationEventInfo.None),
+                isBackEnabled = state.expanded,
+                onBackCompleted = state::collapse,
+            )
+        }
         val gapPx = with(density) { OrbDefaults.PanelGap.toPx() }
         val panelMaxWidthPx = with(density) { OrbDefaults.PanelMaxWidth.roundToPx() }
         val orbPx = bounds.orbPx.toInt()
@@ -147,7 +190,7 @@ fun OrbShell(
                 OrbPanel(state, actions, onAction, colors, beside = state.dialogOpen && dialog != null, towardEnd = towardEnd)
                 OrbDialogBox(state, dialog, colors)
                 OrbFace(
-                    state, rtl, currentBounds, colors, promptHint, towardEnd,
+                    state, rtl, currentBounds, faceColors, promptHint, towardEnd,
                     onToggle = {
                         // With the prompt on offer a tap goes straight to typing. A lone button
                         // needs no menu: the tap does what it would do.
@@ -163,13 +206,17 @@ fun OrbShell(
                     } else null,
                     longPressLabel = promptLongPress?.label,
                     onSubmitPrompt = onSubmitPrompt,
-                    face = face,
+                    icon = worn,
                     onDrop = onDrop,
                     promptText = promptText,
                     onPromptTextChange = onPromptTextChange,
                 )
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().onPreviewKeyEvent {
+                val close = state.expanded && it.key == Key.Escape && it.type == KeyEventType.KeyDown
+                if (close) state.collapse()
+                close
+            },
         ) { measurables, layoutConstraints ->
             val beside = state.dialogOpen && dialog != null
             val panel = measurables[0].measure(
@@ -264,21 +311,46 @@ private fun OrbFace(
     onLongPress: (() -> Unit)?,
     longPressLabel: String?,
     onSubmitPrompt: (String) -> Unit,
-    face: (@Composable (ink: Color) -> Unit)?,
+    icon: OrbIcon,
     onDrop: (() -> Unit)?,
     promptText: String?,
     onPromptTextChange: ((String) -> Unit)?,
 ) {
     if (state.promptOpen) {
-        OrbPromptPill(colors, promptHint, towardEnd, onClose = state::collapse, onSubmit = onSubmitPrompt, face = face, controlledText = promptText, onTextChange = onPromptTextChange)
+        OrbPromptPill(colors, promptHint, towardEnd, onClose = state::collapse, onSubmit = onSubmitPrompt, icon = icon, controlledText = promptText, onTextChange = onPromptTextChange)
         return
     }
     val toggle = rememberUpdatedState(onToggle)
     val dropped = rememberUpdatedState(onDrop)
     val alpha by animateFloatAsState(if (state.faded) OrbDefaults.FadedAlpha else 1f, label = "orbFade")
+    val density = LocalDensity.current
+    // Moving the orb without a drag: arrow keys while it has focus, and four actions for assistive technology.
+    fun move(x: Float, y: Float, by: Dp): Boolean {
+        val px = with(density) { by.toPx() }
+        state.dragBy(Offset(x * px, y * px).toLayoutDelta(rtl.value), currentBounds.value)
+        dropped.value?.invoke()
+        return true
+    }
     Box(
         Modifier
             .size(OrbDefaults.Size)
+            .onKeyEvent {
+                if (it.type != KeyEventType.KeyDown) false else when (it.key) {
+                    Key.DirectionLeft -> move(-1f, 0f, OrbDefaults.KeyStep)
+                    Key.DirectionRight -> move(1f, 0f, OrbDefaults.KeyStep)
+                    Key.DirectionUp -> move(0f, -1f, OrbDefaults.KeyStep)
+                    Key.DirectionDown -> move(0f, 1f, OrbDefaults.KeyStep)
+                    else -> false
+                }
+            }
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction("Move left") { move(-1f, 0f, OrbDefaults.ActionStep) },
+                    CustomAccessibilityAction("Move right") { move(1f, 0f, OrbDefaults.ActionStep) },
+                    CustomAccessibilityAction("Move up") { move(0f, -1f, OrbDefaults.ActionStep) },
+                    CustomAccessibilityAction("Move down") { move(0f, 1f, OrbDefaults.ActionStep) },
+                )
+            }
             .alpha(alpha)
             .clip(CircleShape)
             .background(colors.face)
@@ -312,18 +384,14 @@ private fun OrbFace(
                 },
             ),
         contentAlignment = Alignment.Center,
-    ) { if (face != null) face(colors.rim) else OrbDots(colors.rim) }
+    ) { OrbMorphIcon(icon, colors.rim, OrbDefaults.Size) }
 }
 
+/** [base] in the style's typeface, when the style names one. */
 @Composable
-private fun OrbDots(color: Color) {
-    Canvas(Modifier.size(OrbDefaults.Size)) {
-        val r = size.minDimension * 0.08f
-        val dx = size.width * 0.14f
-        val c = Offset(size.width / 2, size.height / 2)
-        drawCircle(color, r, Offset(c.x - dx, c.y))
-        drawCircle(color, r, Offset(c.x + dx, c.y))
-    }
+private fun orbType(base: TextStyle): TextStyle {
+    val family = LocalConveyStyle.current.fontFamily ?: return base
+    return base.copy(fontFamily = family)
 }
 
 /** Material's "send" glyph (the one IDEaz's pill used), as its 24-unit path, so the library needs no icon set. */
@@ -346,7 +414,7 @@ private fun OrbSendGlyph(color: Color) {
 
 /** The orb opened into a text input. Enter sends where the keyboard has a Send key; the end button also sends. */
 @Composable
-private fun OrbPromptPill(colors: OrbColors, hint: String, towardEnd: Boolean, onClose: () -> Unit, onSubmit: (String) -> Unit, face: (@Composable (ink: Color) -> Unit)? = null, controlledText: String? = null, onTextChange: ((String) -> Unit)? = null) {
+private fun OrbPromptPill(colors: OrbColors, hint: String, towardEnd: Boolean, onClose: () -> Unit, onSubmit: (String) -> Unit, icon: OrbIcon, controlledText: String? = null, onTextChange: ((String) -> Unit)? = null) {
     var draft by remember { mutableStateOf("") }
     val text = controlledText ?: draft
     fun edit(value: String) { if (controlledText == null) draft = value else onTextChange?.invoke(value) }
@@ -369,12 +437,12 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, towardEnd: Boolean, o
     ) {
         val input: @Composable () -> Unit = {
         Box(Modifier.weight(1f).padding(start = if (towardEnd) 0.dp else 20.dp, end = if (towardEnd) 20.dp else 0.dp), contentAlignment = Alignment.CenterStart) {
-            if (text.isEmpty()) Text(hint, color = colors.quiet)
+            if (text.isEmpty()) Text(hint, color = colors.quiet, style = orbType(MaterialTheme.typography.bodyLarge))
             BasicTextField(
                 value = text,
                 onValueChange = { edit(it) },
                 maxLines = 1,
-                textStyle = TextStyle(color = colors.rim, fontSize = MaterialTheme.typography.bodyLarge.fontSize),
+                textStyle = orbType(TextStyle(color = colors.rim, fontSize = MaterialTheme.typography.bodyLarge.fontSize)),
                 cursorBrush = SolidColor(colors.rim),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { submit() }),
@@ -394,7 +462,7 @@ private fun OrbPromptPill(colors: OrbColors, hint: String, towardEnd: Boolean, o
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            if (text.isNotBlank()) OrbSendGlyph(colors.rim) else if (face != null) face(colors.rim) else OrbDots(colors.rim)
+            if (text.isNotBlank()) OrbSendGlyph(colors.rim) else OrbMorphIcon(icon, colors.rim, OrbDefaults.Size)
         }
         }
         if (towardEnd) { anchor(); input() } else { input(); anchor() }
@@ -423,7 +491,7 @@ private fun OrbPanel(state: OrbState, actions: List<OrbButton>, onAction: (OrbBu
                         val hint: @Composable () -> Unit = { Text(
                             caption,
                             color = colors.rim,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = orbType(MaterialTheme.typography.labelLarge),
                             modifier = Modifier
                                 .weight(1f, fill = false)
                                 .clip(CircleShape)

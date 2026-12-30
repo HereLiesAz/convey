@@ -505,8 +505,8 @@ compose.conveyance
 │   │                        press, holds while focused and calls `onDiscard` at the end. Each fold is
 │   │                        a button ("Draft kept for “Groceries”. Press to save it, Delete to
 │   │                        discard it"); a polite live region says kept/saved/discarded/back; focus
-│   │                        returns to the row. A draft needs no composed row. Not done: folds are
-│   │                        not tab-ordered beside their rows, no refusal of a second finger.
+│   │                        returns to the row. A draft needs no composed row. Each fold follows its
+│   │                        row in Tab order; while one finger drags a fold, others are refused.
 │   ├── ConveyPalimpsest   — Replaces sync-conflict modals. `ConveyPalimpsestState.compare(ours,
 │   │                        theirs)` doubles only the `Field(key, text)`s whose values differ once
 │   │                        whitespace is collapsed: both are printed over the field in its own type,
@@ -532,8 +532,8 @@ compose.conveyance
 │   │                        Content composes only while open. Jobs: Warn, Report; derived Invite,
 │   │                        Locate, Receive.
 │   ├── ConveyUnderstudy   — Replaces onboarding carousels. An empty collection shows one example of
-│   │                        itself (`example`, with `Step`s), performs it once (grows from the
-│   │                        `conveyOrigin(origin)` control, pulses each step, all on `tell`), rests at
+│   │                        itself (`example`, with `Step`s), performs it once, when first scrolled
+│   │                        into view (grows from the `conveyOrigin(origin)` control, pulses each step, all on `tell`), rests at
 │   │                        55 % with a dashed edge (`dismiss`) and reads aloud ("Example note:
 │   │                        Groceries. Swipe to archive"); it is not operable. The first real item folds
 │   │                        it to a 28 dp Ghost strip for 10 s (press to bring it back, focus holds the
@@ -661,6 +661,9 @@ compose.conveyance
 │   │                        Blocked means it cannot be left yet (`onBlockedDismiss`); Yielding is
 │   │                        working. Closed and Residue with `onUndo`, an Undo unfolds beside its
 │   │                        origin; the caller keeps what was discarded and brings it back.
+│   │                        Escape and the platform back gesture dismiss it, and keyboard focus
+│   │                        stays in it while open. `Modifier.conveyBeneathSheet(open)` on the
+│   │                        covered content hides that from assistive technology and the keyboard.
 │   ├── ConveyMenu         — Items rise (`ConveyMenuDirection.Up`) or fall (`Down`) out of the
 │   │                        trigger. Each `ConveyMenuItem` carries its own state and labels, so an
 │   │                        item can be Settled, Blocked (with its reason), Refused or Yielding.
@@ -736,6 +739,18 @@ app beneath fades it; a double tap or drag restores it) and whether the panel, p
 The library has no action table: the host decides which buttons are pertinent now and maps a tapped
 `OrbButton.id` back to its own action. Its colours come from the style's palette (`orbColors()`);
 `orbMaterialColors()` reads the surrounding Material theme instead, for a host that has no Convey style.
+
+**The icon.** `OrbShell(icon = ...)` puts any `OrbIcon` in the middle; `fillOpacity` thins the orb's own fill and
+leaves its rim, icon and buttons solid. `Modifier.orbBackdrop(state, icon)` marks content that names an icon: while
+the orb's centre is over it the orb wears that one (the smallest such region wins), else `icon`, else `face`, else two
+dots. The orb does not read pixels; what is behind it is what the app declares, in the same window.
+
+**The morph.** `OrbMorphIcon` flows one icon into the next on the grammar's `morph`. It reads back each icon's
+rendered silhouette, so vectors and drawn icons morph alike, strokes or solids, with no paths to match. The liquid is
+one colour, the icon's average; its own colours and detail arrive as it lands. Under `Rest` the icon is swapped.
+
+The orb also moves without a drag (arrow keys, and "Move" actions for assistive technology), closes on Escape and the
+platform back gesture, takes the style's typeface, and keeps its drop point across recreation with `rememberOrbState()`.
 Pure placement math is tested in `desktopTest` (`OrbPlacementTest`), the shell in `OrbShellDesktopTest`; the composables
 have not been run on a device.
 
